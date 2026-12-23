@@ -1,4 +1,4 @@
-generated_at: '2026-12-23T14:22:30+00:00'
+generated_at: '2026-12-23T14:26:30+00:00'
 usage_hint: 本文件由系统自动维护，汇总全部可用的公共技能、内置/外部工具与外接知识库。编写自定义角色 YAML（如 --roles-file）时可直接复制下面的 skill id / tool name / kb id 进行组装。
 summary:
   skills_count: 23
@@ -265,5 +265,5 @@ knowledge_bases:
   name: Deep Research 深度调研知识库
   location: /Users/chenxiang/Downloads/Git/deep-mind/deep-research
   enabled: true
-  doc_count: 18
+  doc_count: 16
   description: 本地深度技术调研报告归档（AgentFramework、FastInference、JEPA、Quantize、RSI、Harness-RL、PostTraining、蒸馏、强化学习、预训练等 HTML 报告）

@@ -1,0 +1,11 @@
+# AI 阅读器本地个人数据（摘要缓存、问答历史、划词标记与笔记）
+reader_data/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# 系统文件
+.DS_Store

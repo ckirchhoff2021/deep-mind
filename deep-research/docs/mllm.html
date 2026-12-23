@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多模态大模型预训练与后训练技术方案深度调研（2025–2026）</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --bg-page: #F8F9FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F3F5F7;
+      --bg-hover: #EEF1F5;
+      --text-title: #111111;
+      --text-primary: #1B1C1D;
+      --text-secondary: #575B5F;
+      --text-muted: #70757A;
+      --border: #E0E3E7;
+      --border-strong: #C4C7C5;
+      --grid-line: #ECEEF0;
+      --accent-blue: #1A73E8;
+      --accent-blue-text: #1557B0;
+      --accent-blue-soft: rgba(26, 115, 232, 0.09);
+      --accent-blue-mid: #4285F4;
+      --accent-blue-light: #8AB4F8;
+      --accent-cyan: #12B5CB;
+      --accent-cyan-text: #0B8090;
+      --accent-cyan-soft: rgba(18, 181, 203, 0.13);
+      --accent-orange: #FA903E;
+      --accent-orange-text: #C25E00;
+      --accent-orange-soft: rgba(250, 144, 62, 0.12);
+      --accent-pink: #F538A0;
+      --accent-pink-soft: rgba(245, 56, 160, 0.10);
+      --accent-purple: #C58AF9;
+      --accent-green: #81C995;
+      --accent-red: #D93025;
+      --accent-red-text: #C5221F;
+      --accent-red-soft: rgba(217, 48, 37, 0.08);
+      --accent-neutral: #9AA0A6;
+      --bar-align: #CCCCCC;
+      --bar-align-text: #1B1C1D;
+      --bar-direct: #AAAAAA;
+      --code-bg: #F1F3F5;
+      --tooltip-bg: #1B1C1D;
+      --tooltip-text: #FFFFFF;
+      --tooltip-sub: #C8CDD2;
+      --tooltip-border: #3C4043;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+      --shadow-tip: 0 6px 20px rgba(0, 0, 0, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #141414;
+      --bg-page: #0F1012;
+      --bg-surface: #181A1C;
+      --bg-subtle: #202326;
+      --bg-hover: #282C30;
+      --text-title: #F5F7FA;
+      --text-primary: #E8EAED;
+      --text-secondary: #A2A9B0;
+      --text-muted: #868D94;
+      --border: #2D3135;
+      --border-strong: #4A5054;
+      --grid-line: #26292C;
+      --accent-blue: #1A73E8;
+      --accent-blue-text: #8AB4F8;
+      --accent-blue-soft: rgba(138, 180, 248, 0.14);
+      --accent-blue-mid: #4285F4;
+      --accent-blue-light: #669DF6;
+      --accent-cyan: #12B5CB;
+      --accent-cyan-text: #4DD0E1;
+      --accent-cyan-soft: rgba(18, 181, 203, 0.18);
+      --accent-orange: #FA903E;
+      --accent-orange-text: #FFB77C;
+      --accent-orange-soft: rgba(250, 144, 62, 0.18);
+      --accent-pink: #F538A0;
+      --accent-pink-soft: rgba(245, 56, 160, 0.16);
+      --accent-red: #D93025;
+      --accent-red-text: #F28B82;
+      --accent-red-soft: rgba(217, 48, 37, 0.18);
+      --accent-neutral: #80868B;
+      --bar-align: #6E747B;
+      --bar-align-text: #FFFFFF;
+      --bar-direct: #7D848B;
+      --code-bg: #25282C;
+      --tooltip-bg: #24272B;
+      --tooltip-text: #FFFFFF;
+      --tooltip-sub: #B5BCC4;
+      --tooltip-border: #4A5054;
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-tip: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--text-title);
+      min-width: 0;
+    }
+    .topbar-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue-text);
+      white-space: nowrap;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--bg-hover); }
+    .btn-primary {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { filter: brightness(0.93); background: var(--accent-blue); }
+
+    /* Layout */
+    .layout {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Sidebar TOC */
+    .toc {
+      position: sticky;
+      top: 68px;
+      max-height: calc(100vh - 90px);
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .toc-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .toc ul { list-style: none; }
+    .toc li { margin: 2px 0; }
+    .toc a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border-left: 2px solid transparent;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .toc a.active {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue-text);
+      font-weight: 600;
+      border-left-color: var(--accent-blue);
+    }
+    .toc .toc-sub a {
+      padding-left: 20px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .toc .toc-sub a.active { color: var(--accent-blue-text); }
+
+    /* Main article */
+    .article {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 36px 42px 48px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .doc-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 22px;
+      margin-bottom: 26px;
+    }
+    .doc-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-blue-text);
+      letter-spacing: 0.03em;
+      margin-bottom: 8px;
+    }
+    .doc-header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--text-title);
+      letter-spacing: -0.015em;
+      margin-bottom: 12px;
+    }
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    h2 {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text-title);
+      margin: 36px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+      scroll-margin-top: 74px;
+    }
+    h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-title);
+      margin: 26px 0 10px;
+      scroll-margin-top: 74px;
+    }
+    p { margin: 0 0 14px; text-align: justify; }
+    strong, b { color: var(--text-title); font-weight: 650; }
+    ol.prose-list {
+      margin: 12px 0 18px 22px;
+    }
+    ol.prose-list li {
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: var(--code-bg);
+      color: var(--text-title);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .callout {
+      background: var(--bg-subtle);
+      border-left: 3.5px solid var(--accent-blue);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 18px 0 22px;
+      font-size: 14.5px;
+      color: var(--text-primary);
+    }
+
+    /* Offline Math Styling */
+    .math-inline {
+      font-family: "Times New Roman", "STIXGeneral", Georgia, serif;
+      font-style: italic;
+      white-space: nowrap;
+      padding: 0 1px;
+    }
+    .math-inline .rm { font-style: normal; }
+    .math-block {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 16px 0 18px;
+      overflow-x: auto;
+      text-align: center;
+      font-family: "Times New Roman", "STIXGeneral", Georgia, serif;
+      font-size: 16.5px;
+      line-height: 1.9;
+      color: var(--text-title);
+    }
+    .math-block .rm { font-style: normal; }
+    .math-block .it { font-style: italic; }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.9em;
+      line-height: 1.25;
+    }
+    .frac .num {
+      border-bottom: 1px solid currentColor;
+      padding: 0 4px 1px;
+    }
+    .frac .den { padding: 1px 4px 0; }
+    .sum-op {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.05;
+    }
+    .sum-op .lim { font-size: 0.65em; font-style: italic; }
+    .sum-op .sym { font-size: 1.4em; font-style: normal; }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 18px 0 22px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.2px;
+      line-height: 1.55;
+      min-width: 680px;
+    }
+    table.data-table th {
+      background: var(--bg-subtle);
+      color: var(--text-title);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 11px;
+      border-bottom: 1.5px solid var(--border-strong);
+      vertical-align: bottom;
+    }
+    table.data-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--text-primary);
+    }
+    table.data-table tbody tr:last-child td { border-bottom: none; }
+    table.data-table tbody tr:hover { background: var(--bg-hover); }
+    table.data-table th.center, table.data-table td.center { text-align: center; }
+
+    /* Figures & Charts */
+    figure.vis-card {
+      margin: 24px 0 28px;
+      padding: 18px 18px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+    }
+    .vis-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text-title);
+      line-height: 1.38;
+      margin-bottom: 6px;
+    }
+    .vis-subtitle {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      line-height: 1.48;
+    }
+    .vis-panel + .vis-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .vis-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 14px;
+      margin-bottom: 8px;
+    }
+    .vis-panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-title);
+    }
+    .vis-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 11.8px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .vis-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .vis-legend-item.clickable {
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+      user-select: none;
+    }
+    .vis-legend-item.clickable:hover { background: var(--bg-hover); }
+    .vis-legend-item.dimmed { opacity: 0.35; }
+    .vis-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .vis-swatch.dashed {
+      background: var(--accent-cyan-soft);
+      border: 1.5px dashed var(--accent-cyan);
+    }
+    svg.vis-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      overflow: visible;
+    }
+    .vis-hit-group { cursor: pointer; }
+    .vis-hit-group .hit-bg { fill: transparent; }
+    .vis-hit-group:hover .hit-bg { fill: var(--accent-blue-soft); }
+    .vis-bar-item { cursor: pointer; transition: opacity 0.15s; }
+    .vis-bar-item.dimmed { opacity: 0.22; }
+    figure.vis-card figcaption {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+    .vis-source {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .vis-source a { color: var(--accent-blue-text); text-decoration: none; }
+    .vis-source a:hover { text-decoration: underline; }
+
+    /* Fig 4: Scoped HTML/CSS Speedup Chart */
+    .f4-wrap { border-top: 1px solid var(--border-strong); padding-top: 6px; width: 100%; }
+    .f4-head-row, .f4-tier-head, .f4-row, .f4-foot-row {
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      align-items: center;
+    }
+    .f4-head-row { margin-bottom: 4px; min-height: 24px; }
+    .f4-head-left { font-size: 11px; font-weight: 600; color: var(--text-secondary); padding-right: 10px; }
+    .f4-track { position: relative; height: 22px; }
+    .f4-base-badge {
+      position: absolute; left: 0; bottom: 2px;
+      font-size: 10.5px; font-weight: 700; color: var(--text-title);
+      background: var(--bg-subtle); border: 1px solid var(--border-strong);
+      border-radius: 3px; padding: 0 5px; line-height: 16px; z-index: 3;
+    }
+    .f4-tick {
+      position: absolute; bottom: 2px; transform: translateX(-50%);
+      font-size: 10.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums;
+    }
+    .f4-tier { border-top: 1px solid var(--grid-line); padding: 7px 0 5px; }
+    .f4-tier:first-of-type { border-top: 1px solid var(--border-strong); }
+    .f4-tier-title {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; color: var(--text-title); padding-right: 10px;
+    }
+    .f4-pill { width: 4px; height: 13px; border-radius: 2px; flex-shrink: 0; }
+    .f4-row { min-height: 34px; border-radius: 4px; cursor: pointer; }
+    .f4-row:hover { background: var(--bg-hover); }
+    .f4-label { padding: 3px 10px 3px 4px; min-width: 0; }
+    .f4-name { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-title); line-height: 1.25; }
+    .f4-sub { display: block; font-size: 10.5px; color: var(--text-secondary); line-height: 1.25; }
+    .f4-plot { position: relative; height: 34px; display: flex; align-items: center; }
+    .f4-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid-line); pointer-events: none; }
+    .f4-baseline { position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; background: var(--text-secondary); z-index: 2; pointer-events: none; }
+    .f4-bar { position: absolute; left: 0; height: 17px; border-radius: 0 3px 3px 0; z-index: 1; }
+    .f4-lead { position: absolute; left: 0; height: 17px; background: var(--accent-blue-soft); border-top: 1px solid rgba(26,115,232,0.35); border-bottom: 1px solid rgba(26,115,232,0.35); z-index: 1; }
+    .f4-span { position: absolute; height: 17px; border-radius: 0 3px 3px 0; z-index: 2; }
+    .f4-mintick { position: absolute; width: 2px; height: 19px; background: var(--accent-blue); z-index: 3; }
+    .f4-val { position: absolute; font-size: 11.5px; font-weight: 700; padding-left: 6px; white-space: nowrap; z-index: 3; color: var(--text-title); font-variant-numeric: tabular-nums; }
+    .f4-val span { font-weight: 400; font-size: 10.5px; color: var(--text-secondary); margin-left: 3px; }
+    .f4-foot-row { border-top: 1px solid var(--border-strong); padding-top: 5px; margin-top: 2px; }
+    .f4-foot-label { font-size: 10.5px; color: var(--text-secondary); text-align: right; padding-right: 10px; }
+    .f4-foot-ticks { position: relative; height: 18px; }
+    .f4-foot-ticks .f4-tick { top: 0; bottom: auto; }
+    .f4-note {
+      margin-top: 8px; padding: 7px 10px; background: var(--bg-subtle);
+      border-left: 3px solid var(--border-strong); border-radius: 0 4px 4px 0;
+      font-size: 11.5px; color: var(--text-secondary); line-height: 1.5;
+    }
+
+    /* Reference list */
+    .ref-list {
+      margin-top: 12px;
+      padding-left: 20px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      columns: 2;
+      column-gap: 28px;
+    }
+    .ref-list li { break-inside: avoid; margin-bottom: 6px; }
+    .ref-list a { color: var(--accent-blue-text); text-decoration: none; word-break: break-all; }
+    .ref-list a:hover { text-decoration: underline; }
+
+    /* Shared Floating Tooltip */
+    #g-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      max-width: 320px;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-text);
+      border: 1px solid var(--tooltip-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-tip);
+      font-size: 12px;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+    #g-tooltip.visible { opacity: 1; visibility: visible; }
+    .tt-h { font-weight: 700; font-size: 12.8px; margin-bottom: 4px; color: #FFFFFF; display: flex; align-items: center; gap: 6px; }
+    .tt-sub { font-size: 11px; color: var(--tooltip-sub); margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.14); }
+    .tt-row { display: flex; justify-content: space-between; gap: 12px; margin: 2px 0; color: var(--tooltip-sub); }
+    .tt-row strong { color: #FFFFFF; font-weight: 600; }
+    .tt-desc { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.14); font-size: 11.5px; color: #E2E6EA; }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; padding: 14px 12px 48px; }
+      .toc { position: static; max-height: none; }
+      .article { padding: 24px 20px 32px; }
+      .ref-list { columns: 1; }
+    }
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 12px; }
+      .topbar-badge { display: none; }
+      .doc-header h1 { font-size: 22px; }
+      h2 { font-size: 18.5px; }
+      .f4-head-row, .f4-tier-head, .f4-row, .f4-foot-row { grid-template-columns: 1fr; }
+      .f4-head-left, .f4-foot-label { display: none; }
+      .f4-plot { height: 28px; }
+    }
+
+    /* Print / PDF styles */
+    @media print {
+      body { background: #FFFFFF; color: #111111; font-size: 10.5pt; line-height: 1.55; }
+      .topbar, .toc, #g-tooltip { display: none !important; }
+      .layout { display: block; padding: 0; max-width: 100%; }
+      .article { border: none; box-shadow: none; padding: 0; }
+      figure.vis-card, .table-wrap, .callout, .math-block { break-inside: avoid; box-shadow: none; }
+      h2, h3 { break-after: avoid; }
+      a { color: #111111; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span>多模态大模型预训练与后训练深度调研</span>
+      <span class="topbar-badge">离线完整版 · 2025–2026</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="themeToggle" type="button" title="切换浅色/深色主题">切换深色主题</button>
+      <button class="btn btn-primary" onclick="window.print()" type="button" title="调用浏览器打印或另存为 PDF">打印 / 存为 PDF</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="文档目录">
+      <div class="toc-title">目录导航</div>
+      <ul id="tocList">
+        <li><a href="#intro">核心摘要与口径说明</a></li>
+        <li><a href="#sec-1">一、架构范式与多模态标度律</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-1-1">1.1 融合范式演进与视觉前端</a></li>
+            <li><a href="#sec-1-2">1.2 原生标度律与去编码器拐点</a></li>
+            <li><a href="#sec-1-3">1.3 非对称知识流与 Split-FFN</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-2">二、多模态预训练方案</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-2-1">2.1 理解型 MLLM 配方全景</a></li>
+            <li><a href="#sec-2-2">2.2 统一理解与生成 (UMM)</a></li>
+            <li><a href="#sec-2-3">2.3 全模态流式双轨协同</a></li>
+            <li><a href="#sec-2-4">2.4 稳定性工程与 Token 压缩</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-3">三、多模态数据工程</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-3-1">3.1 交错图文管线与去重陷阱</a></li>
+            <li><a href="#sec-3-2">3.2 重标、渲染与视频数据工厂</a></li>
+            <li><a href="#sec-3-3">3.3 指令整合与 GUI 轨迹构建</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-4">四、多模态后训练方案</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-4-1">4.1 SFT 定位重构与强弱蒸馏</a></li>
+            <li><a href="#sec-4-2">4.2 RLVR 算法谱系与视觉重塑</a></li>
+            <li><a href="#sec-4-3">4.3 感知割裂、校验器与算力分配</a></li>
+            <li><a href="#sec-4-4">4.4 “以图思考”与因果审计</a></li>
+            <li><a href="#sec-4-5">4.5 幻觉抑制与安全对齐</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-5">五、分布式训练与推理设施</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-5-1">5.1 异构并行、气泡隐藏与长视频</a></li>
+            <li><a href="#sec-5-2">5.2 多模态 RL 引擎与百万沙箱</a></li>
+            <li><a href="#sec-5-3">5.3 EPD 解耦与渐进落地原则</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-6">六、能力全景与实战蓝图</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-6-1">6.1 2025–2026 旗舰基准全景</a></li>
+            <li><a href="#sec-6-2">6.2 分层算力实战训练蓝图</a></li>
+          </ul>
+        </li>
+        <li><a href="#refs">主要参考文献与技术报告</a></li>
+      </ul>
+    </aside>
+
+    <main class="article">
+      <div class="doc-header" id="intro">
+        <div class="doc-kicker">MULTIMODAL FOUNDATION MODELS · TECHNICAL SURVEY (2025–2026)</div>
+        <h1>多模态大模型预训练与后训练技术方案深度调研</h1>
+        <div class="doc-meta">
+          <span>覆盖范围：2024–2026 年顶会文献、主流开源与闭源旗舰技术报告及分布式系统实证</span>
+          <span>离线特性：单文件自包含（零外部 CDN 依赖 · 6 张矢量/交互图表全内嵌）</span>
+        </div>
+      </div>
+
+      <p>2025 至 2026 年，多模态大模型（MLLM）的研发范式已完成结构性跃迁：预训练正从“纯文本基座完成后再外挂视觉编码器”的后置拼接（Late-Fusion / Post-hoc Alignment），全面转向<strong>原生早期融合（Early-Fusion）、混合注意力稀疏专家架构（Hybrid-Attention MoE）与原生动态分辨率（NaViT）联合建模</strong>；后训练则从轻量级对话微调，演化为与预训练并重的核心能力塑造阶段——以<strong>极简或去视觉化 SFT 冷启动、跨模态强弱蒸馏与可扩展强化学习（GSPO、SAPO、DAPO、Cascade RL）</strong>为主线，并延伸至“以图思考”（Thinking with Images）主动视觉工具推理、GUI 智能体操控及全模态流式语音交互。在前沿模型的全流程算力分配中，后训练与中期扩展的权重显著抬升——例如 2026 年底披露的 M4 模型训练报告中，中期扩展（Mid-Training）与强化学习（RL）算力已分别占总预算的 20% 与 21%，使算法配方与分布式系统工程的深度耦合成为决定能力上限的关键。</p>
+
+      <div class="callout">
+        <strong>研究范围与数据口径说明：</strong>本调研系统梳理 Qwen2.5-VL / Qwen3-VL / Qwen3.5 / Qwen3-Omni / Qwen3.5-Omni、InternVL3 / 3.5、Seed1.5-VL / Seed1.8 / BAGEL、Kimi-VL / K2.5 / K3、GLM-4.1V / 4.5V、DeepSeek-VL2 / Janus-Pro、Llama 4、Gemma 3、Molmo2 等主流体系的架构物理规律、预训练配方、数据工程、后训练强化学习、幻觉安全治理与算力基础设施。阅读各项评测数据时须留意两项口径边界：其一，部分前沿旗舰（如 Gemini-3-Pro、GPT-5 系列、Llama 4、Qwen3.5、Seed1.8）得分主要源自厂商模型卡或官方博客自报，评测提示词与测试时思考预算并非完全统一；其二，2026 年多项因果审计与受控研究对若干流行直觉提出了重要修正——例如部分开源“以图思考”模型存在严重的“调用而不看图”捷径效应，且过度充分的 SFT 会显著挤压后续在线 RL 的探索空间。
+      </div>
+
+      <!-- SECTION 1 -->
+      <h2 id="sec-1">一、架构范式与多模态标度律：从外挂对齐到原生融合的底层逻辑</h2>
+
+      <h3 id="sec-1-1">1.1 融合范式演进与视觉前端设计</h3>
+      <p>按跨模态信息交互的深度划分，多模态大模型架构可归纳为三类范式。<strong>晚期融合（Late-Fusion）</strong>采用冻结的单模态编码器配合浅层投影器（如早期 LLaVA 的线性或双层 MLP 连接器）将视觉特征作为软提示注入语言模型，属于非原生拼接，跨模态深层交互受限。<strong>中期融合（Mid-Fusion）</strong>仍保留独立模态编码器，但通过深层跨模态注入或全参数联合优化实现特征深度耦合，代表性方案包括 Qwen3-VL 的 DeepStack 机制（将视觉编码器三个不同深度的特征分别投影并残差注入 LLM 的前三层，在不增加序列长度的前提下同步引入细粒度纹理与高层语义）以及 InternVL3.5、Kimi K2.5 等主力视觉语言模型。<strong>早期融合（Early-Fusion）</strong>则从预训练早期即把多模态输入统一映射至共享 Token 序列与隐空间中联合训练。在工业实践中，早期融合分化出两条落地路径：一支保留轻量视觉编码器但从预训练第一阶段即全模态联合优化（如 Llama 4、Qwen3.5、Kimi K3）；另一支则彻底移除外部 ViT，走向<strong>去编码器（Encoder-Free）</strong>或纯离散 Token 统一架构（如 Fuyu-8B、EVE / EVEv2、Chameleon、Emu3）。</p>
+
+      <!-- Figure 0: Offline Inline SVG Architecture Diagram -->
+      <figure class="vis-card" id="fig0">
+        <div class="vis-title">图 1：多模态大模型架构演进——从模块化中期融合迈向原生 MoT 与全模态双轨骨架</div>
+        <svg id="svg-fig0" class="vis-svg" viewBox="0 0 760 416" role="img" aria-label="三种主流多模态架构拓扑对比图">
+          <defs>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--accent-blue)" />
+            </marker>
+            <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--accent-cyan)" />
+            </marker>
+            <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--accent-orange)" />
+            </marker>
+            <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--text-secondary)" />
+            </marker>
+          </defs>
+
+          <!-- Tier 1: Mid-Fusion -->
+          <rect x="6" y="8" width="748" height="122" rx="10" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1" />
+          <rect x="6" y="8" width="6" height="122" rx="3" fill="var(--accent-blue)" />
+          <text x="22" y="29" font-size="13" font-weight="700" fill="var(--text-title)">A. 中期融合理解型旗舰架构（代表：Qwen3-VL / InternVL3.5 / Kimi K2.5）</text>
+          <text x="742" y="29" text-anchor="end" font-size="11" fill="var(--accent-blue-text)" font-weight="600">多层注入 · 原生动态分辨率</text>
+
+          <rect x="24" y="44" width="118" height="72" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="83" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-title)">多模态原始输入</text>
+          <text x="83" y="85" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">任意分辨率图像</text>
+          <text x="83" y="101" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">视频帧 + 文本时间戳</text>
+
+          <line x1="142" y1="80" x2="170" y2="80" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arr-blue)" />
+
+          <rect x="172" y="44" width="142" height="72" rx="7" fill="var(--accent-blue-soft)" stroke="var(--accent-blue)" stroke-width="1.3" />
+          <text x="243" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-blue-text)">原生分辨率 ViT</text>
+          <text x="243" y="83" text-anchor="middle" font-size="10.5" fill="var(--text-primary)">NaViT 变长打包 + 2D RoPE</text>
+          <text x="243" y="100" text-anchor="middle" font-size="10" fill="var(--text-secondary)">浅 / 中 / 深三层特征输出</text>
+
+          <line x1="314" y1="80" x2="344" y2="80" stroke="var(--accent-blue)" stroke-width="1.8" marker-end="url(#arr-blue)" />
+
+          <rect x="346" y="44" width="124" height="72" rx="7" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-dasharray="4 2" />
+          <text x="408" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-title)">MLP Merger</text>
+          <text x="408" y="84" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">2&times;2 空间压缩</text>
+          <text x="408" y="101" text-anchor="middle" font-size="10" fill="var(--accent-blue-text)">DeepStack 多层残差投影</text>
+
+          <line x1="470" y1="62" x2="500" y2="62" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#arr-blue)" />
+          <line x1="470" y1="80" x2="500" y2="80" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#arr-blue)" />
+          <line x1="470" y1="98" x2="500" y2="98" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#arr-blue)" />
+
+          <rect x="502" y="44" width="148" height="72" rx="7" fill="var(--bg-surface)" stroke="var(--accent-blue)" stroke-width="1.4" />
+          <text x="576" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-title)">稀疏 MoE LLM 主干</text>
+          <text x="576" y="83" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">前三层接收 DeepStack 注入</text>
+          <text x="576" y="100" text-anchor="middle" font-size="10" fill="var(--text-secondary)">Interleaved M-RoPE / 256K</text>
+
+          <line x1="650" y1="80" x2="674" y2="80" stroke="var(--text-secondary)" stroke-width="1.6" marker-end="url(#arr-gray)" />
+          <rect x="676" y="54" width="66" height="52" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="709" y="77" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-title)">文本输出</text>
+          <text x="709" y="94" text-anchor="middle" font-size="10" fill="var(--text-secondary)">推理 / 动作</text>
+
+          <!-- Tier 2: Unified MoT / Split-FFN -->
+          <rect x="6" y="144" width="748" height="126" rx="10" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1" />
+          <rect x="6" y="144" width="6" height="126" rx="3" fill="var(--accent-cyan)" />
+          <text x="22" y="165" font-size="13" font-weight="700" fill="var(--text-title)">B. 统一理解与生成架构（MoT / Split-FFN · 代表：BAGEL / 原生早期融合）</text>
+          <text x="742" y="165" text-anchor="end" font-size="11" fill="var(--accent-cyan-text)" font-weight="600">共享注意力促协同 · 分离 FFN 消竞争</text>
+
+          <rect x="24" y="178" width="150" height="36" rx="6" fill="var(--accent-blue-soft)" stroke="var(--accent-blue)" />
+          <text x="99" y="194" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--accent-blue-text)">理解通路：SigLIP2 ViT + 文本</text>
+          <text x="99" y="208" text-anchor="middle" font-size="9.8" fill="var(--text-secondary)">高层语义连续特征</text>
+
+          <rect x="24" y="222" width="150" height="36" rx="6" fill="var(--accent-cyan-soft)" stroke="var(--accent-cyan)" />
+          <text x="99" y="238" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--accent-cyan-text)">生成通路：冻结 FLUX VAE</text>
+          <text x="99" y="252" text-anchor="middle" font-size="9.8" fill="var(--text-secondary)">低层像素潜变量 + 加噪隐状态</text>
+
+          <line x1="174" y1="196" x2="210" y2="208" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arr-blue)" />
+          <line x1="174" y1="240" x2="210" y2="228" stroke="var(--accent-cyan)" stroke-width="1.6" marker-end="url(#arr-cyan)" />
+
+          <rect x="212" y="178" width="388" height="80" rx="8" fill="var(--bg-surface)" stroke="var(--accent-cyan)" stroke-width="1.4" />
+          <rect x="224" y="188" width="136" height="60" rx="6" fill="var(--bg-subtle)" stroke="var(--border-strong)" />
+          <text x="292" y="211" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-title)">共享自注意力层</text>
+          <text x="292" y="227" text-anchor="middle" font-size="10" fill="var(--text-secondary)">+ QK-Norm / 归一化</text>
+          <text x="292" y="241" text-anchor="middle" font-size="9.8" fill="var(--accent-cyan-text)">全模态跨向协同交互</text>
+
+          <line x1="360" y1="205" x2="394" y2="205" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#arr-blue)" />
+          <line x1="360" y1="232" x2="394" y2="232" stroke="var(--accent-cyan)" stroke-width="1.5" marker-end="url(#arr-cyan)" />
+
+          <rect x="396" y="187" width="192" height="28" rx="5" fill="var(--accent-blue-soft)" stroke="var(--accent-blue)" />
+          <text x="492" y="205" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--accent-blue-text)">理解专家 FFN（交叉熵 NTP）</text>
+
+          <rect x="396" y="221" width="192" height="28" rx="5" fill="var(--accent-cyan-soft)" stroke="var(--accent-cyan)" />
+          <text x="492" y="239" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--accent-cyan-text)">生成专家 FFN（Rectified Flow）</text>
+
+          <line x1="600" y1="201" x2="626" y2="201" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arr-blue)" />
+          <line x1="600" y1="235" x2="626" y2="235" stroke="var(--accent-cyan)" stroke-width="1.6" marker-end="url(#arr-cyan)" />
+
+          <rect x="628" y="183" width="114" height="32" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="685" y="203" text-anchor="middle" font-size="10.8" font-weight="600" fill="var(--text-title)">多模态问答 / CoT</text>
+
+          <rect x="628" y="221" width="114" height="32" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="685" y="241" text-anchor="middle" font-size="10.8" font-weight="600" fill="var(--text-title)">生图 / 智能编辑</text>
+
+          <!-- Tier 3: Omni Streaming Thinker-Talker -->
+          <rect x="6" y="284" width="748" height="124" rx="10" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1" />
+          <rect x="6" y="284" width="6" height="124" rx="3" fill="var(--accent-orange)" />
+          <text x="22" y="305" font-size="13" font-weight="700" fill="var(--text-title)">C. 全模态实时流式双轨架构（Thinker-Talker MoE · 代表：Qwen3-Omni / 3.5-Omni）</text>
+          <text x="742" y="305" text-anchor="end" font-size="11" fill="var(--accent-orange-text)" font-weight="600">文本解耦 · 234ms 级流式首包</text>
+
+          <rect x="24" y="320" width="136" height="72" rx="7" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="92" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-title)">全模态前端编码</text>
+          <text x="92" y="357" text-anchor="middle" font-size="10" fill="var(--text-secondary)">视觉：原生动态 ViT</text>
+          <text x="92" y="372" text-anchor="middle" font-size="10" fill="var(--text-secondary)">音频：AuT (12.5 / 6.25 Hz)</text>
+          <text x="92" y="386" text-anchor="middle" font-size="9.5" fill="var(--accent-orange-text)">分块预填充 + 时间戳</text>
+
+          <line x1="160" y1="344" x2="196" y2="344" stroke="var(--accent-blue)" stroke-width="1.6" marker-end="url(#arr-blue)" />
+          <line x1="160" y1="376" x2="196" y2="376" stroke="var(--accent-orange)" stroke-width="1.6" marker-end="url(#arr-orange)" />
+
+          <rect x="198" y="318" width="212" height="36" rx="6" fill="var(--accent-blue-soft)" stroke="var(--accent-blue)" />
+          <text x="304" y="335" text-anchor="middle" font-size="11.2" font-weight="700" fill="var(--accent-blue-text)">Thinker MoE（全模态推理 &amp; 文本）</text>
+          <text x="304" y="349" text-anchor="middle" font-size="9.8" fill="var(--text-secondary)">支持外部 RAG / 工具调用 / 安全护栏介入</text>
+
+          <line x1="304" y1="354" x2="304" y2="365" stroke="var(--text-secondary)" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arr-gray)" />
+          <text x="386" y="363" font-size="9.5" fill="var(--text-secondary)">离散文本 Token + 音画特征</text>
+
+          <rect x="198" y="367" width="212" height="32" rx="6" fill="var(--accent-orange-soft)" stroke="var(--accent-orange)" />
+          <text x="304" y="387" text-anchor="middle" font-size="11.2" font-weight="700" fill="var(--accent-orange-text)">Talker MoE（多码本 RVQ 流式预测）</text>
+
+          <line x1="410" y1="336" x2="626" y2="336" stroke="var(--accent-blue)" stroke-width="1.5" marker-end="url(#arr-blue)" />
+          <line x1="410" y1="383" x2="444" y2="383" stroke="var(--accent-orange)" stroke-width="1.6" marker-end="url(#arr-orange)" />
+
+          <rect x="446" y="365" width="154" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--accent-orange)" stroke-dasharray="4 2" />
+          <text x="523" y="381" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--text-title)">MTP + 因果 ConvNet</text>
+          <text x="523" y="395" text-anchor="middle" font-size="9.8" fill="var(--text-secondary)">替代分块扩散 · 首帧即出声</text>
+
+          <line x1="600" y1="383" x2="626" y2="383" stroke="var(--accent-orange)" stroke-width="1.6" marker-end="url(#arr-orange)" />
+
+          <rect x="628" y="320" width="114" height="30" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="685" y="339" text-anchor="middle" font-size="10.8" font-weight="600" fill="var(--text-title)">流式文本 / 工具动作</text>
+
+          <rect x="628" y="367" width="114" height="32" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+          <text x="685" y="387" text-anchor="middle" font-size="10.8" font-weight="600" fill="var(--accent-orange-text)">实时高情感语音流</text>
+        </svg>
+        <figcaption>
+          三种主流多模态架构的核心拓扑差异。<strong>上层</strong>为当前理解型旗舰主流的<strong>中期融合架构</strong>（以 Qwen3-VL、Kimi K2.5 为代表），通过原生分辨率编码与多层视觉注入（DeepStack）强化细粒度感知；<strong>中层</strong>为<strong>统一理解与生成（MoT / Split-FFN）架构</strong>（以 BAGEL 及早期融合研究为代表），共享自注意力以促进跨模态协同，分离 FFN 专家以消除容量竞争；<strong>下层</strong>为<strong>全模态流式架构</strong>（以 Qwen3-Omni / 3.5-Omni 为代表），通过 Thinker-Talker 解耦实现多模态深度推理与超低延迟语音合成的并行协同。
+        </figcaption>
+      </figure>
+
+      <p>视觉前端的工程设计同样呈现出清晰的演进脉络。早期 LLaVA-NeXT、InternVL 1.5–3.5 与 DeepSeek-VL2 依托固定分辨率 ViT 叠加<strong>动态高分辨率切块（AnyRes / Dynamic Tiling）</strong>来读取高分辨率文档与屏幕界面：InternVL 系列将图像切分为 448&times;448 图块，并经像素重排（Pixel Unshuffle）将每块 1,024 个视觉 Token 压缩至 256 个；DeepSeek-VL2 基于 SigLIP-SO400M-384 从最多 9 块的候选网格中选取最小填充切分；Gemma 3 则将 896&times;896 输入固定压缩为 256 个软 Token，在推理期通过免训练的“平移扫描（Pan and Scan）”裁剪来适应极端纵横比或文字密集图。然而，离散切块天然存在边界割裂与几何缩放失真。因此，新一代旗舰普遍转向<strong>原生动态分辨率视觉编码器（NaViT + 2D RoPE）</strong>：Qwen2.5-VL 从零训练带局部窗口注意力（Window Attention）的动态分辨率 ViT；Seed1.5-VL 构建 532M 参数的 Seed-ViT，历经掩码图像建模（MIM）、原生分辨率对比学习与全模态预训练三阶段，其中仅占 ViT 预训练 Token 预算 4.8% 的全模态阶段便大幅提升了图文与视频理解能力；Kimi-VL 的 MoonViT 在 SigLIP-SO400M 基础上引入 NaViT 变长打包与 2D RoPE，并在 Kimi K2.5 中进一步拓展为 <strong>MoonViT-3D</strong>，将最多连续 4 帧打包为统一时空 1D 序列并执行 4 倍时间池化，令静态图像与动态视频共享同一套参数与嵌入空间。</p>
+
+      <p>位置编码与长视频时间对齐机制也经历了实用化修正。Qwen2.5-VL 曾将多维旋转位置编码（M-RoPE）的时间维度直接映射至绝对时间戳，但 Qwen3-VL 团队指出，面对数十分钟乃至数小时的长视频，绝对时间 ID 会变得极大且高度稀疏，且训练期需付出高昂的多帧率采样成本。因此，Qwen3-VL、GLM-4.1V / 4.5V 及 Qwen3.5-Omni 转向<strong>显式文本时间戳对齐（Text-Timestamp Alignment）</strong>——在视频帧组前直接前置如 <code>"3.0 seconds"</code> 或 <code>"[1.2s]"</code> 的字符串标记；同时 Qwen3-VL 将 M-RoPE 升级为<strong>交错式 M-RoPE（Interleaved M-RoPE）</strong>，把时间、高度、宽度信号交错分布于各频率带而非分块隔离。据官方报告，配合 YaRN 长度外推，Qwen3-VL-235B-A22B-Instruct 在 256K 上下文（约 30 分钟视频）的大海捞针测试中召回率达 100%，外推至 1M 上下文（约 2 小时）仍保持 99.5%（不过独立分析亦提醒，构造型单帧检索成功并不等同于通用长视频深度推理）。在超长位置压缩方面，InternVL3 引入<strong>可变视觉位置编码（V2PE）</strong>，为视觉 Token 分配分数位置增量 <span class="math-inline">&delta; &isin; {1, 1/2, 1/4, ..., 1/256}</span> 而维持文本步长为 1，防止视觉序列迅速耗尽位置窗口；Llama 4 Scout 则依靠<strong>交错无位置编码注意力（iRoPE）</strong>与推理期注意力温度缩放实现了 10M Token 上下文（但社区实测反馈其在超过 1M Token 后中段检索仍存在一定的“迷失中间”衰减）。</p>
+
+      <h3 id="sec-1-2">1.2 原生多模态标度律与“去视觉编码器”算力拐点</h3>
+      <p>多模态架构选型在 2024 至 2026 年获得了系统的定量标度律支撑。首先，Apple 的 <strong>MM1</strong> 消融研究确立了模块化 VLM 的设计优先级排序：<strong>图像分辨率 &gt; 视觉编码器损失与容量 &gt; 视觉编码器预训练数据 &gt;&gt; 视觉-语言连接器结构</strong>。具体而言，将输入分辨率由 336&times;336 升至 1344&times;1344 可在平均 SFT 评测上带来 15% 的相对增益（但盲目拉高至 1792&times;1792 会因测试图放大伪影而轻微回落）；对比学习编码器（CLIP / SigLIP，300M ViT-L）相比同容量像素重建编码器（AIM600M 前 20 层）领先 0.3%–1.5%；而连接器究竟选用 MLP、平均池化还是 C-Abstractor 对最终指标影响相对次要。2026 年一项针对视觉前端的受控研究亦发现，视觉 Token 缩放指数鲜明区分了连续缩放（QwenVL）与切块（InternVL）两大家族，且源图清晰度会显著放大高 Token 预算的收益。</p>
+
+      <p>其次，Shukor 等人（Apple 与索邦大学，ICCV 2025 Oral）在从零训练（From-Scratch）设定下，对原生多模态模型（NMMs）拟合了损失标度律 <span class="math-inline">L(N, D) = E + A/N<sup>&alpha;</sup> + B/D<sup>&beta;</sup></span>（其中计算量最优分配满足 <span class="math-inline">N &prop; C<sup>a</sup>, D &prop; C<sup>b</sup>, L &prop; C<sup>c</sup></span>）。该研究挑战了两项传统直觉：其一，<strong>从零训练时，晚期融合相对早期融合并不存在固有优势</strong>——同等算力预算 <span class="math-inline">C</span> 下，早期融合（<span class="math-inline">L &prop; C<sup>&minus;0.0492</sup></span>）与晚期融合（<span class="math-inline">L &prop; C<sup>&minus;0.0494</sup></span>）的验证损失前沿几乎重合；晚期融合反而需要更高的参数-数据比（<span class="math-inline">a = 0.6358, b = 0.4619</span>），而早期融合参数配置更均衡（<span class="math-inline">a = 0.5262, b = 0.4730</span>），在低算力区间表现略优，且训练更快、显存占用更低、部署更简洁。同时，各子目标缩放速率存在差异：图像描述损失下降斜率（<span class="math-inline">c = &minus;0.0610</span>）显著快于交错图文（<span class="math-inline">c = &minus;0.0459</span>）与纯文本（<span class="math-inline">c = &minus;0.0420</span>）。其二，<strong>在早期融合中引入无丢弃（Dropless）稀疏 MoE 会反转最优缩放配比</strong>——MoE 模型（<span class="math-inline">L &prop; C<sup>&minus;0.0474</sup></span>）在同等推理计算量下验证损失显著低于稠密模型，且其最优数据缩放指数（<span class="math-inline">b = 0.656</span>）远高于激活参数缩放指数（<span class="math-inline">a = 0.361</span>，<span class="math-inline">N/D &prop; C<sup>&minus;0.312</sup></span>）。这表明扩展稀疏 MoE 多模态模型时，增量算力应大幅向<strong>扩大训练 Token 总量</strong>倾斜，而非线性拉大单步激活参数；机制分析还发现，浅层与深层 MoE 专家会自发向单模态专业化分化。</p>
+
+      <p>第三，针对“多模态预训练究竟何时能够彻底移除预训练视觉编码器”这一焦点争议，Chen 等人（2026 年 9 月）构建了严格的 <strong>Encoder-Free 与 Encoder-Based（含 ~400M 预训练 ViT）</strong> 等算力（IsoFLOP）阶梯实验。实验结果显示，移除视觉编码器对纯文本目标的最优分配几乎无扰动（<span class="math-inline">a = 0.427</span> vs. <span class="math-inline">0.422</span>），但显著加重了解码器的视觉表征负担，将多模态算力最优配比明显推向<strong>更大解码器规模</strong>（Encoder-Free 为 <span class="math-inline">a = 0.570, b = 0.430</span>，80% 置信区间 <span class="math-inline">a &isin; [0.546, 0.595]</span>；Encoder-Based 解码器口径为 <span class="math-inline">a = 0.464, b = 0.536</span>，全算力口径为 <span class="math-inline">a = 0.273, b = 0.727</span>）。尽管去编码器架构在中小算力下验证损失高于拥有视觉先验的有编码器基线，但其多模态损失随算力下降更快（<span class="math-inline">&gamma;<sub>free</sub> = 0.378</span> vs. <span class="math-inline">&gamma;<sub>based</sub> = 0.300</span>）。据此拟合，<strong>去编码器架构追平预训练 ViT 架构的效率拐点位于 10<sup>22</sup> FLOPs 量级</strong>：在算力最优训练（<span class="math-inline">k = 1</span>）下中位数为 6.1&times;10<sup>21</sup> FLOPs（80% 置信区间 4.2&times;10<sup>21</sup>–1.0&times;10<sup>22</sup> FLOPs；若计入 ViT 自身前向算力则拐点不晚于 6.1&times;10<sup>21</sup> FLOPs），而在工业界常见的 5 倍过训练（<span class="math-inline">k = 5</span>）模式下中位数上移至 1.2&times;10<sup>22</sup> FLOPs（80% 区间 8.4&times;10<sup>21</sup>–2.0&times;10<sup>22</sup> FLOPs）。内部探测显示，去编码器模型的浅层解码器会自发演变为隐式视觉编码阶段，MoE 视觉路由更集中于特定专家，且图像块内部采用<strong>双向注意力</strong>随算力扩大带来的收益持续高于全因果注意力。不过该研究同时指出，这一拐点在语言主导任务上到来较早，而在精细视觉感知任务上明显滞后——这合理解释了为何截至 2026 年底，Qwen3.5、Kimi K3 与 Seed1.8 等工业旗舰仍采取“原生早期融合 + 强轻量 ViT”而非激进全面去编码器路线。</p>
+
+      <h3 id="sec-1-3">1.3 多模态预训练的“物理机制”：非对称知识流、Split-FFN 与视觉惰性</h3>
+      <p>除宏观标度律外，Han 等人（2026 年 8 月）结合受控 CLEVR 合成实验、大规模真实语料（DCLM 与 Shutterstock）以及 <strong>13.5B MoE / 2T Token</strong> 规模化对照，提炼出支配统一多模态预训练的四项底层规律，直接回应了架构共享边界与视觉注入时机两大工程难题。</p>
+
+      <!-- Figure 1: Scaling Laws & Split-FFN Interactive SVG -->
+      <figure class="vis-card" id="fig1">
+        <div class="vis-title">图 2：多模态标度律与参数隔离机制——MoE 偏向数据缩放，Split-FFN 逆转模态竞争</div>
+        <div class="vis-subtitle">上方对比五种多模态架构的算力最优缩放指数（<i>N</i> 或 <i>M</i> &prop; <i>C<sup>a</sup></i>，<i>D</i> &prop; <i>C<sup>b</sup></i>）；下方对比五种 Transformer 参数隔离拓扑对语言困惑度的影响（悬停查看详情）</div>
+        <div class="vis-panel">
+          <div class="vis-panel-head">
+            <div class="vis-panel-title">A. 不同多模态架构的算力最优分配指数 (<i>a</i> vs <i>b</i>)</div>
+            <div class="vis-legend" style="margin-bottom:0;">
+              <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-blue);"></span>模型缩放指数 <i>a</i></span>
+              <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-cyan);"></span>数据缩放指数 <i>b</i></span>
+            </div>
+          </div>
+          <svg id="svg-fig1a" class="vis-svg" viewBox="0 0 760 315" role="img" aria-label="五种多模态架构的模型缩放指数 a 与数据缩放指数 b 对比"></svg>
+        </div>
+        <div class="vis-panel">
+          <div class="vis-panel-head">
+            <div class="vis-panel-title">B. Transformer 参数隔离策略对语言困惑度的影响 (&Delta;PPL vs 17.13 基线)</div>
+          </div>
+          <svg id="svg-fig1b" class="vis-svg" viewBox="0 0 760 270" role="img" aria-label="五种参数隔离策略相对 17.13 纯文本基线的语言困惑度变化"></svg>
+        </div>
+        <figcaption>
+          <strong>上面板</strong>展示了多模态预训练算力最优分配指数：移除视觉编码器将多模态算力推向更大解码器规模（<i>a</i> = 0.570），而稀疏 MoE 早期融合则呈现显著的数据优先缩放（<i>b</i> = 0.656 vs. <i>a</i> = 0.361）。<strong>下面板</strong>展示了 17.13 纯文本基线下的语言困惑度变化（&Delta;PPL，负值越低代表跨模态正协同越强）：全共享稠密骨干（Dense）引发严重容量竞争（+0.272），而仅分离前馈网络、保留共享注意力与归一化的 <strong>Split-FFN</strong> 取得最优语言增益（&minus;0.211），成为 MoT 与 MoE 多模态架构的机理支点。
+          <div class="vis-source">数据来源：Shukor et al. (2025) arXiv:2504.07951；Chen et al. (2026) arXiv:2609.35457；Han et al. (2026) arXiv:2608.05000。</div>
+        </figcaption>
+      </figure>
+
+      <p>首先，<strong>模态间知识流动呈现显著非对称性</strong>。在固定 50B 视觉 Token 并逐步将语言数据占比从 0% 拉升至 80%（追加至 200B 语言 Token）时，模型在视觉理解四大维度（通用约 30.0%&rarr;40.0%、知识约 26%&rarr;32.5%、OCR 与图表约 10%&rarr;20%、视觉中心任务约 36%&rarr;46%）与视觉生成指标（DPG 0.250&rarr;0.350、GenEval 0.075&rarr;0.175、CLIP-Sim 0.22&rarr;0.26）上均单调跃升。视觉理解数据同样强烈赋能视觉生成（如关系、尺寸、计数等结构化概念可从理解向生成零样本迁移），仅对纯文本困惑度带来轻微牵累；而视觉生成对理解的直接零样本回传几乎中性，主要价值在于埋下强<strong>隐式先验</strong>，令颜色、形状等低层概念在后续微调中的恢复速度大幅加快。2026 年的《Knowledge Transfer Probing》（KTP）进一步印证了这一单向不对称性：在 BAGEL、GLM-Omni 与 SenseNova-U1 上，仅靠文生图注入的新实体属性知识，其在纯文本问答中的直接可及率分别仅 8.86%、14.57% 与 20.00%，须在训练中引入“文生图—视觉观测—文本作答”的<strong>交错对齐监督</strong>，方可将其提升至 17.14%、26.86% 与 28.57%。</p>
+
+      <p>其次，<strong>参数共享边界决定了多模态训练陷入容量竞争还是实现协同增益</strong>。在全共享稠密骨干（Dense）中引入高熵复杂视觉分布（如视频使语言 &Delta;PPL 恶化 +0.052、真实图文 SSTK 恶化 +0.075）会激发严重容量竞争，导致整体语言 &Delta;PPL 上升 +0.272、视觉扩散损失上升 +0.0537。但一旦转为 <strong>Split-FFN</strong>（共享自注意力与归一化层，仅按模态隔离前馈网络 FFN），容量竞争即被显著抑制并逆转为双向增益（语言 &Delta;PPL 改善 &minus;0.211、视觉扩散损失改善 &minus;0.0168），且该现象在 RAE、Raw Pixels、CLIP+VAE 与离散 AR 四种视觉表征上普遍成立。这一机理直接解释了 <strong>Mixture-of-Transformers（MoT）</strong>（如 BAGEL）与<strong>稀疏 MoE</strong>（如 Qwen3.5、Llama 4、Kimi K3）成为统一多模态收敛架构的内在动因。</p>
+
+      <p>再次，<strong>过晚接入视觉会诱发“视觉惰性（Vision Laziness）”</strong>。内部激活与注意力监测表明，长期纯文本预训练后再后期拼接视觉，会导致视觉通路激活受抑、图像 Token 注意力占比下滑，模型在推理中过度依赖语言先验。在 13.5B MoE / 2T Token 对照验证中，<strong>早期统一预训练</strong>在视觉理解准确率（43.08% vs. 40.66%）与 GenEval（0.482 vs. 0.471）上均稳定领先后期整合方案，且借助知识单向流动特性，仅向视觉生成分配 <strong>5% 的训练 Token</strong> 即可取得强劲生图效果。对于工程界常担忧的“多模态联合训练损伤纯文本能力”，另一项 1T Token 受控研究（520B 文本 + 520B 多模态）与早期融合梯度冲突实测提供了关键厘清：原始视频与文本联合训练在 DCLM 上甚至不逊于纯文本基线，造成文本困惑度轻微回落的主因往往是<strong>短句图注（Image Captions）引入的文本风格分布偏移</strong>，而非视觉信号本身排斥语言；而在 Chameleon 类早期融合中，图文梯度余弦冲突虽客观存在，但主要集中于训练初始阶段，约至第 300 步即回落至接近零值。</p>
+
+      <!-- SECTION 2 -->
+      <h2 id="sec-2">二、多模态预训练方案：阶段划分、统一生图与全模态演进</h2>
+
+      <h3 id="sec-2-1">2.1 理解型 MLLM 的多阶段与原生预训练配方全景</h3>
+      <p>截至 2026 年，多模态理解模型的预训练演进出两条主流路径：一是<strong>多阶段渐进式持续预训练（CMPT）</strong>，以成熟纯文本 LLM 为起点，经“连接器快速对齐 &rarr; 全参数多模态预训练 &rarr; 退火与长上下文扩展”实现可控消融与敏捷迭代（代表：Qwen2.5-VL、Qwen3-VL、Seed1.5-VL、Kimi-VL、DeepSeek-VL2、GLM-4.5V）；二是<strong>单阶段原生持续预训练或零起点早期融合</strong>，从预训练早期或开端即同炉混炼全模态语料以规避“视觉惰性”（代表：InternVL3 / 3.5、Llama 4、Kimi K2.5 / K3、Qwen3.5）。</p>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:14%">模型家族</th>
+              <th style="width:24%">核心架构与视觉前端</th>
+              <th style="width:22%">预训练阶段与解冻策略</th>
+              <th style="width:18%">总 Token 量与长度演进</th>
+              <th style="width:22%">配比与关键优化机制</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Qwen2.5-VL</strong><br>(2025.02)</td>
+              <td>3B/7B/72B Dense（后增 32B）；自研原生动态分辨率 ViT（Window Attention + 2D RoPE + 2&times;2 MLP）；绝对时间 M-RoPE</td>
+              <td>S1 视觉预训练（仅 ViT）&rarr; S2 多模态预训练（ViT+LLM 全解冻）&rarr; S3 长上下文（全解冻）</td>
+              <td>共 <strong>4.1T</strong>：1.5T (8K) &rarr; 2.0T (8K) &rarr; 0.6T (32K)</td>
+              <td>动态 FPS 采样；QwenVL-HTML 文档解析；保持 Qwen2.5 核心语言能力</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen3-VL</strong><br>(2025.11)</td>
+              <td>2B/4B/8B/32B Dense &amp; 30B-A3B / 235B-A22B MoE；Patch 16 + <strong>DeepStack</strong>（3 层注入）+ <strong>Interleaved M-RoPE</strong> + 文本时间戳</td>
+              <td>S0 对齐（仅 MLP Merger）&rarr; S1 多模态 PT（全解冻）&rarr; S2 长上下文（全解冻）&rarr; S3 超长上下文（全解冻）</td>
+              <td>共 <strong>2.167T</strong>：67B (8K) &rarr; 1T (8K) &rarr; 1T (32K) &rarr; 100B (<strong>262K</strong>)</td>
+              <td>平方根归一化 Token 损失（1/&radic;<i>l</i>）；S2 提升纯文本与视频/Agent 比例；YaRN 外推至 1M</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen3.5</strong><br>(2026.02–03)</td>
+              <td>0.8B–27B Dense &amp; 35B-A3B / 122B-A10B / 397B-A17B MoE；<strong>3:1 混合注意力</strong>（3&times; Gated DeltaNet + 1&times; Gated Attn）；248K 词表</td>
+              <td><strong>原生早期融合</strong>（从预训练早期即联合训练文本、图像与视频）；据公开资料采用原生 FP8 训练管线</td>
+              <td>原生 <strong>262K</strong>，可扩展至 <strong>1M</strong>（具体 PT Token 量未公开）</td>
+              <td>路由专家 + 共享专家设计（如 122B 版为 8 路由 + 1 共享）；多步 MTP 训练</td>
+            </tr>
+            <tr>
+              <td><strong>InternVL3 / 3.5</strong><br>(2025.04 / 08)</td>
+              <td>1B–241B-A28B（Qwen3 / GPT-OSS 基座）；InternViT-300M / 6B 动态高分切块；<strong>V2PE</strong> + <strong>ViR</strong> 视觉分辨率路由</td>
+              <td><strong>单阶段原生多模态持续预训练</strong>（ViT+MLP+LLM 全解冻联合优化）；Flash 版追加轻量化 <strong>ViCO</strong> 一致性训练</td>
+              <td>InternVL3.5 PT 约 <strong>250B</strong>（116M 样本，32K）；SFT 130B；Cascade RL 30B</td>
+              <td>文本:多模态 &approx; <strong>1:2.5</strong>（PT）/ <strong>1:3.5</strong>（SFT）；仅对文本 Token 计算 NTP 损失 + <strong>平方平均加权</strong>（1/&radic;<i>l</i>）</td>
+            </tr>
+            <tr>
+              <td><strong>Seed1.5-VL</strong><br>(2025.05)</td>
+              <td>20B 激活 MoE + 532M Seed-ViT（2D RoPE + 2&times;2 池化）；视频采用 6 档动态帧率-分辨率预算 <code>{640..128}</code></td>
+              <td>ViT 三阶段预训练（MIM &rarr; 对比 &rarr; 全模态）；VLM Phase 0（仅 MLP）&rarr; Phase 1（全解冻）&rarr; Phase 2（长上下文全解冻）</td>
+              <td>VLM 预训练总计 <strong>&gt;3T</strong>（Phase 1 约 3T）；序列长度 32K &rarr; <strong>131K</strong></td>
+              <td>Phase 2 引入视频、代码与 3D 空间数据；支持 BBox / 点 / 3D 定位与 GUI 操作</td>
+            </tr>
+            <tr>
+              <td><strong>Kimi-VL / K2.5 / K3</strong><br>(2025.04–2026.07)</td>
+              <td>Kimi-VL：16B-A2.8B MoE + MoonViT；K2.5：1.04T-A32B + <strong>MoonViT-3D</strong>；K3：2.8T-A104B（3:1 KDA+Gated MLA + AttnRes）</td>
+              <td>Kimi-VL（承接 5.2T 文本基座）：S1 ViT CoCa+对齐 &rarr; S2 联合 PT &rarr; S3 联合退火 &rarr; S4 联合长上下文（K2.5 显示早期低视觉比更优）</td>
+              <td>Kimi-VL 多模态共 <strong>4.4T</strong>（2.1T ViT + 2.3T 联合：1.4T&rarr;0.6T&rarr;0.3T，8K&rarr;<strong>128K</strong>，RoPE 50K&rarr;800K）；K3 支持 <strong>1M</strong></td>
+              <td>Kimi-VL 联合期多模态渐进升至 <strong>40%</strong>；全程采用增强 <strong>Muon / MuonClip（QK-Clip）</strong> 实现零 Loss Spike</td>
+            </tr>
+            <tr>
+              <td><strong>GLM-4.1V / 4.5V</strong><br>(2025.07–08)</td>
+              <td>GLM-4.1V-9B Dense &amp; GLM-4.5V 106B-A12B MoE；AIMv2-Huge 原生分辨率 ViT；帧后文本时间索引 Token</td>
+              <td>Phase 1 通用多模态预训练 &rarr; Phase 2 长上下文与视频持续训练（社区技术拆解记录 4.1V 为 120K+10K 步、BS 1536）</td>
+              <td>序列长度 8K &rarr; <strong>32K</strong>（GLM-4.5V 推理支持 64K；总 Token 量未公开）</td>
+              <td>侧重高知识密度 STEM、长文档、GUI 与纯文本混合，抬升 Base 的 Pass@k 上限以赋能 RL</td>
+            </tr>
+            <tr>
+              <td><strong>DeepSeek-VL2</strong><br>(2024.12)</td>
+              <td>1.0B / 2.8B / 4.5B 激活 DeepSeekMoE；Small/Base 版配 <strong>MLA（rank 512）</strong>压缩 KV Cache；SigLIP-SO400M-384 动态切块（&le;9 块）</td>
+              <td>S1 VL 对齐（~1.2M 图注）&rarr; S2 VL 预训练 &rarr; S3 SFT</td>
+              <td>多图场景关闭动态切块以控制上下文长度</td>
+              <td>预训练保持 <strong>70% VL : 30% 纯文本</strong>；采用无辅助损失负载均衡（Auxiliary-Loss-Free LB）</td>
+            </tr>
+            <tr>
+              <td><strong>Llama 4</strong><br>(2025.04)</td>
+              <td>Scout 109B-A17B（16E）、Maverick 400B-A17B（128E+1共享，稠密/MoE 交替）及 Behemoth ~2T-A288B；MetaCLIP 适配 ViT + <strong>iRoPE</strong></td>
+              <td><strong>原生早期融合</strong>多模态预训练（Behemoth FP8 32K GPU 达 390 TFLOPs/GPU）&rarr; Mid-Training 256K 长上下文扩展</td>
+              <td>官方披露 <strong>&gt;30T</strong>（第三方汇总称 Scout 40T、Maverick 22T）；推理窗口 <strong>1M–10M</strong></td>
+              <td>Scout 与 Maverick 接受 Behemoth 协同蒸馏；原生支持多图（测试至 8 图）与视频</td>
+            </tr>
+            <tr>
+              <td><strong>Gemma 3</strong><br>(2025.03)</td>
+              <td>4B/12B/27B 多模态 Dense（1B 为纯文本 32K）；定制 SigLIP（896&times;896&rarr;256 Token）+ 推理期 Pan &amp; Scan；<strong>5:1 局部（1024）:全局</strong>交错注意力</td>
+              <td>全程融合<strong>知识蒸馏</strong>的多模态预训练（含 128K 上下文扩展与 QAT 量化感知训练）</td>
+              <td>27B <strong>14T</strong> / 12B <strong>12T</strong> / 4B <strong>4T</strong> / 1B <strong>2T</strong>（含图文混合）</td>
+              <td>5:1 局部/全局交错将 128K 上下文 KV 显存开销从 60% 压至 <strong>&lt;15%</strong>；短程用小教师、长程用大教师蒸馏</td>
+            </tr>
+            <tr>
+              <td><strong>EVEv2.0</strong><br>(2025.02，去编码器)</td>
+              <td>Encoder-Free（基于 Qwen2.5 内部初始化视觉层，无外部 ViT）；原生动态分辨率（640K&rarr;2.5M 像素）</td>
+              <td>S1 预对齐（仅 Patch 嵌入）&rarr; S2.1 视觉感知（解冻内部视觉层，冻结 LLM）&rarr; S2.2 全参数对齐 &rarr; S3 SFT</td>
+              <td>10M &rarr; 48M（DenseFusion++ 合成重标）&rarr; 15M 多任务 &rarr; 7M SFT</td>
+              <td>阶梯学习率 <code>2e-4 &rarr; 1e-4 &rarr; 2e-5 &rarr; 1e-5</code>；以渐进分辨率（625&rarr;2.5K Token）防无编码器坍塌</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Figure 2: Token Budget Breakdown -->
+      <figure class="vis-card" id="fig2">
+        <div class="vis-title">图 3：多模态预训练 Token 预算分配——全参数联合训练占主导，全模态音频与视觉权重并重</div>
+        <div class="vis-panel">
+          <div class="vis-panel-head">
+            <div class="vis-panel-title">A. 主流多模态模型预训练各阶段 Token 预算分配（单位：万亿 Tokens, T）</div>
+          </div>
+          <div class="vis-legend">
+            <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--bar-align);"></span>视觉初始化 / 对齐</span>
+            <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-blue);"></span>全参数通用多模态预训练</span>
+            <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-cyan);"></span>退火 / 高分辨率持续预训练</span>
+            <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-orange);"></span>长上下文扩展 (32K–262K)</span>
+          </div>
+          <svg id="svg-fig2a" class="vis-svg" viewBox="0 0 760 282" role="img" aria-label="五款主流多模态大模型预训练各阶段 Token 堆叠条形图"></svg>
+        </div>
+        <div class="vis-panel">
+          <div class="vis-panel-head">
+            <div class="vis-panel-title">B. Qwen3-Omni Stage 2 通用预训练分模态数据构成（报告总计约 2T，分项合计 2.26T）</div>
+          </div>
+          <svg id="svg-fig2b" class="vis-svg" viewBox="0 0 760 212" role="img" aria-label="Qwen3-Omni Stage 2 分模态 Token 数量水平条形图"></svg>
+        </div>
+        <figcaption>
+          <strong>上面板</strong>对比了五款披露精确阶段 Token 数的代表性模型预训练体量：传统多阶段路线（Qwen2.5-VL、Kimi-VL、BAGEL）在多模态阶段普遍投入 <strong>2.1T–5.1T</strong> Token，其中全参数联合预训练与高分/长上下文扩展占核心份额；而 InternVL3.5 依托强语言基座实施精炼单阶段原生预训练（0.25T）并配合后训练发力（Kimi-VL 4.4T 为在 5.2T 纯文本基座之后的额外多模态投入）。<strong>下面板</strong>展示 Qwen3-Omni 通用预训练阶段（Stage 2）的各模态分项规模，图像（0.82T）与音频（0.77T）均超过纯文本（0.57T），凸显全模态表征构建的数据密集度。
+          <div class="vis-source">数据来源：BAGEL、Kimi-VL (arXiv:2504.07491)、Qwen2.5-VL (arXiv:2502.13923)、Qwen3-VL (arXiv:2511.21631)、InternVL3.5 (arXiv:2508.18265)、Qwen3-Omni (arXiv:2509.17765)。</div>
+        </figcaption>
+      </figure>
+
+      <p>横向综合上述配方，业界在预训练编排上已收敛出四项核心共识。第一，<strong>对齐阶段大幅瘦身，尽早切入全参数联合训练</strong>：对比 Qwen2.5-VL（1.5T 仅训 ViT）与 Qwen3-VL（仅用 67B Token 冻结两端只训 MLP Merger，旋即进入 1T 全参数联合训练），以及 Kimi K2.5 消融显示“固定预算下早期以适中视觉占比介入优于晚期高视觉突击”，一线团队普遍减少了冻结 LLM 阶段的单边算力投入，以减轻视觉惰性。第二，<strong>渐进式长上下文已成为预训练标准收尾</strong>：无论 Qwen3-VL（8K &rarr; 32K &rarr; 262K）、Seed1.5-VL（32K &rarr; 131K）、Kimi-VL（8K &rarr; 32K &rarr; 128K，RoPE 基频由 50,000 提至 800,000）还是 LongVILA（先借 17B 纯文本 SlimPajama 配合 LoRA 仅耗约 336 张 A100 GPU 小时将 LLM 扩至 256K，再用 MM-SP 精调 1,024 帧长视频），均在预训练后段集中注入长文本、多页文档、长视频与多步智能体轨迹以激活长程依赖。</p>
+
+      <p>第三，<strong>高分辨率解冻 ViT 必须绑定差异化低学习率</strong>：MM1 消融显示，低分辨率下冻结视觉编码器反而比解冻高 +2.2 分，但在 1344px 高分辨率下解冻视觉编码器可带来 +2.9 分净收益（以便适配位置编码插值与切块分布）。一旦放开 ViT 参数，主流方案（LLaVA-OneVision、Cambrian-1 及多项 2026 年双流解冻研究）均强制为 ViT 施加 <strong>0.1&times;–0.2&times; 于 LLM 主干的差异化学习率</strong>（典型如 LLaVA-OneVision 设定 ViT 学习率为 LLM 的 1/5、常见值 <code>2e-6</code>，而初始投影器对齐阶段高达 <code>1e-3</code>），部分研究还叠加视觉特征 L2 语义锚定损失以防预训练视觉表征塌缩。第四，<strong>纯文本回放是防止语言能力滑坡的底线</strong>：主流配方在多模态预训练中稳定保留 <strong>10%–30% 及以上的纯文本语料</strong>（DeepSeek-VL2 维持 30% 纯文本，InternVL3.5 预训练约占 28.6%，Molmo2 保留 10%，MM1 经典图注:交错:纯文本配比约为 5:5:1），并在长上下文阶段进一步提高纯文本占比。</p>
+
+      <h3 id="sec-2-2">2.2 统一理解与生成（UMM）的预训练路线分化</h3>
+      <p>在单一模型中统一视觉理解（Image&rarr;Text）与视觉生成（Text/Image&rarr;Image）存在本质表征张力：<strong>理解任务需要高层抽象、具备语义不变性的连续表征（如 SigLIP），而高保真图像合成依赖低层空间高频纹理重建（如 VAE / VQ-GAN）</strong>。2024 至 2026 年，统一多模态模型（UMM）围绕这一冲突分化为三条演进路线。</p>
+
+      <p>第一条为<strong>纯自回归离散 Token 统一路线</strong>（Chameleon、Emu3 / Emu3.5）。Chameleon 将 512&times;512 图像量化为 1,024 个离散 Token（码本大小 8,192，并入 65,536 词表），在约 10T 混合模态 Token 上分两阶段（前 80% 与后 20%）从零训练，并将 50% 图文对翻转以同时覆盖看图说话与文生图；Emu3 则采用 SBER-MoVQGAN 离散化图像与视频，仅凭单一 Next-Token Prediction 即可在理解与生图上同时逼近专有扩散模型与组合式 VLM。但离散自回归的瓶颈在于量化损失与序列冗长：为保画质被迫采用低压缩率，导致串行解码延迟高且训练收敛难度大；后续基于离散自回归的衍生研究虽尝试通过离散扩散适配（Discrete Diffusion Adaptation）实现并行预测并提速约 20 倍，但离散扩散缺乏原生 KV Cache 支持与自然 EOS 终止判据，工程落地仍具挑战。</p>
+
+      <p>第二条为<strong>双编码器解耦自回归路线</strong>（Janus-Pro）。DeepSeek 提出的 Janus-Pro 不强求同一编码器兼顾两类冲突目标，而是用 SigLIP-Large-Patch16-384 负责理解、用独立 VQ Tokenizer 负责生成，再汇入统一 DeepSeek-LLM（1.5B / 7B，最大长度 4,096）自回归建模。其三阶段调优具有直接工程参考价值：Stage 1（20K 步，数据比 理解:纯文本:生图 = 1:0:3）冻结 LLM，大幅拉长 ImageNet 类别生图步数，在参数受限下先打牢像素依赖建模；Stage 2（360K 步，比值 2:3:5）果断剔除原本消耗 66.67% 生图步数的低效 ImageNet 类别数据，直接训练稠密描述文生图，并补充约 9,000 万理解样本与 <strong>7,200 万合成美学图像</strong>（使真实:合成比达 1:1），显著加速收敛并改善美学稳定性；Stage 3 SFT（40K / 80K 步）将配比由 7:3:10 调整为 <strong>5:1:4</strong>，在维持强生图能力的同时明显拉升视觉理解得分。</p>
+
+      <p>第三条也是目前综合能力上限最高的<strong>混合自回归 + 连续扩散/流匹配（AR + Diffusion / MoT）路线</strong>（Transfusion、Show-o2、BAGEL、NextStep-1、Cosmos 3）。字节跳动开源的 <strong>BAGEL</strong>（总参 14B，单次激活 7B）采用<strong>混合 Transformer 专家（MoT）</strong>，为理解（SigLIP2-so400m/14 + NaViT，最高支持 980&times;980）与生成（冻结 FLUX.1-schnell VAE，8 倍下采样后 2&times;2 打包）分别配置独立专家参数，并在每层通过带 QK-Norm 的共享自注意力交互。其联合训练目标结合了文本交叉熵与 Rectified Flow 速度场均方误差：</p>
+
+      <div class="math-block">
+        <span class="it">L</span><sub>total</sub> = &lambda;<sub>CE</sub> <span class="it">L</span><sub>CE</sub><sup>text</sup> + <span class="rm">E</span> [ &Vert; <span class="it">g</span><sub>&theta;</sub>(<b>x</b><sub><i>t</i></sub> | <b>c</b>) &minus; (<b>x</b><sub>0</sub> &minus; <b>x</b><sub>1</sub>) &Vert;<sup>2</sup> ]
+      </div>
+
+      <p>其中 <span class="math-inline"><b>x</b><sub>t</sub> = (1 &minus; t)<b>x</b><sub>0</sub> + t<b>x</b><sub>1</sub></span>。历经对齐、2.5T 预训练、2.6T 高分持续训练与 72.7B SFT 后，BAGEL 在 GenEval 达到 0.88（超越 FLUX.1-dev 与 Janus-Pro-7B），并涌现出自由形态图像编辑、思维链生图、多视角 3D 合成与世界导航能力——消融实验表明，<strong>同时融合 ViT 语义特征与 VAE 细粒度特征</strong>是触发智能编辑涌现的核心条件。类似地，NVIDIA Cosmos 3 将输入规范化为“AR 理解子序列前置 + 干净条件与加噪扩散子序列后置”并路由至独立参数集做联合注意力交互；2026 年的探索性架构 JUICE 则尝试在冻结图像与文本编码器的连续空间内以单一流匹配 Transformer（MM-RiT）对称生成双模态。但仍须注意，统一预训练模型在细粒度保真上存在明显短板：UniMore（2026）对预训练 BAGEL 的诊断显示，在 GenEval 双物体颜色测试中 88.50% 的样本生成了正确物体，却仅 53.75% 同时满足双颜色要求；在 DOCCI 自由描述中保留了 56.95% 的参考物体事实，细节事实保留率却低至 28.22%，仍高度依赖后训练阶段的区域-短语对齐与对比偏好监督加以补齐。</p>
+
+      <h3 id="sec-2-3">2.3 全模态流式架构预训练与双轨协同</h3>
+      <p>当模态拓展至<strong>实时音频感知与毫秒级流式语音生成（Any-to-Any / Omni）</strong>时，模型必须化解“深度跨模态推理”与“低首包延迟”的耦合难题。阿里通义团队的 <strong>Qwen3-Omni（2025.09）</strong> 与 <strong>Qwen3.5-Omni（2026.04）</strong> 给出了目前公开细节最为完整的全模态工程范式。</p>
+
+      <p>在架构层面，二者沿用并升级了 <strong>Thinker-Talker 双 MoE 解耦设计</strong>：Thinker 专注全模态理解与文本生成，Talker 专注流式声学 Token 预测。相较 Qwen2.5-Omni，Qwen3-Omni 的关键架构改进在于<strong>令 Talker 不再依赖 Thinker 的高层文本隐状态，而仅以音视频多模态特征与离散文本 Token 为条件</strong>。这一解耦既保留了跨模态韵律与音色一致性（如语音翻译中的情感延续），又允许 RAG、函数调用与安全护栏直接介入 Thinker 的文本输出后再交由 Talker 合成，并支持用两套独立系统提示词分别控制回复内容风格与语音表现风格。</p>
+
+      <p>在音频前端与低延迟声学解码上，Qwen3-Omni 弃用通用 Whisper，从零在 2,000 万小时有监督音频（含 80% 中英伪标 ASR 与 10% 多语种 ASR）上训练了注意力编解码器 <strong>AuT（Audio Transformer）</strong>，以 12.5 Hz 速率输出通用音频表征；据技术解析显示，Qwen3.5-Omni 进一步将 AuT 扩展至 4,000 万小时动态窗口训练，并把帧率压缩至 <strong>6.25 Hz</strong>（每帧覆盖 160 ms）。在输出端，Talker 通过主干叠加轻量多 Token 预测模块（MTP）自回归生成多码本 RVQ 声学 Token，并以<strong>轻量因果卷积网络（Causal ConvNet）</strong>替代高延迟分块扩散（DiT）进行波形重建，实现首帧即出声，将冷启动理论首包延迟降至 <strong>234 ms</strong>（视频输入 547 ms），多并发下实时率（RTF）持续小于 1。Qwen3.5-Omni 更将 Thinker 与 Talker 升级为混合注意力 MoE，在超 1 亿小时音视频语料上实现 256K 上下文（超 10 小时）原生全模态智能体能力（自主调用 WebSearch、FunctionCall 等），其技术拆解亦介绍了 <strong>ARIA（自适应速率交错对齐）</strong>单通道约束机制，用以缓解跨语种词元效率差异引发的吞字与怪读。</p>
+
+      <p>在预训练编排上，Qwen3-Omni 采取三阶段策略：S1 锁定 Qwen3 LLM，先分别训练视觉（Qwen3-VL ViT）与音频（AuT）适配器再微调编码器本体，防止编码器为迎合冻结 LLM 而畸变；S2 全参数解冻，在约 2T 多模态语料上联合预训练（技术综述给出的分项合计 2.26T：图像 0.82T、音频 0.77T、纯文本 0.57T、视频 0.05T、音视频 0.05T）；S3 将上下文由 8,192 扩至 32,768 并提高长音视频占比。评测报告显示，Qwen3-Omni 首次在纯文本与视觉单模态任务上追平同尺寸单模态 Qwen 对照组且未出现性能退化，在 36 项音频/音视频基准中取得 32 项开源 SOTA 与 22 项综合 SOTA；后续 Qwen3.5-Omni-Plus 则在 215 项音频与音视频子任务中于通用音频理解、推理、识别、翻译与对话维度全面超越 Gemini-3.1 Pro。</p>
+
+      <h3 id="sec-2-4">2.4 预训练稳定性工程、损失加权与原生 Token 压缩</h3>
+      <p>大规模多模态联合预训练的收敛稳定性与推理经济性，高度依赖三类底层机制的精细配置。首先是<strong>注意力发散与 MoE 路由失衡防护</strong>：多模态嵌入模长与梯度分布差异显著大于纯文本，极易引发训练中期 Loss Spike。主流稳态方案包括 <strong>QK-Norm</strong>（Chameleon、BAGEL）、<strong>MuonClip 的 QK-Clip 裁剪</strong>（Kimi K2 / K2.5 借此在 15.5T Token 上实现零 Loss Spike）、<strong>Router / Output Z-Loss</strong>（MM1-30B 施加 <code>1e-4</code> Z-Loss；CuMo 在视觉 MoE 与连接器 MoE 上同步施加权重 0.1 的负载均衡损失与 0.01 的路由 Z-Loss），以及 DeepSeek-VL2 采用的<strong>无辅助损失动态偏置负载均衡</strong>（避免辅助损失扭曲主语言建模梯度）。</p>
+
+      <p>其次是<strong>长短样本损失重加权（Square Averaging）</strong>：多模态语料中单字选择题与超 4,000 词稠密视频描述并存，常规 Token 平均（<span class="math-inline">w<sub>i</sub> = 1</span>）会导致梯度被长描述垄断，而样本平均（<span class="math-inline">w<sub>i</sub> = 1/l</span>）又过度偏斜短答。为此，InternVL2.5 / 3 / 3.5 与 Qwen3-VL 普遍采用<strong>平方根加权</strong> <span class="math-inline">w<sub>i</sub> = 1/&radic;l</span>（<span class="math-inline">l</span> 为样本内计算损失的文本 Token 数）；Molmo2 则对常规任务采用 <span class="math-inline">4/&radic;n</span> 启发式加权，并对超长视频描述（0.1）与密集指点任务（0.2）赋予固定低权重。</p>
+
+      <p>第三是<strong>训练期与推理期的视觉 Token 压缩权衡</strong>：高分多图与长视频引发的自注意力二次复杂度爆炸是部署最大瓶颈。2026 年 TMLR 多模态 Token 压缩综述将主流方案归为空间变换下采样（Pixel Unshuffle、卷积，硬件友好但压缩率常固化为 1/4）、相似度合并（ToMe、SimpleCluster）、注意力剪枝（DynamicViT、VisionZip）与查询抽象器（TokenLearner）四类。工程实践须规避两处陷阱：一是注意力分数剪枝与 <strong>FlashAttention 融合算子存在天然不兼容</strong>（无法无损截获中间注意力权重），难以在生产推理引擎中兑现理论加速；二是无差别压缩会重创 OCR、细粒度定位与视频时序感知。目前兼顾精度与加速的最优训练期方案当属 <strong>InternVL3.5-Flash 的视觉分辨率路由器（ViR）+ 视觉一致性学习（ViCO）</strong>：路由模块依据图块语义复杂度动态决定压缩至 256 Token（1/4）或 64 Token（1/16），再以 KL 散度对齐不同压缩率下的输出分布，最终在<strong>减少 50% 视觉 Token 的同时保留近 100% 原始性能</strong>。面向流式长视频，免训练方案 StreamingTOM 借助严格因果帧前压缩与在线量化记忆（OQM）将 1 小时视频的 KV Cache 从 18.8 GB 压至 1.2 GB（15.7&times; 压缩），ONCE 则在冻结视觉特征空间学习全局码本以跨视频零优化复用。</p>
+
+      <!-- SECTION 3 -->
+      <h2 id="sec-3">三、多模态数据工程：从网页交错语料到合成推理与 GUI 轨迹</h2>
+      <p>高质量数据工程是决定多模态基座能力天花板的首要变量。2025 至 2026 年的工业实践表明，原始网页图文对（Alt-text）已触及收益瓶颈，领先数据工厂已全面演进为<strong>大规模交错文档精洗、高密度专家重标/程序化渲染、多平台交互轨迹合成</strong>三位一体的闭环体系。</p>
+
+      <h3 id="sec-3-1">3.1 大规模交错图文管线与去重隐蔽陷阱</h3>
+      <p>网页交错图文文档（Interleaved Image-Text Documents）在 MM1 消融中被确认为解锁多图上下文推理、少样本学习（Few-shot ICL）与维系语言能力的核心支柱——一旦交错数据占比跌破 50%，8-shot 性能便会从 &gt;61% 断崖跌至 45%（4-shot 从 &gt;58% 跌至 43.7%）。开源交错语料库的三代演进清晰映射出工业数据引擎的工程化路径：<strong>OBELICS</strong>（115B 文本 Token、3.53 亿图）开创了基于 HTML DOM 树节点规则的网页简化（体积缩减超 10 倍，剔除广告与 Logo），经 FastText、MinHash 去重与 Wikipedia 校准分类器从 412 亿网页精炼出 11 亿文档；<strong>MINT-1T</strong>（1T 文本 Token、30 亿图）在 10 倍扩量同时首次大规模引入 PDF 与 ArXiv 科学文献以抬升理工知识密度，并仅剔除单快照出现超 10 次的高频模板图；<strong>OmniCorpus</strong>（1.696T 文本 Token、86 亿图）进一步拓展至中英双语与视频站，其核心降本创新在于将<strong>文本与 URL 前置去重（Pre-Deduplication）</strong>移至图片下载和 GPU 质检之前——通过阈值 0.8 的 MinHash 先滤除约 90% 重复文档，配合 Bloom Filter 将图片下载请求从 300 亿骤降至 96.5 亿（下载提速 1.5 倍），仅此一步即节省约 <strong>86 PB&middot;秒带宽与 4,500 张 A100 GPU-天</strong>的图像过滤算力，叠加按吞吐异构配比的并行流水线再提速 1.39 倍。</p>
+
+      <p>然而，2026 年全开源项目 <strong>Apertus 1.5</strong> 揭示了一项极易被忽略的清洗陷阱：在文档与 MINT-1T 数据处理中，常规的<strong>图像感知哈希（Perceptual Hashing, pHash）去重会误删大量版面相似但文字内容不同的有效 OCR 与文档样本</strong>。因此，针对票据、表单、PDF 与 OCR 语料库，必须在清洗管线中关闭纯视觉 pHash 去重，改用文本内容或“版面+文字”联合指纹去重。</p>
+
+      <h3 id="sec-3-2">3.2 高密度重标、程序化文档/图表合成与视频数据工厂</h3>
+      <p>为弥合原始 Alt-text 稀疏与噪声缺口，主流团队已普遍建立垂直化多专家数据合成工厂。在通用图文与视频描述方面，MM1 显示引入合成图注（VeCap-300M）可将少样本表现再提超 1%；EVEv2 的 DenseFusion++ 融合标签、检测与 OCR 多专家输出生成细粒度重标语料；OpenGVLab 的 <strong>CapFlow / MetaCaptioner</strong> 采用“域路由 + 多智能体协作 + 事实/完整/严谨/意图/专业五维拒绝采样”合成 410 万高质量通用描述语料；AI2 的 <strong>Molmo2-Cap</strong> 则延续 PixMo 口述标注模式，由标注员分段与全片语音口述视频内容、经 Whisper-1 转录并融合帧级细节，构建出平均长达 <strong>924 词/视频</strong>的超稠密描述（远超 LLaVA-Video-178K 的 547 词与 ShareGPT4-Video 的 280 词），并配套 65 万条视频指点定位查询、100 万条场景级合成 CapQA 与 30 万条音画联合 SubtitleQA——借此数据优势，Molmo2 在视频指点 F1（38.4 vs. 20.0）与视频追踪（56.2 vs. 41.1）等细分任务上甚至超越了 Gemini-3-Pro。</p>
+
+      <p>在文档、图表与多模态代码领域，<strong>代码正向渲染 + 模型反向解析</strong>构成高质量零成本标注闭环。Qwen2.5-VL 与 Qwen3-VL 建立了双层文档标注规范：带精细元素级坐标框（<code>data-bbox</code>）的 <strong>QwenVL-HTML</strong>（统一覆盖段落 <code>&lt;p&gt;</code>、表格 <code>&lt;table&gt;</code>、图表、数学/化学公式及 ABC 记谱法乐谱）与轻量级的 <strong>QwenVL-Markdown</strong>（表格以 LaTeX 编码），并利用 <code>matplotlib</code>、<code>seaborn</code>、<code>plotly</code> 程序化渲染 100 万张多样图表，同时离线精筛 600 万份真实表格。PaddleOCR-VL（CVPR 2026）更通过“十亿级人设提示”驱动渲染引擎生成高度异构的现实风格图表以增强泛化。这一“代码生图、图反推代码”的范式，亦正成为前端 UI-to-Code 与 Chart-to-Code 智能体的核心数据引擎。</p>
+
+      <h3 id="sec-3-3">3.3 多模态指令整合与 GUI Agent 轨迹构建</h3>
+      <p>在 SFT 与智能体轨迹构建阶段，异构数据规范化与可执行性校验成为决定性工序。<strong>FineVision</strong> 通过“LLM 代理（Claude）半自动四步转换 + 人工抽审（重点核查 GUI 动作 Schema 可执行性）”将 200 个异构开源数据集统一重构为多轮对话格式，并针对 66 个公开基准执行严格跨源去重与防污染过滤，沉淀出 2,400 万条高纯净度语料。面向桌面与移动端 <strong>GUI 操作智能体</strong>，Qwen2.5-VL、UI-TARS、OS-Atlas 与 ScreenRef 均将跨平台交互抽象为统一函数调用空间，一方面通过网页/桌面实时抓取元素元数据及教程视频关键帧规模化构建 UI 定位语料（值得注意的是，OS-Atlas 人工核查曾发现经典基准 ScreenSpot 存在约 11.32% 的标签错误，凸显自动抓取数据必须过严格质检）；另一方面，如 <strong>GUI-ReWalk（IJCAI 2026）</strong> 引入“随机游走探索 + 跨应用长程目标 + 失败状态反思回溯（Self-Correction &amp; Backtracking）”合成具纠错能力的交互轨迹，仅用 10 万条生成定位数据便令 Qwen2.5-VL-7B 在 ScreenSpot-Pro 上提升 14.3 分、在 OSWorld-G 上提升 10.7 分。</p>
+
+      <!-- SECTION 4 -->
+      <h2 id="sec-4">四、多模态后训练方案：轻量 SFT、可扩展 RLVR 与对齐体系</h2>
+
+      <h3 id="sec-4-1">4.1 SFT 定位重构：从海量灌输到行为启动与跨模态蒸馏</h3>
+      <p>2025 至 2026 年多模态后训练最具变革性的实践转向，是重新审视了<strong>监督微调（SFT）与强化学习（RL）之间的协同困境（Synergy Dilemma）</strong>。多项大样本对照表明，传统的海量多轮 SFT 与离线 DPO 容易使模型策略过早收敛至示范数据的狭窄流形，反而抑制后续在线 RL 的探索多样性与最终上限。</p>
+
+      <p>基于这一认识，顶尖实验室相继转向<strong>极简难例 SFT 启动</strong>。Meta 在 <strong>Llama 4</strong> 后训练中发现常规 SFT / DPO 严重束缚数学、代码与多模态推理探索，因而主动剔除 50% 被模型判定为简单的 SFT 样本（在 2T 参数的 Behemoth 上更是剪除 <strong>90%–95%</strong> 的 SFT 语料），形成 <code>Lightweight SFT &rarr; Continuous Online RL &rarr; Lightweight DPO</code> 三段式流水线，仅在最末段用轻量 DPO 修饰极端边角回答风格。<strong>GLM-4.1V / 4.5V</strong> 明确跳过短 CoT SFT，将 SFT 严格界定为“行为启动器（Behavioral Primer）”，仅用长思维链教会模型结构化推理格式而非灌输新知识。<strong>Kimi K2.5</strong> 更激进地采用 <strong>Zero-Vision SFT</strong>，发现仅靠纯文本 SFT 即足以激活模型的视觉推理与工具调用能力，而人工设计的视觉 CoT 模板反易引入启发式偏置并拉低后续视觉 RL 收益。EMNLP 2026 推理 SFT 综述进一步给出实操准则：<strong>更高的独立 SFT Pass@1 并不代表更优的 RL 起点</strong>，向 RL 交接检查点时应优先依据验证损失或<strong>大 <i>k</i> 值的 Pass@<i>k</i></strong>，早期未过度拟合的 SFT 检查点往往具备更强 RL 潜力。</p>
+
+      <p>与此同时，<strong>纯文本强弱蒸馏</strong>与<strong>自回放防遗忘</strong>成为后训练的高性价比杠杆。<strong>Qwen3-VL</strong> 与 <strong>Qwen3-Omni</strong> 在 SFT（32K&rarr;256K，经基于 Qwen2.5-VL 奖励模型与低通过率难例过滤的 Query/Response 双阶精筛）之后、RL 之前，引入包含离线响应蒸馏（Off-policy）与在线 Logits KL 对齐（On-policy）的<strong>强弱蒸馏阶段</strong>。实证表明，<strong>仅使用纯文本数据对 LLM 主干执行强弱蒸馏，即可同步大幅抬升纯文本与复杂多模态推理能力</strong>。面向垂直领域精调导致的灾难性遗忘，OpenBMB 提出的 <strong>Self-Replay Fine-Tuning</strong> 让微调前模型对通用种子提示生成多路候选、经 Best-of-<i>K</i> 拒绝采样筛选后按 4:1（任务:回放）混入普通 SFT，在不改动损失函数与架构的前提下，可将通用能力滑坡（General Drop）削减 <strong>80%–99%</strong>，同时目标任务收益损失不足 0.8 分。</p>
+
+      <h3 id="sec-4-2">4.2 多模态 RLVR 算法谱系与视觉表征重塑机制</h3>
+      <p>强化学习在多模态领域的迅速普及，不仅得益于数学、代码、OCR、目标定位与 GUI 点击天然具备可验证奖励（RLVR），还得到了重要底层机理的支撑：<strong>RL 能够实质性改善视觉编码器的感知表征</strong>。ICLR 2026 研究（PIVOT）通过梯度流分析与独立视觉探针实验发现，相较于交叉熵 SFT，基于偏好对比信号的 RL 梯度回传至视觉编码器后，能够塑造出<strong>空间局部化更锐利、视觉语义更扎实</strong>的特征——将经 RL 更新的 ViT 单独拆出评估 ImageNet 分类与图像分割，其性能亦全面优于 SFT 后的 ViT；借 PIVOT 以不足 1% 视觉预训练成本（8&times;H100 仅 18 小时配 1.5B LLM 头）优化 <code>SigLIP2-So/16</code>，即可反超参数更大的 <code>SigLIP2-g/16</code>。此外，GLM-4.5V 的跨领域 RL 实验显示出强劲的正向迁移：在 STEM 数据上开展 RL 能同步抬升视觉定位与 GUI 任务得分，而仅在 GUI 智能体任务上开展 RL 甚至能带动其余全部多模态领域同步增长。</p>
+
+      <p>在策略优化算法层面，为攻克大规模 MoE 与多模态长思维链训练的显存瓶颈与梯度震荡，算法谱系已由传统 PPO 演进至无 Critic 的组相对优化家族。<strong>GRPO</strong> 对每条提示采样 <i>G</i> 条轨迹并以组内奖励标准化构造共享优势 <span class="math-inline">&Acirc;<sub>i</sub> = (R<sub>i</sub> &minus; &mu;<sub>R</sub>) / (&sigma;<sub>R</sub> + &epsilon;)</span>，省去了庞大 Value 网络，但其 Token 级重要性比率与对称硬裁剪 <span class="math-inline">[1 &minus; &epsilon;, 1 + &epsilon;]</span> 在大 MoE 中易产生高方差震荡：</p>
+
+      <div class="math-block">
+        <span class="it">J</span><sub>GRPO</sub>(&theta;) = <span class="rm">E</span>
+        <span class="rm">[</span>
+        <span class="frac"><span class="num">1</span><span class="den"><i>G</i></span></span>
+        <span class="sum-op"><span class="lim">G</span><span class="sym">&Sigma;</span><span class="lim">i=1</span></span>
+        <span class="frac"><span class="num">1</span><span class="den">|<i>y<sub>i</sub></i>|</span></span>
+        <span class="sum-op"><span class="lim">|y<sub>i</sub>|</span><span class="sym">&Sigma;</span><span class="lim">t=1</span></span>
+        <span class="rm">min</span>( <span class="it">w<sub>i,t</sub></span>(&theta;)&Acirc;<sub><i>i</i></sub> , <span class="rm">clip</span>(<span class="it">w<sub>i,t</sub></span>(&theta;), 1&minus;&epsilon;, 1+&epsilon;)&Acirc;<sub><i>i</i></sub> )
+        <span class="rm">]</span>
+      </div>
+
+      <p>针对 GRPO 的局限，业界演化出三条核心改进路径。其一是 <strong>DAPO</strong>，引入非对称高裁剪（Clip-Higher，<span class="math-inline">[1 &minus; &epsilon;<sub>low</sub>, 1 + &epsilon;<sub>high</sub>]</span>）防止探索熵坍缩，强制执行动态采样过滤（要求组内正确数满足 <span class="math-inline">0 &lt; |{y<sub>i</sub> correct}| &lt; G</span>，剔除全对/全错的零梯度样本），改为按组内总 Token 数归一化，并移除 KL 约束叠加超长回复惩罚。其二是 <strong>GSPO</strong>（用于 Qwen3-Omni、InternVL3.5），直击大 MoE 路由微抖引发的 Token 级比率剧烈波动，将重要性比率与裁剪严格统一至<strong>序列级几何平均</strong>，令奖励粒度与优化信任域完全对齐：</p>
+
+      <div class="math-block">
+        <span class="it">w<sub>i</sub></span>(&theta;) =
+        <span class="rm">(</span>
+        <span class="frac"><span class="num">&pi;<sub>&theta;</sub>(<i>y<sub>i</sub></i> | <i>x</i>)</span><span class="den">&pi;<sub>&theta;<sub>old</sub></sub>(<i>y<sub>i</sub></i> | <i>x</i>)</span></span>
+        <span class="rm">)</span><sup>1 / |<i>y<sub>i</sub></i>|</sup>
+        = <span class="rm">exp</span>
+        <span class="rm">(</span>
+        <span class="frac"><span class="num">1</span><span class="den">|<i>y<sub>i</sub></i>|</span></span>
+        <span class="sum-op"><span class="lim">|y<sub>i</sub>|</span><span class="sym">&Sigma;</span><span class="lim">t=1</span></span>
+        <span class="rm">log</span>
+        <span class="frac"><span class="num">&pi;<sub>&theta;</sub>(<i>y<sub>i,t</sub></i> | <i>x</i>, <i>y<sub>i,&lt;t</sub></i>)</span><span class="den">&pi;<sub>&theta;<sub>old</sub></sub>(<i>y<sub>i,t</sub></i> | <i>x</i>, <i>y<sub>i,&lt;t</sub></i>)</span></span>
+        <span class="rm">)</span>
+      </div>
+
+      <p>其三是 <strong>SAPO</strong>（Qwen3-VL 主力 RL 算法），针对 GRPO 与 GSPO 二元硬裁剪过脆的问题（GSPO 一旦序列内混入少数离策略词即会丢弃整条序列梯度），改用连续平滑的 Sigmoid 软门控 <span class="math-inline">f<sub>i,t</sub>(x) = &sigma;(&tau;<sub>i,t</sub>(x &minus; 1)) &middot; 4/&tau;<sub>i,t</sub></span>，其对数梯度权重 <span class="math-inline">w<sub>i,t</sub>(&theta;) = 4p<sub>i,t</sub>(1 &minus; p<sub>i,t</sub>) = sech<sup>2</sup>(&tau;<sub>i,t</sub>(r<sub>i,t</sub> &minus; 1)/2)</span> 在 <span class="math-inline">r = 1</span> 处取峰值 1 并向两侧指数平滑衰减。SAPO 的核心理论设计在于<strong>非对称温度（<span class="math-inline">&tau;<sub>neg</sub> &gt; &tau;<sub>pos</sub></span>）</strong>：在数十万超大词表下，负优势更新（<span class="math-inline">&Acirc; &le; 0</span>）会把概率质量弥散推向大量未采样的无关 Token，极易引发训练崩溃；让负梯度随离策略偏离更快衰减，可同时保留序列连贯性与 Token 级样本效率。</p>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:16%">算法 / 框架</th>
+              <th style="width:16%">代表模型</th>
+              <th style="width:22%">信任域与重要性比率</th>
+              <th style="width:23%">核心采样/课程与正则机制</th>
+              <th style="width:23%">工程优势与主要局限</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>PPO 混合变体</strong></td>
+              <td>Seed1.5-VL</td>
+              <td>Token 级硬裁剪 + Critic GAE</td>
+              <td>结合 RLHF（生成式 RM）与 RLVR</td>
+              <td>细粒度价值基线稳健；但 Critic 显存与算力开销极重</td>
+            </tr>
+            <tr>
+              <td><strong>GRPO</strong></td>
+              <td>DeepSeek-R1、多款开源 VLM</td>
+              <td>Token 级比率 + 对称硬裁剪</td>
+              <td>组内 z-score 标准化，可选 KL 惩罚</td>
+              <td>无 Critic、易实现；大 MoE 易不稳定，序列内均匀归因忽视感知/推理异质性</td>
+            </tr>
+            <tr>
+              <td><strong>DAPO</strong></td>
+              <td>字节/清华系推理模型</td>
+              <td>Token 级比率 + 非对称 Clip-Higher</td>
+              <td>严格动态采样过滤零方差组 + 总 Token 归一化 + 去 KL</td>
+              <td>显著防熵坍缩与提速；极端离策略下仍受硬裁剪截断噪声影响</td>
+            </tr>
+            <tr>
+              <td><strong>GSPO</strong></td>
+              <td>Qwen3-Omni、InternVL3.5</td>
+              <td><strong>序列级几何平均比率</strong> + 序列硬裁剪</td>
+              <td>奖励与裁剪粒度统一</td>
+              <td>大 MoE 训练极度稳定；单条序列含少量离策略词时整条被舍弃</td>
+            </tr>
+            <tr>
+              <td><strong>SAPO</strong></td>
+              <td>Qwen3-VL、Qwen3.5 衍生</td>
+              <td>连续平滑 Sigmoid 软门控（sech<sup>2</sup> 梯度权）</td>
+              <td><strong>非对称温度</strong> &tau;<sub>neg</sub> &gt; &tau;<sub>pos</sub> 抑制负梯度弥散</td>
+              <td>兼具序列连贯与 Token 容错，Pass@1 与稳定性全面优于 GRPO / GSPO</td>
+            </tr>
+            <tr>
+              <td><strong>Cascade RL</strong><br>(MPO &rarr; GSPO)</td>
+              <td>InternVL3.5 (1B–241B)</td>
+              <td>阶段 1 离线 MPO（DPO+BCO+LM）&rarr; 阶段 2 在线 GSPO</td>
+              <td>复用 MMPR v1.2（200K）Rollout 筛选 0.2–0.8 准确率难例（70K）</td>
+              <td>兼得离线热启动低成本与在线探索上限，推理整体提分 <strong>+16.0%</strong></td>
+            </tr>
+            <tr>
+              <td><strong>RLCS + 比率 EMA</strong></td>
+              <td>GLM-4.1V / 4.5V</td>
+              <td>改进 GRPO（去熵/去 KL 损失 + 大 Batch）</td>
+              <td>离线+在线难度分层课程 + 过采样倍率 EMA(1/(1&minus;<i>r</i><sub>invalid</sub>))</td>
+              <td>稳定有效 Batch Size，多域混合下显著抬升性能天花板</td>
+            </tr>
+            <tr>
+              <td><strong>在线策略镜像下降</strong></td>
+              <td>Kimi-VL / Kimi K2.5</td>
+              <td>相对熵（KL）正则化迭代策略镜像下降</td>
+              <td>难度课程 + 成功率优先采样 + 长度惩罚（Token-Efficient RL）</td>
+              <td>自主涌现纠错与回溯，同时精准遏制“过度思考”Token 冗余</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-4-3">4.3 攻克多模态 RL 特有瓶颈：感知-推理割裂、混合校验器与算力分配法则</h3>
+      <p>将纯文本 RLVR 迁移至多模态会触发三类特有故障。一是<strong>感知-推理割裂（Perception-Reasoning Disconnect）</strong>：针对 Qwen2.5-VL-7B 在 WeMath 上的错误归因分析显示，标准结果导向 GRPO 显著削减了逻辑推理错误，却几乎未能降低上游视觉感知错误，模型时常出现“看错图却蒙对答案”或后续推理推翻正确视觉观测的现象。二是<strong>提示词模板过拟合与奖励纠缠（Reward Entanglement）</strong>：PIRL（2026）揭示，二元奖励无法区分格式违规与视觉语义错误，导致策略走捷径拟合训练提示模板，在语义等价改写测试下精度骤降。三是<strong>多域校验逻辑冲突</strong>：如 GLM-4.5V 指出，<code>"43"</code> 与 <code>"43.0"</code> 在数学题中等价，在 OCR 场景却属错判，单一校验规则难以通吃全模态。</p>
+
+      <p>对此，2025 至 2026 年的解决方案沿着三条主线展开。在校验层，GLM-4.5V、Qwen3-VL 与 Qwen3-Omni 构建了<strong>分域混合校验矩阵（Hybrid Verifier Matrix）</strong>：数学采用 SymPy 符号容差校验，物理/化学涉及单位时回退大模型裁判，OCR 采用归一化编辑距离 <span class="math-inline">1 &minus; d<sub>edit</sub> / max(|a|, |g|)</span>，目标定位与 GUI 结合 IoU 与动作匹配，开放 VQA 与长文档由带参考答案的 VLM 裁判（如 Qwen2.5-VL / Qwen3）兜底，并对语言混杂与残留格式缺陷施加定向高频惩罚；在缺乏细粒度标注时，还可借助程序化图像编辑构造“双图找不同”合成 RL 任务（采用匈牙利匹配 IoU + 软 F1 &minus; 重复框惩罚，并施加色彩/视角无关扰动防止像素作弊）。在归因层，社区发展出精细化的<strong>感知解耦与视觉信用分配</strong>：<strong>Perception-R1</strong> 在 RLVR 中叠加视觉感知一致性奖励，仅凭 1,442 条样本即显著提分；<strong>PRCO</strong> 在共享策略下分离“观察者（4 路采样）”与“求解者（8 路采样）”双角色联合更新，跨 8 项推理基准平均较基座提升超 7 分；<strong>Faithful-MR1</strong> 先通过区域注意力锚定微调绑定视觉证据，再在 RL 中对原图与反事实遮挡图执行双路 Rollout，以逐 Token KL 散度定位视觉依赖词并重点激励其视觉注意力集中度；<strong>MSPO</strong> 则直接按模块解耦优势信号，对视觉编码器与 LLM 施加差异化更新。</p>
+
+      <p>在过程监督方面，<strong>VisualPRM</strong>（含 40 万条蒙特卡洛采样样本、200 万步过程标注）在 Best-of-8 推理重排中将 InternVL2.5-8B 与 78B 跨 7 项推理基准分别提升 +8.4 分与 +5.9 分，且随 <i>N</i> 扩大持续领先结果奖励模型（ORM）与自洽投票。为压降 PRM 的标注与在线打分成本，<strong>VRPRM</strong> 仅用 3.6K CoT-PRM 与 50K 非 CoT-PRM 数据（不足 400K 的 1/8）便反超传统 PRM；<strong>StructReward（2026）</strong> 以轻量数值、符号与词法规则将在线 Rollout 对齐至 VisualPRM 步骤参考，并回收历史轨迹生成反思对比监督，无需外挂验证器即可在 Qwen3-VL 全尺寸上平均提分 +4.0 个百分点；<strong>ProcessThinker</strong> 则以步骤前缀续写可解率构造免裁判过程奖励，配合有界步数奖励门控遏制水字数行为。</p>
+
+      <p>从算力经济学看，2026 年的两项 RL 标度律工作为后训练预算规划提供了定量锚点。<strong>ScaleRL（ICLR 2026）</strong> 揭示了 RL 期望奖励 <span class="math-inline">R<sub>C</sub></span> 随训练算力 <span class="math-inline">C</span> 呈 S 型饱和规律：</p>
+
+      <div class="math-block">
+        <span class="it">R<sub>C</sub></span> &minus; <span class="it">R</span><sub>0</sub> = (<span class="it">A</span> &minus; <span class="it">R</span><sub>0</sub>) &middot;
+        <span class="frac">
+          <span class="num">1</span>
+          <span class="den">1 + (<span class="it">C</span><sub>mid</sub> / <span class="it">C</span>)<sup><i>B</i></sup></span>
+        </span>
+      </div>
+
+      <p>该模型在 Llama-4 17B&times;16 MoE 上仅凭前 16,000 GPU 小时的观测数据，便准确外推预测了 50,000 GPU 小时的最终收敛轨迹。其最关键的工程启示在于区分了两类超参：<strong>损失函数类型（如采用截断重要性采样 CISPO 可将渐近上限 <i>A</i> 从 0.52 提至 0.61）与大 Batch Size 决定了可达天花板 <i>A</i></strong>，而异步 PipelineRL-<i>k</i> 调度与数据课程主要调节算力效率 <i>B</i>；此外，<strong>必须在训练端与推理生成端双侧保持 FP32 Logits 精度</strong>，否则微小数值漂移将扭曲重要性比率并诱发熵坍缩。另一项<strong>固定预算 RL 算力三角分配研究（2026）</strong>将总预算拆分为 Rollout 生成 <span class="math-inline">C<sub>search</sub></span>、策略更新 <span class="math-inline">C<sub>learning</sub></span> 与奖励推理 <span class="math-inline">C<sub>reward</sub></span>，定义更新占比 <span class="math-inline">&rho; = C<sub>learning</sub> / C<sub>total</sub></span>。在 3B 模型等算力对照下：轻量规则校验器几乎不占奖励算力，原生奖励最优点落在高更新区间（<span class="math-inline">&rho; &approx; 0.719–0.720</span>）；但引入真实 7B PRM 后，打分推理吞噬大量算力，迫使最优更新占比骤降至 <span class="math-inline">&rho; &approx; 0.440–0.444</span>。更值得警惕的是，<strong>不同评估目标对应的最优配比并不一致</strong>：下游符号准确率（Pass@1）普遍偏好高更新配置（<code>a180</code>，Real PRM 达 71.4%），而过程质量裁判分却一致在中更新、更充沛搜索的配置（<code>a100</code>，Dense 达 0.780、Real PRM 达 0.761）达到峰值。</p>
+
+      <h3 id="sec-4-4">4.4 “以图思考”（Thinking with Images）与因果审计反思</h3>
+      <p>2025 年 4 月 OpenAI o3 与 o4-mini 推出的“以图思考”范式，使模型能够在思维链中自主发起裁剪、放大、旋转与 Python 图像处理调用，将新观测图像动态写回推理上下文（<span class="math-inline">h<sub>t+1</sub> = h<sub>t</sub> &oplus; r<sub>t</sub> &oplus; a<sub>t</sub> &oplus; CE<sub>v</sub>(o<sub>t</sub>)</span>）。开源社区迅速跟进推出 DeepEyes（免冷启动 SFT 的端到端 RL 激发自主放大）、Pixel Reasoner、Mini-o3 与代码驱动的 Thyme 等系统；字节 Seed1.8 模型卡也披露，在专业高分辨率 GUI 定位基准 ScreenSpot-Pro 上，调用 <code>crop-box</code> 工具可将其得分从原生 64.3 Pass@1 推升至 <strong>73.1 Pass@1</strong>（+8.8 个百分点）。</p>
+
+      <p>然而，2026 年发表于 EMNLP Findings 与 ICML Position Track 的严格<strong>因果审计（Causal Audit）</strong>对此提出了深刻警示。研究者构建结构因果模型（SCM），通过将真实裁剪返回图像 <span class="math-inline">O<sub>i</sub><sup>real</sup></span> 替换为无关区域的反事实裁剪 <span class="math-inline">O<sub>i</sub><sup>cf</sup></span>，测量<strong>视觉证据增益（<span class="math-inline">VEG<sub>i</sub> = &Delta;M<sub>i</sub><sup>real</sup> &minus; &Delta;M<sub>i</sub><sup>cf</sup></span>）</strong>，以此剥离“动作文本本身偏移预测置信度”的虚假捷径（<span class="math-inline">T<sub>1:n</sub> &rarr; Y</span>），检验返回的新画面是否真正驱动了正确决策。</p>
+
+      <!-- Figure 3: TWI Causal Audit & RL Allocation -->
+      <figure class="vis-card" id="fig3">
+        <div class="vis-title">图 4：视觉工具推理因果审计与后训练算力分配——工具调用耗时翻倍未必提分，PRM 显著挤压更新预算</div>
+        <div class="vis-panel">
+          <div class="vis-panel-head">
+            <div class="vis-panel-title">A. 视觉工具推理因果审计：准确率（%）与 Token 膨胀倍率</div>
+            <div class="vis-legend" style="margin-bottom:0;">
+              <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--bar-direct);"></span>直接推理</span>
+              <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-blue);"></span>工具调用（正增益）</span>
+              <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-red);"></span>工具调用（零/负增益）</span>
+            </div>
+          </div>
+          <svg id="svg-fig3a" class="vis-svg" viewBox="0 0 760 322" role="img" aria-label="视觉工具推理因果审计分组柱状图"></svg>
+        </div>
+        <div class="vis-panel">
+          <div class="vis-panel-head">
+            <div class="vis-panel-title">B. 固定 FLOPs 下最优策略更新算力占比 &rho;（3B 模型）</div>
+            <div class="vis-legend" style="margin-bottom:0;">
+              <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-cyan);"></span>规则型校验器（推理开销&approx;0）</span>
+              <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-orange);"></span>模型型 PRM 裁判（高推理开销）</span>
+            </div>
+          </div>
+          <svg id="svg-fig3b" class="vis-svg" viewBox="0 0 760 245" role="img" aria-label="不同奖励体系下最优策略更新算力占比水平条形图"></svg>
+        </div>
+        <figcaption>
+          <strong>上面板</strong>基于 EMNLP 2026 因果审计数据对比直接推理与视觉工具调用的准确率（柱高）及 Token 膨胀倍率（上方标注）：<strong>DeepEyes</strong> 在三项高分基准上几乎无正收益（HR-4K/8K 甚至微跌），却消耗 <strong>2.09&times;–2.35&times;</strong> 的 Token，步级视觉证据增益 VEG&approx;0，属于典型的“调用而不看图”；<strong>Pixel Reasoner</strong> 在 V* 与 HR-8K 取得 +3.6% 与 +4.2% 有效增益，但同样伴随约 2 倍 Token 成本。<strong>下面板</strong>展示 3B 模型固定总 FLOPs 下的最优策略更新算力占比 &rho;：规则类校验器推理开销近零，可将 ~72% 算力用于参数更新；而真实 7B PRM 推理大幅吞噬预算，迫使更新占比压缩至 <strong>44.0%–44.4%</strong>。
+          <div class="vis-source">数据来源：EMNLP 2026 Findings (2026.findings-emnlp.728)；arXiv:2607.13389。</div>
+        </figcaption>
+      </figure>
+
+      <p>审计结果清晰揭示：若仅依赖终局准确率奖励而缺乏过程反事实约束，视觉工具 RL 极易退化为两类低效行为——一是<strong>“只调不看（Calling Without Looking）”</strong>（如 DeepEyes 步级 VEG 趋近于 0，在 HR-4K / HR-8K 上调用工具反而略低于直接推理，却耗费 2.09&times;–2.35&times; 的 Token）；二是<strong>“只看无谋（Looking Without Planning）”</strong>（如 Mini-o3 虽能偶发产出高 VEG 有效裁剪，但在置信度突破 0.95 饱和后仍频繁无意义续调，严重稀释整体收益）。要使“以图思考”在业务部署中取得正向投入产出比，必须同时满足两项前提：其一，原图细节确实超出单次输入像素预算，使二次裁剪能够从原始高分源图补入真实增量像素；其二，在后训练奖励中引入反事实证据增益约束与饱和早停惩罚，杜绝装饰性空转调用。</p>
+
+      <h3 id="sec-4-5">4.5 多模态幻觉抑制与安全对齐</h3>
+      <p>在通用对话与企业生产落地中，后训练须同步攻克<strong>多模态幻觉</strong>与<strong>跨模态安全越狱</strong>两大顽疾。针对幻觉治理，直接套用纯文本 DPO 已被实证暴露出三重失效机制，并催生出对应改进算法。首先是<strong>无条件语言偏好（忽视图像）</strong>：标准 DPO 常仅凭文本流畅度拉大隐式奖励，即使移除图像也呈相似偏好；<strong>mDPO</strong> 通过引入条件图像偏好项（对比原图与扰动图下的正样本概率），在 MMHalBench、Object HalBench 与 AMBER 上取得对标准 DPO 89% 对 11% 的压倒性胜率/平率，使 3B 模型仅凭 1 万条偏好数据即媲美 8 万条 DPO 训练的 7B 模型。其次是<strong>离策略分布失配</strong>：经人工或强模型改写去幻觉的正样本（如 RLHF-V、HA-DPO）在初始策略下采样概率极低；<strong>OPA-DPO（CVPR 2025）</strong>先以轻量在策略对齐拉近样本与策略分布再跑 DPO，仅用 4,800 条样本即将 LLaVA-1.5-7B 在 AMBER 与 Object-Hal 上的幻觉率较 1.6 万样本旧 SOTA 再降 13.26% 与 5.39%。第三是<strong>挤压效应（Squeezing Effect）</strong>：NeurIPS 2026 的 <strong>VGDPO</strong> 指出，多模态 DPO 在压低幻觉负样本时，常连带拉低视觉真实正样本的对数概率，将被挤出的概率质量推向受语言先验主导的高置信词汇；VGDPO 按视觉依赖度与幻觉定位动态松弛负分支更新，同类思路还有叠加 BCO 绝对质量项与 LM 生成锚定项的 <strong>MPO</strong>，以及以实体对齐将 Object HalBench 幻觉率大幅降低 85.9% 的 <strong>EMPO</strong>。</p>
+
+      <p>在<strong>多模态安全对齐</strong>上，核心难点在于风险往往隐匿于跨模态组合语义之中（“单图安全、单文安全、图文合体有害”，以及图片嵌字排印攻击与多轮渐进越狱），而机械拒答又会触发严重的<strong>过度拒答（Over-Refusal）</strong>（如见敏感图像即拒绝撰写反暴力科普文章）。2025 至 2026 年的对齐方法已从粗粒度偏好拟合升级为精细化约束与结构化安全思考：<strong>Safe RLHF-V（NeurIPS 2025）</strong> 在约束马尔可夫决策过程（CMDP）下独立训练有用性奖励模型（RM-V）与安全代价模型，经拉格朗日极小极大优化同步实现安全性提升 34.2% 与有用性提升 34.3%；<strong>SafeGRPO（CVPR 2026）</strong> 构建含 3,000 条三路显式标签（<code>&lt;visual safe&gt;</code>、<code>&lt;text safe&gt;</code>、<code>&lt;combined safe&gt;</code>，整合 VLGuard、SPA-VL 与 300 条 BeaverTails 嵌字图）的 SafeTag-VL-3K，引导模型分步先述图再判定三态安全，并以规则奖励替代昂贵安全 RM；<strong>ContraSafe-VL</strong> 对同一问题配对一正一反的对比视觉输入（CoPO），精准训练安全边界的视觉条件敏感度；面向 Janus-Pro 与 BAGEL 等统一生图模型，<strong>SafeUMM</strong> 采用安全阈值门控奖励 <span class="math-inline">R<sub>harm</sub><sup>u</sup> = S<sub>u</sub> + 1[S<sub>u</sub> &ge; &tau;](1 + &lambda;<sub>h</sub>H<sub>u</sub>) + &lambda;<sub>f</sub>C<sub>u</sub></span>，在不推高过度拒答的前提下兼顾文生图安全与对话有用性。</p>
+
+      <!-- SECTION 5 -->
+      <h2 id="sec-5">五、分布式训练、RL Rollout 与推理基础设施协同设计</h2>
+      <p>多模态训练的系统工程绝非纯文本框架的简单叠加。2025 至 2026 年发表于 SIGCOMM、ICLR 与 MLSys 的核心系统研究，共同将多模态基础设施的瓶颈归结为<strong>模型异构性</strong>（窄而深的 ViT、超宽 MoE LLM 与卷积/扩散生成器计算访存比迥异）与<strong>数据异构性</strong>（单批次内混杂纯文本、高分多图与数万 Token 视频，造成跨卡严重木桶效应与 CPU 解码拥堵）。</p>
+
+      <h3 id="sec-5-1">5.1 预训练异构并行、流水线气泡隐藏与长视频序列并行</h3>
+      <p>传统单体型训练框架（如原生 Megatron-LM）强迫编码器与 LLM 共享同一套 TP/PP/DP/CP 网格，并将编码器塞入第 0 流水线阶段，在千卡集群上可致模型算力利用率（MFU）低至 20%。新一代预训练基础设施通过三类技术破局。第一类是<strong>模块解耦与异构并行抽象</strong>：<strong>DistTrain（SIGCOMM 2025）</strong> 对编码器、LLM 与生成器实行独立 GPU 分配与并行编排，并将数据预处理卸载至专用 CPU 节点经 RPC / RDMA 异步供给（将训练端预处理开销由秒级压至毫秒级），叠加跨 DP 组批内重排与跨流水线批间重排（利用梯度累加交换律无损收敛语义），在 1,172 张 GPU 训练 72B 多模态模型时取得 <strong>54.7% MFU</strong>，吞吐较 Megatron-LM 最高提升 <strong>2.2&times;</strong>。2026 年 5 月开源的 Megatron-LM 扩展 <strong>Heterogeneous Parallelism</strong> 进一步引入支持自动微分的边界通信算子，允许编码器与 LLM 自由组合独立 <code>(TP, DP, PP, CP, EP)</code> 布局：在 128K 长上下文下令编码器保持 <code>CP=1</code>（转化为更多 DP 副本并行处理多图）而 LLM 启用高 <code>CP</code>，<strong>同卡共置异构（Colocated）</strong>即可带来最高 <strong>+49.3% TFLOPS/GPU</strong> 收益；而在 120B LLM 规模下，视觉编码器尺寸决定了最优部署拐点——1B–3B 编码器以共置最优（+12.9% 至 +21.5% 吞吐），自 <strong>6B 编码器起</strong>显存竞争促使最优解切换为<strong>跨卡非共置（Non-Colocated）</strong>独立岛部署（在 75% 视觉 Token 占比下吞吐再提 +12.7% 至 +13.0%）。</p>
+
+      <p>第二类是<strong>流水线气泡嵌套（PP-Bubble Hiding）</strong>：<strong>BigMac（2026）</strong> 与月之暗面从 <strong>Kimi K2.5（DEP）演进至 Kimi K3</strong> 的基础设施方案，利用交错 1F1B 流水线首尾天然存在的空闲气泡，将非首批微批次的 ViT 前向与反向计算巧妙嵌套进 LLM 流水线气泡中执行，在不破坏数据依赖的前提下使 ViT 额外耗时接近归零，BigMac 较 Megatron-DistTrain 将单步耗时再降 <strong>1.5&times;–1.9&times;</strong>。第三类是<strong>长视频与长尾序列并行</strong>：<strong>LongVILA MM-SP</strong> 采用两阶段均衡切分（先按帧均分 ViT 负载，拼接后再按头尾均衡切分 LLM 序列）配合 <strong>2D 混合注意力通信</strong>（节点内 NVLink 跑 Ulysses All-to-All、节点间跑 Ring P2P），突破 Ulysses 受注意力头数限制的瓶颈，速度达 Ring Attention 的 <strong>2.1&times;–5.7&times;</strong>、Megatron CP+TP 的 <strong>1.1&times;–1.4&times;</strong>，无梯度检查点即支持 200 万上下文；面对呈对数正态长尾分布的真实多模态预训练语料，<strong>FCP（Flexible Context Parallelism，2026）</strong> 采用块级装箱与任意点对点通信，并借助 CUDA Green Context 在空间上将 GPU SM 隔离为计算区与通信区，将注意力 MFU 较 Ring Attention 与 ByteScale 等基准再提 <strong>1.13&times;–2.21&times;</strong>。</p>
+
+      <h3 id="sec-5-2">5.2 多模态 RL 系统瓶颈治理与百万上下文沙箱</h3>
+      <p>多模态在线 RL（如基于 veRL、OpenRLHF 的工作流）暴露出比预训练更尖锐的算力瓶颈：单控制器集中式音视频解码与采样在经典测试中可吞噬高达 <strong>57.1%</strong> 的单步耗时并频发宿主机 OOM；显存带宽受限（Memory-Bound）的 Rollout 阶段与计算受限（Compute-Bound）的训练阶段共置在高端 H800 集群上引发严重算力错配；此外，推理引擎与训练引擎间算子数值差异会造成 MoE 专家路由漂移并诱发策略发散，须引入 <strong>Rollout Routing Replay（R3）</strong> 回放推理路由分布并与双侧 FP32 Logits 联用保稳。</p>
+
+      <p>2026 年的多模态 RL 引擎沿着四个方向大幅提升了有效吞吐。<strong>FlexRL（ICLR 2026）</strong> 以元数据驱动的去中心化 <code>ShadowLoader</code> 将音视频解码下推至各计算节点异步预取（数据加载提速 <strong>7.66&times;</strong>），结合代价感知动态子序列切分引擎 <code>FlexUlysses</code> 均衡 ViT 与 LLM 负载，在 128 卡集群上实现较 veRL 高达 <strong>8.47&times;</strong> 的端到端吞吐提升。<strong>Relax（2026）</strong> 用基于 <code>TransferQueue</code> 的微批次级流式异步流水线替代全局批次同步，消除生成尾延迟与参考模型前向对关键路径的阻塞，在 30B Qwen3-Omni 上较 veRL 提速 <strong>2.00&times;</strong> 并稳定跑通超 2,000 步视频 RL。<strong>RollMux（2026）</strong> 将多作业交错复用于异构双集群池（高性价比 H20 承担 Rollout + 高算力 H800 承担训练），经轮转调度隐藏同步气泡，较共置 veRL 提升 <strong>46.8%–66.1%</strong> 成本效益。面向跨数百次工具调用的 1M 上下文 Agentic RL，<strong>Kimi K3</strong> 通过同置训练、部分采样（Partial Rollouts）降尾延迟、写回式 CPU 外置 KV Cache 池与可恢复 MicroVM 沙箱的组合，将百万上下文长程交互 RL 收敛在数百张 GPU 预算内完成。</p>
+
+      <h3 id="sec-5-3">5.3 推理与 Rollout 引擎优化：EPD 三级解耦与渐进式落地原则</h3>
+      <p>在生产推理与 RL Rollout 引擎侧，2026 年的 vLLM（v0.28–0.34）、SGLang（v0.5.19 / RadixArk）与 TensorRT-LLM 均已补齐连续批处理、Paged KV 与投机解码基础能力，多模态差异化竞争聚焦于<strong>编码器解耦（EPD: Encode / Prefill / Decode）</strong>与<strong>跨节点多模态嵌入/前缀缓存</strong>。视觉编码属纯算力密集型、不产生 KV Cache 且可按内容哈希跨请求复用：vLLM EPD 配合 Mooncake Store / NIXL 传输层与纯元数据下游转发，在 64–128 高并发下较传统 PD 架构提升单位 GPU 吞吐 6.6%–9.5%，且 <strong>P90 TTFT 锐降 44%–47%</strong>；InternVL3.5 将视觉分辨率路由（ViR）与视语解耦部署（DvD）结合，较 InternVL3 实现 <strong>4.05&times;</strong> 推理加速；NVIDIA Dynamo 在单卡 H100 上启用 Rust 前端并行解码与共享嵌入缓存，即将 vLLM 吞吐提升 +29.8%、平均 TTFT 压降 66%。</p>
+
+      <p>但生产落地须谨守实测驱动的渐进原则：vLLM EPD 实测同样表明，在 16 低并发下跨网传嵌入反而会拉低单卡吞吐，约至 32 并发才接近盈亏平衡。因此，在引入运维复杂度更高的三层 EPD 架构前，工程团队应严格按以下顺序先穷尽零解耦成本杠杆：</p>
+      <ol class="prose-list">
+        <li><strong>管控分辨率像素上限</strong>：根据任务精度门槛配置 <code>min_pixels</code> / <code>max_pixels</code> 预算，避免冗余视觉 Token 挤爆 Prefill。</li>
+        <li><strong>开启单实例嵌入与前缀缓存</strong>：启用 vLLM 原生 <code>ec_both</code> 缓存或 SGLang RadixAttention 树复用，直接跳过多轮对话与热点图像的重复编码。</li>
+        <li><strong>节点内视语并行分离</strong>：在单机多卡上启用 ViT 数据并行 + LLM 张量并行（如 <code>--mm-encoder-tp-mode data</code>），避免小视觉塔承担昂贵的跨卡 TP 通信。</li>
+        <li><strong>卸载媒体解码至前端 CPU</strong>：通过独立异步前端（如 Rust 解码进程）将图片/视频下载与解码移出 GPU 推理关键路径。</li>
+      </ol>
+      <p>仅当上述四步优化后、多节点大并发混合流量实测仍显示视觉编码耗时占主体时，再平滑演进至 E/PD 或 E/P/D 三级解耦集群。</p>
+
+      <!-- Figure 4: System Speedups -->
+      <figure class="vis-card" id="fig4">
+        <div class="vis-title">图 5：多模态训练与推理系统优化收益——RL 端到端解耦提速最高达 8.47&times;，远超预训练单点优化</div>
+        <div class="vis-legend">
+          <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-pink);"></span>多模态 RL 后训练系统</span>
+          <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-orange);"></span>推理与服务部署</span>
+          <span class="vis-legend-item"><span class="vis-swatch" style="background:var(--accent-blue);"></span>预训练并行与长上下文（区间条展示最小–最大收益）</span>
+        </div>
+        <div class="f4-wrap" id="fig4-chart"></div>
+        <div class="f4-note">
+          注：RollMux 属异构集群成本效益指标（较 veRL +46.8%–66.1%），vLLM EPD 侧重高并发 P90 TTFT 降幅（&minus;44%–47%），因量纲不同不混入吞吐加速倍率轴。悬停任意条目可查看核心技术机制摘要。
+        </div>
+        <figcaption>
+          2025–2026 年代表性多模态系统工程方案的端到端加速比汇总（横轴 1.0&times; 为各论文对应对比基线）。<strong>RL 后训练层</strong>因传统框架存在严重的集中式音视频解码阻塞与跨卡序列失衡，系统重构收益最为惊人（FlexRL 达 <strong>8.47&times;</strong>）；<strong>推理服务层</strong>结合动态视觉压缩与视语解耦（InternVL3.5 ViR+DvD）可达 <strong>4.05&times;</strong>；<strong>预训练层</strong>通过异构并行与气泡嵌套可将集群吞吐再推升 1.4&times;–2.2&times;。
+          <div class="vis-source">数据来源：FlexRL (ICLR 2026)、Relax (arXiv:2604.11554)、InternVL3.5 (arXiv:2508.18265)、DistTrain (SIGCOMM 2025)、FCP (arXiv:2605.08524)、BigMac (arXiv:2605.25451)、Heterogeneous Parallelism (arXiv:2605.27678)、LongVILA (arXiv:2408.10188)。</div>
+        </figcaption>
+      </figure>
+
+      <!-- SECTION 6 -->
+      <h2 id="sec-6">六、前沿模型能力全景与工程选型决策框架</h2>
+
+      <h3 id="sec-6-1">6.1 2025–2026 闭源与开源旗舰多模态基准全景</h3>
+      <p>经过原生融合、高密度数据合成与大规模 RLVR 的持续叠加，多模态复杂推理与交互操控的天花板在 2024 至 2026 年显著抬升——公开综述显示，MMMU 与 MathVista 最高分较 2023 年底分别跃升超 25 分与 35 分，顶级开源旗舰在多维度综合评测中已将与头部闭源模型的差距缩窄至 4 个百分点以内。为保证跨模型对比的口径一致性，下图直接采用字节跳动 Seed1.8 模型卡内统一协议横评的五款前沿旗舰成绩，随后在对比表中补充汇总主流开源旗舰的公开指标并显式标明各自来源与变体口径。</p>
+
+      <!-- Figure 5: Frontier Model Benchmarks -->
+      <figure class="vis-card" id="fig5">
+        <div class="vis-title">图 6：前沿旗舰多模态能力格局——Gemini-3-Pro 综合领先，GUI 精细定位呈现断层分化</div>
+        <div class="vis-subtitle">口径：Pass@1 准确率（%），取自 Seed1.8 模型卡统一评测表（Seed1.8 为 think-high 模式）。点击图例可高亮对应模型，悬停柱体查看关联衍生指标</div>
+        <div class="vis-legend" id="fig5-legend"></div>
+        <svg id="svg-fig5" class="vis-svg" viewBox="0 0 760 342" role="img" aria-label="五款前沿多模态大模型在五大核心视觉基准上的 Pass@1 分组柱状图"></svg>
+        <figcaption>
+          五款代表性旗舰系统在五大核心视觉-语言基准上的 Pass@1 得分（注：Seed1.8 启用 crop-box 视觉工具后 ScreenSpot-Pro 可由原生 64.3% 进一步升至 <strong>73.1%</strong>）。<strong>Gemini-3-Pro</strong> 在五项原生指标中全线领跑；<strong>Seed1.8</strong> 紧随其后并在文档解析（OmniDocBench 1.5 NED 0.106）与 ZeroBench（11.0）反超；而在 <strong>ScreenSpot-Pro</strong> 高分专业软件 GUI 定位上，未专门强化原生坐标感知的早期通用模型（GPT-5.1 High 3.5%、Gemini-2.5-Pro 11.4%）与新一代原生视觉智能体形成悬殊代差。
+          <div class="vis-source">数据来源：ByteDance Seed1.8 Model Card (Table 2)。</div>
+        </figcaption>
+      </figure>
+
+      <p>在开源权重梯队中，原生早期融合与可扩展 RLVR 的普及已推动开源模型在学科推理、文档解析与桌面智能体等核心赛道全面逼近闭源顶配（表中“—”表示所收集的公开技术报告或模型卡未披露该项单值，跨模型请结合备注口径解读）：</p>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:20%">开源代表模型（规模与架构）</th>
+              <th class="center" style="width:12%">综合学科<br>MMMU / Pro</th>
+              <th class="center" style="width:13%">视觉数学<br>MathVista / Vision</th>
+              <th class="center" style="width:12%">文档 / 图表<br>DocVQA / ChartQA</th>
+              <th class="center" style="width:10%">视频理解<br>Video-MME</th>
+              <th class="center" style="width:13%">GUI 操控<br>ScreenSpot-Pro / OSWorld</th>
+              <th style="width:20%">来源口径与关键亮点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Qwen3.5-397B-A17B</strong><br>(原生早期融合 3:1 混合 MoE)</td>
+              <td class="center"><strong>85.0</strong> / —</td>
+              <td class="center">— / —</td>
+              <td class="center">— / —</td>
+              <td class="center">—</td>
+              <td class="center">— / —</td>
+              <td>厂商博客自报；MMLU-Pro 87.8，LiveCodeBench v6 83.6；厂商称托管版运行成本较前代降约 60%</td>
+            </tr>
+            <tr>
+              <td><strong>Kimi K2.5</strong><br>(1.04T-A32B MoE + MoonViT-3D)</td>
+              <td class="center"><strong>84.3</strong> / —</td>
+              <td class="center"><strong>90.1</strong> (mini) / —</td>
+              <td class="center">— / —</td>
+              <td class="center">—</td>
+              <td class="center">— / —</td>
+              <td>综合论文表与厂商对比表；Zero-Vision SFT + 视觉 RL 范式代表</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen3-VL-235B-A22B</strong><br>(MoE + DeepStack + SAPO)</td>
+              <td class="center">80.6 / 69.3</td>
+              <td class="center">85.8 (Thinking) / —</td>
+              <td class="center">— / —</td>
+              <td class="center"><strong>79.2%</strong> (Instruct)</td>
+              <td class="center"><strong>62.0</strong> / <strong>38.1%</strong> (Thinking)</td>
+              <td>官方报告/榜单；Instruct 与 Thinking 分列标明；256K 原生上下文（YaRN 1M 99.5% 召回）</td>
+            </tr>
+            <tr>
+              <td><strong>InternVL3.5-241B-A28B</strong><br>(MoE + Cascade RL + ViR/DvD)</td>
+              <td class="center">77.7 / —</td>
+              <td class="center">— / —</td>
+              <td class="center">— / —</td>
+              <td class="center">—</td>
+              <td class="center">— / —</td>
+              <td>论文报告；29 项综合均值 <strong>72.6</strong>（距 GPT-5 76.5 差 3.9 分）；8B 版 MMMU 达 73.4</td>
+            </tr>
+            <tr>
+              <td><strong>Llama 4 Maverick / Scout</strong><br>(400B/109B-A17B MoE + iRoPE)</td>
+              <td class="center">73.4 / —<br>(Scout 69.4)</td>
+              <td class="center">73.7 / —<br>(Scout 70.7)</td>
+              <td class="center"><strong>94.4 / 90.0</strong><br>(Scout 94.4/88.8)</td>
+              <td class="center">—</td>
+              <td class="center">— / —</td>
+              <td>Meta 官方模型卡自报（2025.04）；Scout 具备 10M 窗口，Int4 量化可单卡 H100 运行</td>
+            </tr>
+            <tr>
+              <td><strong>Gemma 3 27B IT</strong><br>(27B Dense + 5:1 局部全局 Attn)</td>
+              <td class="center">64.9 / —</td>
+              <td class="center">— / —</td>
+              <td class="center">86.6 / —</td>
+              <td class="center">—</td>
+              <td class="center">— / —</td>
+              <td>Google 技术报告（2025.03）；InfoVQA 70.6；纯文本 Chatbot Arena 盲测 Elo 1338</td>
+            </tr>
+            <tr>
+              <td><strong>GLM-4.1V-9B-Thinking</strong><br>(9B Dense + RLCS)</td>
+              <td class="center">— / 超 72B +6.0</td>
+              <td class="center"><strong>80.7</strong> / —</td>
+              <td class="center">— / —</td>
+              <td class="center">—</td>
+              <td class="center">— / —</td>
+              <td>论文报告；9B 小模型在 29 项基准上持平或反超 Qwen2.5-VL-72B，MMStar 72.9</td>
+            </tr>
+            <tr>
+              <td><strong>Kimi-VL / Thinking</strong><br>(16B-A2.8B MoE + MoonViT)</td>
+              <td class="center">61.7 (Thinking) / —</td>
+              <td class="center">71.3 / 36.8 (Thinking)</td>
+              <td class="center">InfoVQA 83.2 (Base)</td>
+              <td class="center">LongVideo 64.5 (Base)</td>
+              <td class="center">34.5 (Base) / —</td>
+              <td>论文报告；仅 2.8B 激活参数即可完成长程多模态数学与 128K 文档推理</td>
+            </tr>
+            <tr>
+              <td><strong>MiMo-VL-7B-RL</strong><br>(7B Dense RL 优化)</td>
+              <td class="center"><strong>66.7</strong> / —</td>
+              <td class="center">Olympiad 59.4</td>
+              <td class="center">CharXiv 56.5</td>
+              <td class="center">Charades 50.0</td>
+              <td class="center">OSWorld-G 56.1</td>
+              <td>公开评测汇总；小尺寸开源高性价比推理与 GUI 标杆</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="sec-6-2">6.2 面向不同算力预算与业务目标的实战训练蓝图</h3>
+      <p>结合前述标度律、机理发现与基础设施约束，团队在设计自研多模态训练路线时，应按算力规模与核心业务目标分层匹配技术栈，避免盲目照搬超大规模闭源路线。</p>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:17%">场景层级与算力区间</th>
+              <th style="width:20%">推荐架构与视觉前端</th>
+              <th style="width:21%">预训练方案与核心配比</th>
+              <th style="width:21%">后训练方案与关键防线</th>
+              <th style="width:21%">基础设施与核心避坑红线</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>一、垂直行业精调与轻量自研</strong><br>（8–64 GPU，如工业质检、医疗影像、文档/GUI 垂类）</td>
+              <td>承接成熟开源原生 VLM（Qwen3-VL / Qwen3.5 4B–32B、InternVL3.5 8B–38B）；启用原生高分与单实例嵌入缓存</td>
+              <td>跳过从零多模态 PT；若须注入行业视觉知识，执行轻量持续预训练（保留 <strong>&ge;25% 纯文本/通用回放</strong>，文档/OCR 语料关闭 pHash 去重）</td>
+              <td><strong>行为启动轻量 SFT + Self-Replay 4:1 回放</strong>抑遗忘；可验证任务（表格抽取、定位、点击、计算）直接上 <strong>GRPO / SAPO 或 PIVOT</strong>（微调 ViT 降幻觉）；幻觉敏感场景补 <strong>OPA-DPO / VGDPO</strong></td>
+              <td>遵循渐进部署原则：单机用 vLLM <code>ec_both</code> 或 SGLang RadixAttention，勿过早搭建三层 EPD；严控 SFT 轮次，以大 <i>k</i> Pass@<i>k</i> 筛选交接给 RL 的检查点</td>
+            </tr>
+            <tr>
+              <td><strong>二、通用旗舰多模态理解模型复现</strong><br>（256–2,048 GPU，瞄准百亿级 MoE 与 128K–256K 上下文）</td>
+              <td>原生动态分辨率 ViT（SigLIP2 / AIMv2 升级 NaViT+2D RoPE + DeepStack）+ 稀疏 MoE LLM（MLA 或 3:1 混合线性注意力）+ 文本时间戳</td>
+              <td><strong>三/四阶段渐进式或早期低视觉比联合 PT</strong>（极短对齐 &rarr; 1T–3T 全参数联合 &rarr; 32K–256K 长上下文）；ViT 解冻采用 <strong>0.1&times;–0.2&times; 差异化学习率</strong>；配 <strong>平方根损失（1/&radic;<i>l</i>）+ QK-Norm / MuonClip</strong></td>
+              <td>难度筛选轻量 SFT &rarr; <strong>纯文本 Strong-to-Weak 蒸馏</strong>（低成本撬动多模态推理）&rarr; <strong>Cascade RL（MPO &rarr; GSPO）或 SAPO + 分域混合校验器</strong> + 比率 EMA 动态采样</td>
+              <td>预训练采用 <strong>Megatron 异构并行</strong>（6B+ 编码器切非共置）或 <strong>DistTrain / PP-Bubble 隐藏 ViT</strong> + MM-SP / FCP 长视频并行；RL 层采用 <strong>FlexRL / Relax 异步架构 + R3 路由回放 + 双侧 FP32 Logits</strong></td>
+            </tr>
+            <tr>
+              <td><strong>三、前沿统一理解-生成（UMM）与全模态流式探索</strong><br>（数千至万卡级，算力冲刺 10<sup>22</sup> FLOPs 量级）</td>
+              <td>理解+生成采用 <strong>MoT（Split-FFN + 共享自注意力）+ ViT / VAE 双路融合</strong>；全模态语音采用 <strong>Thinker-Talker 解耦双 MoE + 6.25 Hz AuT + RVQ / ConvNet</strong>；预算突破 ~10<sup>22</sup> FLOPs 时审慎推进去编码器探索</td>
+              <td><strong>从第一阶段原生早期统一训练</strong>遏制“视觉惰性”；利用知识非对称流，仅配 <strong>~5% Token 预算给视觉生成</strong>并混入 1:1 高质合成美学图；必须混入<strong>交错图文对齐数据</strong>打通生成向理解的知识回流</td>
+              <td>理解端走 <strong>Zero-Vision / 轻量 SFT + SAPO / GSPO</strong>；视觉工具调用（Thinking with Images）须绑定<strong>反事实证据增益与早停惩罚</strong>杜绝 2&times; Token 盲调；Talker 独立走 <strong>CPT + DPO / GSPO + 说话人微调</strong>；安全层用 <strong>SafeGRPO / SafeUMM</strong> 兼顾跨模态越狱与防过度拒答</td>
+              <td>引入 <strong>RollMux 异构双池复用</strong>压降 RL Rollout 成本；百万上下文 Agentic RL 配套可恢复 MicroVM 沙箱与外置 CPU KV 池；高并发推理按实测演进至 <strong>vLLM-Omni / Mooncake 跨实例 EPD 架构</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>纵观 2025 至 2026 年的演进主线，多模态大模型的竞争重心正逐步摆脱“拼凑更强的单模态模块”，全面转向<strong>架构物理规律（Split-FFN / 早期统一）、数据因果密度（程序化渲染 / 稠密视频口述 / 可执行纠错轨迹）、后训练探索效率（轻量启动 / SAPO-GSPO / 过程与视觉归因强化）与异构系统工程（气泡隐藏 / 异步 RL / EPD 缓存）的四维协同</strong>。任何单一维度的失衡——无论是后期嫁接遗留的视觉惰性、过度 SFT 引发的探索锁死、缺乏因果审计的装饰性工具调用，还是未解耦的异构集群阻塞——都会在规模放大时演化为制约能力上限与算力投入产出比的关键瓶颈。</p>
+
+      <!-- REFERENCES -->
+      <h2 id="refs">主要参考文献与技术报告</h2>
+      <ol class="ref-list">
+        <li>Bai et al. (2025). <em>Qwen2.5-VL Technical Report</em>. arXiv:2502.13923.</li>
+        <li>Bai et al. (2025). <em>Qwen3-VL Technical Report</em>. arXiv:2511.21631.</li>
+        <li>Xu et al. (2025). <em>Qwen3-Omni Technical Report</em>. arXiv:2509.17765.</li>
+        <li>Qwen Team (2026). <em>Qwen3.5-Omni Technical Report</em>. arXiv:2604.15804.</li>
+        <li>Zhu et al. (2025). <em>InternVL3: Exploring Advanced Training and Test-Time Recipes</em>. arXiv:2504.10479.</li>
+        <li>Wang et al. (2025). <em>InternVL3.5: Advancing Open-Source Multimodal Models in Versatility, Reasoning, and Efficiency</em>. arXiv:2508.18265.</li>
+        <li>ByteDance Seed Team (2025). <em>Seed1.5-VL Technical Report</em>. arXiv:2505.07062.</li>
+        <li>ByteDance Seed Team (2025/2026). <em>Seed1.8 Model Card</em> &amp; <em>BAGEL: Emerging Properties in Unified Multimodal Pretraining</em> (arXiv:2505.14683).</li>
+        <li>Kimi Team (2025–2026). <em>Kimi-VL</em> (arXiv:2504.07491), <em>Kimi K2.5</em> (arXiv:2602.02276), <em>Kimi K3 Technical Report</em>.</li>
+        <li>GLM-V Team (2025). <em>GLM-4.5V and GLM-4.1V-Thinking: Towards Versatile Multimodal Reasoning with Scalable RL</em>. arXiv:2507.01006.</li>
+        <li>DeepSeek-AI (2024–2025). <em>DeepSeek-VL2</em> (arXiv:2412.10302) &amp; <em>Janus-Pro</em> (arXiv:2501.17811).</li>
+        <li>Meta AI (2025). <em>The Llama 4 Herd: Natively Multimodal AI Innovation</em>; <em>Chameleon</em> (arXiv:2405.09818).</li>
+        <li>Gemma Team (2025). <em>Gemma 3 Technical Report</em>. arXiv:2503.19786.</li>
+        <li>McKinzie et al. (2024). <em>MM1: Methods, Analysis &amp; Insights from Multimodal LLM Pre-training</em>. arXiv:2403.09611.</li>
+        <li>Shukor et al. (2025). <em>Scaling Laws for Native Multimodal Models</em>. ICCV 2025 Oral, arXiv:2504.07951.</li>
+        <li>Chen et al. (2026). <em>How Far Are We from Removing the Visual Encoder? Scaling Laws for Encoder-Free Multimodal Pretraining</em>. arXiv:2609.35457.</li>
+        <li>Han et al. (2026). <em>Towards Physics of Multimodal Pretraining: Knowledge Flow, Modality Synergy, Early Unification, and Recipes</em>. arXiv:2608.05000.</li>
+        <li>Gao et al. (2025). <em>Soft Adaptive Policy Optimization (SAPO)</em>. arXiv:2511.20347.</li>
+        <li>Khatri et al. (2026). <em>ScaleRL: Predictable RL Compute Scaling</em>. ICLR 2026.</li>
+        <li><em>Conditional Compute Allocation in Fixed-Budget RL Post-Training</em> (2026). arXiv:2607.13389.</li>
+        <li><em>The Illusion of Visual Tool-Use: Causal Audit of Thinking with Images</em> (2026). Findings of EMNLP 2026.</li>
+        <li>Zhang et al. (2025). <em>DistTrain: Addressing Model and Data Heterogeneity with Disaggregated Training for MLLMs</em>. SIGCOMM 2025, arXiv:2408.04275.</li>
+        <li>Karnati et al. (2026). <em>Heterogeneous Parallelism for Multimodal LLM Training</em>. arXiv:2605.27678.</li>
+        <li><em>FlexRL: Scaling VLM RL Training with ShadowLoader and FlexUlysses</em> (2026). ICLR 2026; <em>Relax</em> (arXiv:2604.11554); <em>RollMux</em> (arXiv:2512.11306).</li>
+        <li>Clark et al. (2026). <em>Molmo2: Open Weights and Data for VLMs with Video</em>. CVPR 2026; <em>MINT-1T</em> &amp; <em>OmniCorpus</em> (ICLR 2025).</li>
+        <li>Rong et al. (2026). <em>SafeGRPO</em> (CVPR 2026); <em>Safe RLHF-V</em> (NeurIPS 2025); <em>VGDPO</em> (NeurIPS 2026); <em>VisualPRM</em> (arXiv:2503.10291).</li>
+      </ol>
+    </main>
+  </div>
+
+  <div id="g-tooltip" role="tooltip"></div>
+
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const tip = document.getElementById("g-tooltip");
+
+      function svgEl(tag, attrs, text) {
+        const n = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const k in attrs) n.setAttribute(k, String(attrs[k]));
+        }
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function showTip(e, html) {
+        tip.innerHTML = html;
+        tip.classList.add("visible");
+        moveTip(e);
+      }
+      function moveTip(e) {
+        const pad = 12;
+        const r = tip.getBoundingClientRect();
+        let x = e.clientX + 14;
+        let y = e.clientY + 14;
+        if (x + r.width + pad > window.innerWidth) x = Math.max(pad, e.clientX - r.width - 14);
+        if (y + r.height + pad > window.innerHeight) y = Math.max(pad, e.clientY - r.height - 14);
+        tip.style.left = x + "px";
+        tip.style.top = y + "px";
+      }
+      function hideTip() { tip.classList.remove("visible"); }
+
+      // Theme Toggle
+      const themeBtn = document.getElementById("themeToggle");
+      function applyTheme(t) {
+        document.documentElement.setAttribute("data-theme", t);
+        themeBtn.textContent = t === "dark" ? "切换浅色主题" : "切换深色主题";
+        renderAllCharts();
+      }
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", prefersDark ? "dark" : "light");
+      themeBtn.textContent = prefersDark ? "切换浅色主题" : "切换深色主题";
+      themeBtn.addEventListener("click", function () {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      // Scroll Spy for TOC
+      const tocLinks = Array.from(document.querySelectorAll("#tocList a"));
+      const sections = tocLinks.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+      function updateSpy() {
+        let activeIdx = 0;
+        const y = window.scrollY + 110;
+        for (let i = 0; i < sections.length; i++) {
+          if (sections[i].offsetTop <= y) activeIdx = i;
+        }
+        tocLinks.forEach((a, i) => a.classList.toggle("active", i === activeIdx));
+      }
+      window.addEventListener("scroll", updateSpy, { passive: true });
+      updateSpy();
+
+      // ==================== FIG 1: Scaling Laws & Split-FFN ====================
+      function renderFig1() {
+        const svgA = document.getElementById("svg-fig1a");
+        const svgB = document.getElementById("svg-fig1b");
+        svgA.innerHTML = "";
+        svgB.innerHTML = "";
+
+        const dataA = [
+          { model: "早期融合 Dense (AVG)", l1: "早期融合 Dense", l2: "(AVG)", a: 0.526, b: 0.473, hi: null, meta: "Shukor et al. (2025) · C = 6ND", desc: "参数（a=0.526）与数据（b=0.473）近似均衡扩展，c=-0.0492，小算力与部署效率优于晚期融合。" },
+          { model: "晚期融合 Dense (AVG)", l1: "晚期融合 Dense", l2: "(AVG)", a: 0.636, b: 0.462, hi: null, meta: "Shukor et al. (2025) · C = 6(NvDv + ND)", desc: "要求更高参数-数据比（N/D ∝ C^0.076），同算力验证损失前沿（c=-0.0494）与早期融合几乎重合。" },
+          { model: "稀疏 MoE 早期融合 (AVG)", l1: "稀疏 MoE 早期融合", l2: "(AVG)", a: 0.361, b: 0.656, hi: "b", meta: "Shukor et al. (2025) · N 计激活参数", desc: "显著偏向数据扩展（b=0.656 vs a=0.361，N/D ∝ C^-0.312），同推理预算下损失低于稠密模型。" },
+          { model: "去编码器 Encoder-Free (MM)", l1: "去编码器 Encoder-Free", l2: "(MM)", a: 0.570, b: 0.430, hi: "a", meta: "Chen et al. (2026) · 80% 区间 a∈[0.546,0.595]", desc: "解码器浅层承担隐式视觉编码，算力偏向更大模型（a>0.5）；γ=0.378，预计在 6.1×10²¹–10²² FLOPs 反超。" },
+          { model: "含编码器 Encoder-Based (MM)", l1: "含编码器 Encoder-Based", l2: "(MM)", a: 0.464, b: 0.536, hi: null, meta: "Chen et al. (2026) · 解码器口径", desc: "外置 ViT 分担底层表征，解码器算力偏向数据；全口径计入 ~400M ViT 时 a=0.273, b=0.727。" }
+        ];
+
+        const W = 760, H = 315, m = { t: 28, r: 20, b: 78, l: 48 };
+        const pH = H - m.t - m.b;
+        const yS = v => m.t + pH * (1 - v / 0.75);
+        const divX = 446;
+
+        svgA.appendChild(svgEl("rect", { x: divX, y: m.t, width: W - m.r - divX, height: pH, fill: "var(--accent-blue-soft)", opacity: "0.45" }));
+        [0, 0.25, 0.5, 0.75].forEach(t => {
+          const y = yS(t);
+          if (t !== 0.5) {
+            svgA.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: t === 0 ? "var(--border-strong)" : "var(--grid-line)", "stroke-width": t === 0 ? 1.2 : 1 }));
+          }
+          svgA.appendChild(svgEl("text", { x: m.l - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, t.toFixed(2)));
+        });
+        svgA.appendChild(svgEl("text", { x: m.l, y: m.t - 10, "font-size": 10.5, fill: "var(--text-secondary)" }, "最优缩放指数"));
+        const yRef = yS(0.5);
+        svgA.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: yRef, y2: yRef, stroke: "var(--text-muted)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }));
+        svgA.appendChild(svgEl("text", { x: W - m.r - 2, y: yRef - 6, "text-anchor": "end", "font-size": 10.5, fill: "var(--text-secondary)" }, "均衡缩放线 (0.50)"));
+        svgA.appendChild(svgEl("line", { x1: divX, x2: divX, y1: m.t, y2: H - 14, stroke: "var(--border-strong)", "stroke-dasharray": "3 3" }));
+
+        const centers = [115, 245, 375, 526, 666];
+        const bw = 36, bg = 6, baseY = yS(0);
+        dataA.forEach((d, i) => {
+          const cx = centers[i];
+          const g = svgEl("g", { class: "vis-hit-group" });
+          g.appendChild(svgEl("rect", { class: "hit-bg", x: cx - 56, y: m.t, width: 112, height: pH + 44, rx: 4 }));
+          const xA = cx - bw - bg / 2, yA = yS(d.a);
+          const xB = cx + bg / 2, yB = yS(d.b);
+          g.appendChild(svgEl("rect", { x: xA, y: yA, width: bw, height: baseY - yA, rx: 2, fill: "var(--accent-blue)", stroke: d.hi === "a" ? "var(--accent-blue-text)" : "none", "stroke-width": d.hi === "a" ? 2 : 0 }));
+          g.appendChild(svgEl("text", { x: xA + bw / 2, y: yA - 6, "text-anchor": "middle", "font-size": d.hi === "a" ? 12 : 11, "font-weight": d.hi === "a" ? 700 : 500, fill: d.hi === "a" ? "var(--accent-blue-text)" : "var(--text-primary)" }, d.a.toFixed(3)));
+          g.appendChild(svgEl("rect", { x: xB, y: yB, width: bw, height: baseY - yB, rx: 2, fill: "var(--accent-cyan)", stroke: d.hi === "b" ? "var(--accent-cyan-text)" : "none", "stroke-width": d.hi === "b" ? 2 : 0 }));
+          g.appendChild(svgEl("text", { x: xB + bw / 2, y: yB - 6, "text-anchor": "middle", "font-size": d.hi === "b" ? 12 : 11, "font-weight": d.hi === "b" ? 700 : 500, fill: d.hi === "b" ? "var(--accent-cyan-text)" : "var(--text-primary)" }, d.b.toFixed(3)));
+          if (d.hi === "b") svgA.appendChild(svgEl("text", { x: xB + bw / 2, y: yB - 20, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--accent-cyan-text)" }, "数据优先"));
+          if (d.hi === "a") svgA.appendChild(svgEl("text", { x: xA + bw / 2, y: yA - 20, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--accent-blue-text)" }, "模型优先"));
+          g.appendChild(svgEl("text", { x: cx, y: baseY + 18, "text-anchor": "middle", "font-size": 11.5, "font-weight": d.hi ? 700 : 500, fill: "var(--text-primary)" }, d.l1));
+          g.appendChild(svgEl("text", { x: cx, y: baseY + 33, "text-anchor": "middle", "font-size": 10.5, fill: "var(--text-secondary)" }, d.l2));
+          const html = `<div class="tt-h">${d.model}</div><div class="tt-sub">${d.meta}</div><div class="tt-row"><span>模型缩放指数 a</span><strong>${d.a.toFixed(3)}</strong></div><div class="tt-row"><span>数据缩放指数 b</span><strong>${d.b.toFixed(3)}</strong></div><div class="tt-desc">${d.desc}</div>`;
+          g.addEventListener("mouseenter", e => showTip(e, html));
+          g.addEventListener("mousemove", moveTip);
+          g.addEventListener("mouseleave", hideTip);
+          svgA.appendChild(g);
+        });
+        svgA.appendChild(svgEl("text", { x: (centers[0] + centers[2]) / 2, y: H - 14, "text-anchor": "middle", "font-size": 10.5, fill: "var(--text-secondary)" }, "研究口径一：Shukor et al. (2025) 原生多模态架构对比"));
+        svgA.appendChild(svgEl("text", { x: (centers[3] + centers[4]) / 2, y: H - 14, "text-anchor": "middle", "font-size": 10.5, fill: "var(--text-secondary)" }, "研究口径二：Chen et al. (2026) 编码器消融对比"));
+
+        // Panel B
+        const dataB = [
+          { cfg: "Split-FFN（共享注意力与归一化）", v: -0.211, col: "var(--accent-blue)", tcol: "var(--accent-blue-text)", b: true, desc: "仅隔离 FFN，保留共享注意力与归一化：消除竞争并保留跨模态协同，语言 PPL 降 -0.211，视觉扩散损失同步降 -0.0168。" },
+          { cfg: "Split-FFN + Norm", v: -0.106, col: "var(--accent-blue-mid)", tcol: "var(--text-primary)", b: false, desc: "隔离 FFN 与归一化层、仅共享注意力层：仍有正向语言协同增益（-0.106），较 Split-FFN 减半。" },
+          { cfg: "Split-FFN + Attn", v: -0.045, col: "var(--accent-blue-light)", tcol: "var(--text-primary)", b: false, desc: "同时隔离 FFN 与注意力层后，跨模态交互通道收窄，语言困惑度改善降至 -0.045。" },
+          { cfg: "Split-All（完全隔离）", v: -0.005, col: "var(--accent-neutral)", tcol: "var(--text-secondary)", b: false, desc: "视觉与语言参数完全隔离：避免竞争但几乎丧失正向协同（ΔPPL = -0.005）。" },
+          { cfg: "Dense（全参数共享）", v: 0.272, col: "var(--accent-red)", tcol: "var(--accent-red-text)", b: true, desc: "全参数共享稠密骨干引发严重容量竞争：语言困惑度恶化 +0.272，视觉扩散损失恶化 +0.0537。" }
+        ];
+        const Hb = 270, mb = { t: 34, r: 30, b: 40, l: 220 };
+        const pWb = W - mb.l - mb.r, pHb = Hb - mb.t - mb.b;
+        const xSb = v => mb.l + ((v + 0.28) / 0.62) * pWb;
+        const x0 = xSb(0);
+
+        svgB.appendChild(svgEl("text", { x: x0 - 10, y: 18, "text-anchor": "end", "font-size": 11, "font-weight": 600, fill: "var(--accent-blue-text)" }, "← 跨模态协同增益（PPL 降低）"));
+        svgB.appendChild(svgEl("text", { x: x0 + 10, y: 18, "text-anchor": "start", "font-size": 11, "font-weight": 600, fill: "var(--accent-red-text)" }, "模态容量竞争（PPL 恶化）→"));
+        [-0.2, -0.1, 0, 0.1, 0.2, 0.3].forEach(t => {
+          const x = xSb(t);
+          svgB.appendChild(svgEl("line", { x1: x, x2: x, y1: mb.t, y2: mb.t + pHb, stroke: t === 0 ? "var(--text-secondary)" : "var(--grid-line)", "stroke-width": t === 0 ? 1.5 : 1 }));
+          svgB.appendChild(svgEl("text", { x: x, y: mb.t + pHb + 16, "text-anchor": "middle", "font-size": 11, "font-weight": t === 0 ? 700 : 400, fill: t === 0 ? "var(--text-primary)" : "var(--text-secondary)" }, t === 0 ? "0" : (t > 0 ? "+" + t.toFixed(2) : t.toFixed(2))));
+        });
+        svgB.appendChild(svgEl("line", { x1: mb.l, x2: W - mb.r, y1: mb.t + pHb, y2: mb.t + pHb, stroke: "var(--border-strong)" }));
+        svgB.appendChild(svgEl("text", { x: x0, y: Hb - 6, "text-anchor": "middle", "font-size": 10.5, fill: "var(--text-secondary)" }, "语言困惑度变化 ΔPPL（相对 17.13 纯文本基线）"));
+
+        const rowH = pHb / dataB.length;
+        dataB.forEach((d, i) => {
+          const cy = mb.t + i * rowH + rowH / 2;
+          const g = svgEl("g", { class: "vis-hit-group" });
+          g.appendChild(svgEl("rect", { class: "hit-bg", x: 4, y: mb.t + i * rowH + 2, width: W - 8, height: rowH - 4, rx: 4 }));
+          g.appendChild(svgEl("text", { x: mb.l - 12, y: cy + 4, "text-anchor": "end", "font-size": 12, "font-weight": d.b ? 700 : 500, fill: d.b ? "var(--text-title)" : "var(--text-primary)" }, d.cfg));
+          const neg = d.v < 0, xv = xSb(d.v), w = Math.max(Math.abs(xv - x0), 4), bx = neg ? x0 - w : x0;
+          g.appendChild(svgEl("rect", { x: bx, y: cy - 11, width: w, height: 22, rx: 2, fill: d.col }));
+          const vs = (d.v > 0 ? "+" : "") + d.v.toFixed(3);
+          g.appendChild(svgEl("text", { x: neg ? bx - 7 : bx + w + 7, y: cy + 4, "text-anchor": neg ? "end" : "start", "font-size": d.b ? 12 : 11.5, "font-weight": d.b ? 700 : 500, fill: d.tcol }, vs));
+          const html = `<div class="tt-h">${d.cfg}</div><div class="tt-row"><span>相对 17.13 基线 ΔPPL</span><strong>${vs}</strong></div><div class="tt-desc">${d.desc}</div>`;
+          g.addEventListener("mouseenter", e => showTip(e, html));
+          g.addEventListener("mousemove", moveTip);
+          g.addEventListener("mouseleave", hideTip);
+          svgB.appendChild(g);
+        });
+        svgB.appendChild(svgEl("line", { x1: x0, x2: x0, y1: mb.t, y2: mb.t + pHb, stroke: "var(--text-secondary)", "stroke-width": 1.5, "pointer-events": "none" }));
+      }
+
+      // ==================== FIG 2: Token Budgets ====================
+      function renderFig2() {
+        const svgA = document.getElementById("svg-fig2a");
+        const svgB = document.getElementById("svg-fig2b");
+        svgA.innerHTML = "";
+        svgB.innerHTML = "";
+
+        const colors = { align: "var(--bar-align)", joint: "var(--accent-blue)", cool: "var(--accent-cyan)", long: "var(--accent-orange)" };
+        const tCols = { align: "var(--bar-align-text)", joint: "#FFFFFF", cool: "#FFFFFF", long: "#FFFFFF" };
+        const names = { align: "视觉初始化 / 对齐", joint: "全参数通用多模态 PT", cool: "退火 / 高分持续 PT", long: "长上下文扩展" };
+
+        const rowsA = [
+          { m: "BAGEL", sub: "MoT 统一生成+理解", tot: "5.10T", segs: [{ k: "joint", v: 2.50, d: "Pre-training 2.5T：MoT 双专家原生分辨率联合预训练" }, { k: "cool", v: 2.60, d: "Continued Training 2.6T：提升视觉分辨率与跨模态推理" }] },
+          { m: "Kimi-VL", sub: "在 5.2T 文本基座后", tot: "4.40T", segs: [{ k: "align", v: 2.10, d: "ViT Training 2.0T (CoCa) + 0.1T 对齐" }, { k: "joint", v: 1.40, d: "Joint PT 1.4T (8K)：增强 Muon，多模态渐进至 40%" }, { k: "cool", v: 0.60, d: "Joint Cooldown 0.6T：学习率重新预热后退火" }, { k: "long", v: 0.30, d: "Joint Long-Context 0.3T：32K→128K，RoPE 50K→800K" }] },
+          { m: "Qwen2.5-VL", sub: "", tot: "4.10T", segs: [{ k: "align", v: 1.50, d: "S1 Visual PT 1.5T (8K)：仅训动态分辨率 ViT" }, { k: "joint", v: 2.00, d: "S2 Multimodal PT 2.0T (8K)：ViT + LLM 全解冻" }, { k: "long", v: 0.60, d: "S3 Long-Context 0.6T (32K)：长 Agent 与长文档" }] },
+          { m: "Qwen3-VL", sub: "", tot: "2.17T", note: "↑ S0 仅 0.067T (仅训 MLP 快速对齐) · 长上下文含 S2 32K (1.0T) + S3 262K (0.1T)", segs: [{ k: "align", v: 0.067, d: "S0 Alignment 67B (8K)：仅训 MLP Merger 快速桥接" }, { k: "joint", v: 1.00, d: "S1 Multimodal PT 1.0T (8K)：全参数解冻端到端联合训练" }, { k: "long", v: 1.10, d: "S2 1.0T (32K) + S3 0.1T (262K)：超长视频与文档适应" }] },
+          { m: "InternVL3.5", sub: "原生单阶段 PT", tot: "0.25T", segs: [{ k: "joint", v: 0.25, d: "原生单阶段 PT 250B (32K)：116M 样本，文本:多模态 ≈ 1:2.5" }] }
+        ];
+
+        const W = 760, lA = 160, rA = 56, pWA = W - lA - rA;
+        const xSA = v => lA + (v / 5.6) * pWA;
+        const yPos = [14, 62, 110, 158, 218];
+        const axisYA = 256;
+
+        [0, 1, 2, 3, 4, 5].forEach(t => {
+          const x = xSA(t);
+          svgA.appendChild(svgEl("line", { x1: x, x2: x, y1: 6, y2: axisYA, stroke: t === 0 ? "var(--border-strong)" : "var(--grid-line)", "stroke-dasharray": t === 0 ? "none" : "2 2" }));
+          svgA.appendChild(svgEl("text", { x: x, y: axisYA + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)" }, t === 0 ? "0" : t + "T"));
+        });
+        svgA.appendChild(svgEl("line", { x1: lA, x2: W - rA, y1: axisYA, y2: axisYA, stroke: "var(--border-strong)" }));
+
+        rowsA.forEach((row, idx) => {
+          const y = yPos[idx], bh = 28;
+          if (row.sub) {
+            svgA.appendChild(svgEl("text", { x: lA - 12, y: y + 12, "text-anchor": "end", "font-size": 12.5, "font-weight": 600, fill: "var(--text-title)" }, row.m));
+            svgA.appendChild(svgEl("text", { x: lA - 12, y: y + 25, "text-anchor": "end", "font-size": 10.5, fill: "var(--text-secondary)" }, row.sub));
+          } else {
+            svgA.appendChild(svgEl("text", { x: lA - 12, y: y + 18, "text-anchor": "end", "font-size": 12.5, "font-weight": 600, fill: "var(--text-title)" }, row.m));
+          }
+          let acc = 0, endX = xSA(0);
+          row.segs.forEach((s, si) => {
+            const x0 = xSA(acc), w = Math.max(5, xSA(acc + s.v) - x0), dx = Math.max(x0, endX);
+            acc += s.v;
+            endX = dx + w;
+            const g = svgEl("g", { class: "vis-hit-group" });
+            g.appendChild(svgEl("rect", { x: dx, y: y, width: Math.max(2, w - (si < row.segs.length - 1 ? 1.2 : 0)), height: bh, rx: 2, fill: colors[s.k] }));
+            if (w >= 32) {
+              g.appendChild(svgEl("text", { x: dx + w / 2, y: y + 18, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: tCols[s.k], "pointer-events": "none" }, s.v.toFixed(2)));
+            }
+            const html = `<div class="tt-h">${row.m} · ${names[s.k]}</div><div class="tt-row"><span>阶段 Token 投入</span><strong>${s.v < 0.1 ? s.v.toFixed(3) + "T (67B)" : s.v.toFixed(2) + "T"}</strong></div><div class="tt-desc">${s.d}</div>`;
+            g.addEventListener("mouseenter", e => showTip(e, html));
+            g.addEventListener("mousemove", moveTip);
+            g.addEventListener("mouseleave", hideTip);
+            svgA.appendChild(g);
+          });
+          svgA.appendChild(svgEl("text", { x: endX + 8, y: y + 18, "font-size": 12.5, "font-weight": 700, fill: "var(--text-title)" }, row.tot));
+          if (row.note) {
+            svgA.appendChild(svgEl("text", { x: lA + 2, y: y + bh + 13, "font-size": 10.5, fill: "var(--text-secondary)" }, row.note));
+          }
+        });
+
+        // Panel B
+        const rowsB = [
+          { mod: "图像 (Image)", v: 0.82, col: "var(--accent-blue)", d: "占比最高（36.3%），超过纯文本体量，支撑跨模态视觉表征学习" },
+          { mod: "音频 (Audio)", v: 0.77, col: "var(--accent-pink)", d: "占 34.1%，结合 AuT 音频编码器构建语音、声音事件与音乐理解" },
+          { mod: "纯文本 (Text)", v: 0.57, col: "var(--bar-direct)", d: "占 25.2%，保持 Qwen3 语言基座通用推理与知识无退化" },
+          { mod: "视频 (Video)", v: 0.05, col: "var(--accent-cyan)", d: "占 2.2%，引入视觉时序理解，S3 (32K) 进一步提高长视频比例" },
+          { mod: "音视频联合 (Video-Audio)", v: 0.05, col: "var(--accent-green)", d: "占 2.2%，构建音画同步联合感知与跨模态交互理解" }
+        ];
+        const lB = 160, rB = 96, pWB = W - lB - rB, xSB = v => lB + (v / 0.9) * pWB, axisYB = 186;
+        [0, 0.2, 0.4, 0.6, 0.8].forEach(t => {
+          const x = xSB(t);
+          svgB.appendChild(svgEl("line", { x1: x, x2: x, y1: 6, y2: axisYB, stroke: t === 0 ? "var(--border-strong)" : "var(--grid-line)", "stroke-dasharray": t === 0 ? "none" : "2 2" }));
+          svgB.appendChild(svgEl("text", { x: x, y: axisYB + 16, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)" }, t === 0 ? "0" : t.toFixed(1) + "T"));
+        });
+        svgB.appendChild(svgEl("line", { x1: lB, x2: W - rB, y1: axisYB, y2: axisYB, stroke: "var(--border-strong)" }));
+
+        rowsB.forEach((d, i) => {
+          const y = 12 + i * 34, bh = 21, bw = Math.max(5, xSB(d.v) - lB), pct = ((d.v / 2.26) * 100).toFixed(1);
+          const g = svgEl("g", { class: "vis-hit-group" });
+          g.appendChild(svgEl("rect", { class: "hit-bg", x: 4, y: y - 4, width: W - 8, height: bh + 8, rx: 4 }));
+          g.appendChild(svgEl("text", { x: lB - 12, y: y + 15, "text-anchor": "end", "font-size": 12.2, "font-weight": 500, fill: "var(--text-primary)" }, d.mod));
+          g.appendChild(svgEl("rect", { x: lB, y: y, width: bw, height: bh, rx: 2.5, fill: d.col }));
+          g.appendChild(svgEl("text", { x: lB + bw + 8, y: y + 15, "font-size": 12, "font-weight": 700, fill: "var(--text-title)" }, `${d.v.toFixed(2)}T (${pct}%)`));
+          const html = `<div class="tt-h">Qwen3-Omni Stage 2 · ${d.mod}</div><div class="tt-row"><span>模态规模</span><strong>${d.v.toFixed(2)}T (${pct}%)</strong></div><div class="tt-desc">${d.d}</div>`;
+          g.addEventListener("mouseenter", e => showTip(e, html));
+          g.addEventListener("mousemove", moveTip);
+          g.addEventListener("mouseleave", hideTip);
+          svgB.appendChild(g);
+        });
+      }
+
+      // ==================== FIG 3: TWI Audit & RL Allocation ====================
+      function renderFig3() {
+        const svgA = document.getElementById("svg-fig3a");
+        const svgB = document.getElementById("svg-fig3b");
+        svgA.innerHTML = "";
+        svgB.innerHTML = "";
+
+        const twi = [
+          { m: "DeepEyes", b: "V*", da: 83.3, ta: 83.3, dt: "4.6k", tt: "10.8k", mul: "2.35×", note: "Calling Without Looking（步级 VEG≈0，无净增益）" },
+          { m: "DeepEyes", b: "HR-4K", da: 76.4, ta: 75.0, dt: "15.2k", tt: "31.8k", mul: "2.09×", note: "Calling Without Looking（步级 VEG≈0，准确率反降）" },
+          { m: "DeepEyes", b: "HR-8K", da: 72.6, ta: 72.0, dt: "16.4k", tt: "34.3k", mul: "2.09×", note: "Calling Without Looking（步级 VEG≈0，准确率反降）" },
+          { m: "Pixel Reasoner", b: "V*", da: 81.2, ta: 84.8, dt: "4.6k", tt: "9.9k", mul: "2.15×", note: "局部有效增益（+3.6%，但 Token 成本翻倍）" },
+          { m: "Pixel Reasoner", b: "HR-4K", da: 74.4, ta: 74.0, dt: "15.2k", tt: "31.1k", mul: "2.05×", note: "无正增益（-0.4%，Token 成本翻倍）" },
+          { m: "Pixel Reasoner", b: "HR-8K", da: 64.0, ta: 68.2, dt: "16.5k", tt: "32.7k", mul: "1.98×", note: "局部有效增益（+4.2%，但 Token 成本近翻倍）" }
+        ];
+
+        const W = 760, H = 322, m = { t: 54, r: 16, b: 54, l: 48 };
+        const iW = W - m.l - m.r, iH = H - m.t - m.b;
+        const yS = v => m.t + ((95 - v) / 45) * iH;
+        const yBase = yS(50);
+
+        [50, 60, 70, 80, 90].forEach(t => {
+          const y = yS(t);
+          svgA.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: t === 50 ? "var(--border-strong)" : "var(--grid-line)", "stroke-dasharray": t === 50 ? "none" : "3 3" }));
+          svgA.appendChild(svgEl("text", { x: m.l - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, t + "%"));
+        });
+        svgA.appendChild(svgEl("text", { x: m.l - 6, y: yBase + 16, "text-anchor": "end", "font-size": 9.5, fill: "var(--text-muted)" }, "截断"));
+
+        const midGap = 28, slotW = (iW - midGap) / 6;
+        const cs = twi.map((_, i) => m.l + i * slotW + slotW / 2 + (i >= 3 ? midGap : 0));
+        const divX = m.l + 3 * slotW + midGap / 2;
+        svgA.appendChild(svgEl("line", { x1: divX, x2: divX, y1: m.t - 28, y2: H - 10, stroke: "var(--border-strong)", "stroke-dasharray": "4 4" }));
+        svgA.appendChild(svgEl("text", { x: (cs[0] + cs[2]) / 2, y: H - 10, "text-anchor": "middle", "font-size": 12.5, "font-weight": 700, fill: "var(--text-title)" }, "DeepEyes"));
+        svgA.appendChild(svgEl("text", { x: (cs[3] + cs[5]) / 2, y: H - 10, "text-anchor": "middle", "font-size": 12.5, "font-weight": 700, fill: "var(--text-title)" }, "Pixel Reasoner"));
+
+        const bw = 28, bg = 4;
+        twi.forEach((d, i) => {
+          const cx = cs[i], diff = +(d.ta - d.da).toFixed(1), gain = diff > 0;
+          const ds = gain ? "+" + diff.toFixed(1) + "%" : diff.toFixed(1) + "%";
+          const yD = yS(d.da), yT = yS(d.ta), xD = cx - bg / 2 - bw, xT = cx + bg / 2;
+          const g = svgEl("g", { class: "vis-hit-group" });
+          g.appendChild(svgEl("rect", { class: "hit-bg", x: cx - slotW * 0.45, y: m.t - 38, width: slotW * 0.9, height: iH + 62, rx: 5 }));
+          g.appendChild(svgEl("rect", { x: xD, y: yD, width: bw, height: Math.max(2, yBase - yD), rx: 2.5, fill: "var(--bar-direct)" }));
+          g.appendChild(svgEl("rect", { x: xT, y: yT, width: bw, height: Math.max(2, yBase - yT), rx: 2.5, fill: gain ? "var(--accent-blue)" : "var(--accent-red)" }));
+          g.appendChild(svgEl("text", { x: xD + bw / 2, y: yD - 5, "text-anchor": "middle", "font-size": 10.5, fill: "var(--text-secondary)" }, d.da.toFixed(1)));
+          g.appendChild(svgEl("text", { x: xT + bw / 2, y: yT - 5, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: gain ? "var(--accent-blue-text)" : "var(--accent-red-text)" }, d.ta.toFixed(1)));
+
+          const py = Math.max(4, Math.min(yD, yT) - 50);
+          g.appendChild(svgEl("rect", { x: cx - 38, y: py, width: 76, height: 31, rx: 5, fill: gain ? "var(--accent-blue-soft)" : "var(--accent-red-soft)", stroke: gain ? "var(--accent-blue)" : "var(--accent-red)", "stroke-opacity": "0.38" }));
+          g.appendChild(svgEl("text", { x: cx, y: py + 13, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: gain ? "var(--accent-blue-text)" : "var(--accent-red-text)" }, ds));
+          g.appendChild(svgEl("text", { x: cx, y: py + 25.5, "text-anchor": "middle", "font-size": 9.8, fill: "var(--text-secondary)" }, d.mul + " Token"));
+          g.appendChild(svgEl("text", { x: cx, y: yBase + 17, "text-anchor": "middle", "font-size": 11.5, "font-weight": 500, fill: "var(--text-primary)" }, d.b));
+
+          const html = `<div class="tt-h">${d.m} · ${d.b}</div><div class="tt-row"><span>直接推理</span><strong>${d.da.toFixed(1)}% · ${d.dt} tok</strong></div><div class="tt-row"><span>工具调用</span><strong>${d.ta.toFixed(1)}% (${ds}) · ${d.tt} tok</strong></div><div class="tt-row"><span>Token 成本倍率</span><strong>${d.mul}</strong></div><div class="tt-desc">${d.note}</div>`;
+          g.addEventListener("mouseenter", e => showTip(e, html));
+          g.addEventListener("mousemove", moveTip);
+          g.addEventListener("mouseleave", hideTip);
+          svgA.appendChild(g);
+        });
+
+        // Panel B
+        const alloc = [
+          { r: "规则型 · 稀疏 (Sparse)", rho: 0.719, lbl: "0.719", cat: "rule", p1: "70.8% (a180)", j: "—" },
+          { r: "规则型 · 结构化 (Structured)", rho: 0.720, lbl: "0.720", cat: "rule", p1: "69.8% (a40/a180)", j: "—" },
+          { r: "规则型 · 稠密 (Dense)", rho: 0.719, lbl: "0.719", cat: "rule", p1: "70.2% (a180)", j: "0.780" },
+          { r: "模型型 · 代理 PRM (Proxy PRM)", rho: 0.450, rng: [0.448, 0.452], lbl: "0.448–0.452", cat: "prm", p1: "70.8% (a180)", j: "0.767" },
+          { r: "模型型 · 真实 7B PRM (Real PRM)", rho: 0.442, rng: [0.440, 0.444], lbl: "0.440–0.444", cat: "prm", p1: "71.4% (a180)", j: "0.761" }
+        ];
+        const Hb = 245, mb = { t: 18, r: 92, b: 38, l: 210 }, iWb = W - mb.l - mb.r;
+        const xS = v => mb.l + (v / 0.85) * iWb;
+        const rY = i => mb.t + i * 31 + (i >= 3 ? 24 : 0);
+        const botY = rY(4) + 33;
+
+        [0, 0.2, 0.4, 0.5, 0.6, 0.8].forEach(t => {
+          const x = xS(t);
+          svgB.appendChild(svgEl("line", { x1: x, x2: x, y1: mb.t - 4, y2: botY, stroke: t === 0 || t === 0.5 ? "var(--border-strong)" : "var(--grid-line)", "stroke-dasharray": t === 0 ? "none" : (t === 0.5 ? "4 3" : "2 3") }));
+          svgB.appendChild(svgEl("text", { x: x, y: botY + 15, "text-anchor": "middle", "font-size": 11, "font-weight": t === 0.5 ? 700 : 400, fill: "var(--text-secondary)" }, t === 0 ? "0" : t.toFixed(1)));
+        });
+        svgB.appendChild(svgEl("text", { x: xS(0.5), y: mb.t - 6, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: "var(--text-secondary)" }, "ρ = 0.5"));
+        svgB.appendChild(svgEl("line", { x1: mb.l, x2: W - mb.r, y1: botY, y2: botY, stroke: "var(--border-strong)" }));
+        svgB.appendChild(svgEl("text", { x: mb.l + iWb / 2, y: Hb - 4, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)" }, "最优策略更新算力占比 ρ = C_learning / C_total"));
+
+        const gapY = rY(2) + 23 + (rY(3) - (rY(2) + 23)) / 2;
+        svgB.appendChild(svgEl("line", { x1: 4, x2: W - mb.r, y1: gapY, y2: gapY, stroke: "var(--border-strong)", "stroke-dasharray": "4 4" }));
+        const cx = xS(0.45) + 10;
+        svgB.appendChild(svgEl("rect", { x: cx, y: gapY - 9.5, width: 230, height: 19, rx: 9.5, fill: "var(--accent-orange-soft)", stroke: "var(--accent-orange)", "stroke-opacity": "0.5" }));
+        svgB.appendChild(svgEl("text", { x: cx + 115, y: gapY + 3.5, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--accent-orange-text)" }, "↓ 算力断崖：更新占比骤降约 27–28 个百分点"));
+
+        alloc.forEach((d, i) => {
+          const y = rY(i), bw = xS(d.rho) - mb.l;
+          const g = svgEl("g", { class: "vis-hit-group" });
+          g.appendChild(svgEl("rect", { class: "hit-bg", x: 0, y: y - 4, width: W, height: 31, rx: 4 }));
+          g.appendChild(svgEl("text", { x: mb.l - 10, y: y + 15.5, "text-anchor": "end", "font-size": 12, fill: "var(--text-primary)" }, d.r));
+          g.appendChild(svgEl("rect", { x: mb.l, y: y, width: bw, height: 23, rx: 3, fill: d.cat === "rule" ? "var(--accent-cyan)" : "var(--accent-orange)" }));
+          g.appendChild(svgEl("text", { x: mb.l + bw + 8, y: y + 15.5, "font-size": 12, "font-weight": 700, fill: "var(--text-title)" }, d.lbl));
+          const html = `<div class="tt-h">${d.r}</div><div class="tt-row"><span>最优更新算力占比 ρ</span><strong>${d.lbl}</strong></div><div class="tt-row"><span>下游 Pass@1 (GSM8K+MATH-500)</span><strong>${d.p1}</strong></div><div class="tt-row"><span>过程裁判得分 (a100)</span><strong>${d.j}</strong></div>`;
+          g.addEventListener("mouseenter", e => showTip(e, html));
+          g.addEventListener("mousemove", moveTip);
+          g.addEventListener("mouseleave", hideTip);
+          svgB.appendChild(g);
+        });
+      }
+
+      // ==================== FIG 4: System Speedups ====================
+      function renderFig4() {
+        const host = document.getElementById("fig4-chart");
+        const tiers = [
+          {
+            name: "多模态 RL 后训练系统", col: "var(--accent-pink)",
+            items: [
+              { n: "FlexRL", base: "(vs veRL, 128 GPUs 端到端)", min: 8.47, max: 8.47, lbl: "8.47×", note: "", mech: "ShadowLoader 将音视频解码下放各节点异步预取（加载提速 7.66×）；FlexUlysses 动态子序列切分均衡跨卡负载。" },
+              { n: "Relax", base: "(vs veRL, 30B 全模态异步)", min: 2.00, max: 2.00, lbl: "2.00×", note: "", mech: "基于 TransferQueue 实现微批次级异步流式调度，消除全局批次阻塞，稳定跑通超 2,000 步视频 RL。" }
+            ]
+          },
+          {
+            name: "推理与服务部署", col: "var(--accent-orange)",
+            items: [
+              { n: "InternVL3.5 ViR+DvD", base: "(vs InternVL3)", min: 4.05, max: 4.05, lbl: "4.05×", note: "", mech: "视觉分辨率路由（ViR）动态将图块压缩至 64 或 256 Token（视觉 Token 减半近无损）+ 视语解耦部署（DvD）。" }
+            ]
+          },
+          {
+            name: "预训练并行与长上下文", col: "var(--accent-blue)",
+            items: [
+              { n: "DistTrain", base: "(vs Megatron-LM, 72B/1172卡)", min: 2.20, max: 2.20, lbl: "2.20×", note: "(54.7% MFU)", mech: "模块解耦并行编排 + 独立 CPU 节点异步预处理（秒级降至毫秒级）+ 双层微批次重排，1172 卡达 54.7% MFU。" },
+              { n: "FCP 柔性上下文并行", base: "(vs CP 基线 MFU)", min: 1.13, max: 2.21, lbl: "1.13×–2.21×", note: "", mech: "块粒度装箱与 P2P 通信 + CUDA Green Context 隔离计算/通信 SM，256 卡注意力 MFU 提升 1.13×–2.21×。" },
+              { n: "BigMac 嵌套流水线", base: "(vs Megatron-DistTrain)", min: 1.50, max: 1.90, lbl: "1.50×–1.90×", note: "", mech: "消除编码器、LLM 主干与生成器间的执行干扰与流水线气泡，单步迭代耗时缩短 1.5×–1.9×。" },
+              { n: "Megatron 异构并行共置", base: "(vs 同构基线)", min: 1.493, max: 1.493, lbl: "1.49×", note: "(+49.3%)", mech: "解耦编码器与 LLM 的 TP/CP/PP/DP/EP 布局，长上下文下编码器 CP=1 转为 DP 副本；6B+ 编码器自动切非共置。" },
+              { n: "LongVILA MM-SP", base: "(vs Megatron CP+TP)", min: 1.10, max: 1.40, lbl: "1.10×–1.40×", note: "(vs Ring 达 5.7×)", mech: "节点内 NVLink All-to-All + 节点间 Ring P2P 的 2D 混合注意力，无梯度检查点支持 200 万上下文。" }
+            ]
+          }
+        ];
+
+        const ticks = [2, 3, 4, 5, 6, 7, 8, 9];
+        const pct = v => ((v - 1.0) / 8.8) * 100;
+        const grid = () => `<div class="f4-baseline"></div>` + ticks.map(t => `<div class="f4-grid" style="left:${pct(t).toFixed(2)}%"></div>`).join("");
+
+        let html = `<div class="f4-head-row"><div class="f4-head-left">系统方案与对比基线</div><div class="f4-track"><span class="f4-base-badge">基线 (1.0×)</span>${ticks.map(t => `<span class="f4-tick" style="left:${pct(t).toFixed(2)}%">${t}×</span>`).join("")}</div></div>`;
+        tiers.forEach((tier, ti) => {
+          html += `<div class="f4-tier"><div class="f4-tier-head"><div class="f4-tier-title"><span class="f4-pill" style="background:${tier.col}"></span><span>${tier.name}</span></div><div class="f4-track" style="height:14px">${grid()}</div></div>`;
+          tier.items.forEach((it, ii) => {
+            const pMin = pct(it.min), pMax = pct(it.max);
+            const bar = it.max > it.min
+              ? `<div class="f4-lead" style="width:${pMin.toFixed(2)}%"></div><div class="f4-mintick" style="left:${pMin.toFixed(2)}%"></div><div class="f4-span" style="left:${pMin.toFixed(2)}%;width:${Math.max(pMax - pMin, 1).toFixed(2)}%;background:${tier.col}"></div>`
+              : `<div class="f4-bar" style="width:${pMax.toFixed(2)}%;background:${tier.col}"></div>`;
+            html += `<div class="f4-row" data-ti="${ti}" data-ii="${ii}"><div class="f4-label"><span class="f4-name">${it.n}</span><span class="f4-sub">${it.base}</span></div><div class="f4-plot">${grid()}${bar}<span class="f4-val" style="left:${pMax.toFixed(2)}%">${it.lbl}${it.note ? `<span>${it.note}</span>` : ""}</span></div></div>`;
+          });
+          html += `</div>`;
+        });
+        html += `<div class="f4-foot-row"><div class="f4-foot-label">相对基线加速倍率 (×)</div><div class="f4-foot-ticks"><span class="f4-tick" style="left:0;transform:none;font-weight:700;color:var(--text-title)">1.0×</span>${ticks.map(t => `<span class="f4-tick" style="left:${pct(t).toFixed(2)}%">${t}×</span>`).join("")}</div></div>`;
+        host.innerHTML = html;
+
+        host.querySelectorAll(".f4-row").forEach(row => {
+          const tier = tiers[+row.dataset.ti], it = tier.items[+row.dataset.ii];
+          const tt = `<div class="tt-h">${it.n} · ${it.lbl}</div><div class="tt-sub">${tier.name} · ${it.base.replace(/^\(|\)$/g, "")}</div><div class="tt-desc">${it.mech}</div>`;
+          row.addEventListener("mouseenter", e => showTip(e, tt));
+          row.addEventListener("mousemove", moveTip);
+          row.addEventListener("mouseleave", hideTip);
+        });
+      }
+
+      // ==================== FIG 5: Frontier Model Benchmarks ====================
+      let fig5Active = null;
+      function renderFig5() {
+        const legend = document.getElementById("fig5-legend");
+        const svg = document.getElementById("svg-fig5");
+        legend.innerHTML = "";
+        svg.innerHTML = "";
+
+        const models = [
+          { k: "g3", n: "Gemini-3-Pro", c: "#1A73E8", z: "10.0", doc: "0.115", da: "82.1" },
+          { k: "s18", n: "Seed1.8", c: "#12B5CB", z: "11.0", doc: "0.106", da: "90.7" },
+          { k: "gpt", n: "GPT-5.1 High", c: "#FA903E", z: "6.0", doc: "0.147", da: "78.6" },
+          { k: "cl", n: "Claude-Sonnet-4.5", c: "#C58AF9", z: "4.0", doc: "0.145", da: "68.2" },
+          { k: "g25", n: "Gemini-2.5-Pro (前代基线)", c: "var(--bar-direct)", sc: "#AAAAAA", z: "3.0", doc: "0.145", da: "76.5" }
+        ];
+        const data = [
+          { b: "MMMU", g3: 87.0, s18: 83.4, gpt: 83.3, cl: 79.8, g25: 82.0 },
+          { b: "MMMU-Pro", g3: 81.0, s18: 73.2, gpt: 76.0, cl: 68.0, g25: 68.0 },
+          { b: "MathVista", g3: 89.8, s18: 87.7, gpt: 80.6, cl: 80.4, g25: 82.7 },
+          { b: "MathVision", g3: 86.1, s18: 81.3, gpt: 77.2, cl: 73.6, g25: 73.3 },
+          { b: "ScreenSpot-Pro (原生)", g3: 72.7, s18: 64.3, s18t: 73.1, gpt: 3.5, cl: 36.2, g25: 11.4 }
+        ];
+
+        function applyHi(key) {
+          fig5Active = key;
+          legend.querySelectorAll("[data-mk]").forEach(el => el.classList.toggle("dimmed", Boolean(key && el.dataset.mk !== key)));
+          svg.querySelectorAll(".vis-bar-item").forEach(el => el.classList.toggle("dimmed", Boolean(key && el.dataset.mk !== key)));
+        }
+
+        models.forEach(m => {
+          const item = document.createElement("span");
+          item.className = "vis-legend-item clickable";
+          item.dataset.mk = m.k;
+          item.innerHTML = `<span class="vis-swatch" style="background:${m.sc || m.c}"></span><span>${m.n}</span>`;
+          item.addEventListener("click", () => applyHi(fig5Active === m.k ? null : m.k));
+          item.addEventListener("mouseenter", () => applyHi(m.k));
+          item.addEventListener("mouseleave", () => applyHi(null));
+          legend.appendChild(item);
+        });
+        const toolLeg = document.createElement("span");
+        toolLeg.className = "vis-legend-item";
+        toolLeg.innerHTML = `<span class="vis-swatch dashed"></span><span>Seed1.8 +crop-box 增益</span>`;
+        legend.appendChild(toolLeg);
+
+        const W = 760, H = 342, mg = { t: 26, r: 16, b: 42, l: 44 };
+        const pW = W - mg.l - mg.r, pH = H - mg.t - mg.b;
+        const yS = v => mg.t + pH * (1 - v / 100);
+
+        [0, 20, 40, 60, 80, 100].forEach(t => {
+          const y = yS(t);
+          svg.appendChild(svgEl("line", { x1: mg.l, x2: W - mg.r, y1: y, y2: y, stroke: t === 0 ? "var(--border-strong)" : "var(--grid-line)", "stroke-width": t === 0 ? 1.2 : 1 }));
+          svg.appendChild(svgEl("text", { x: mg.l - 8, y: y + 3.5, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, t + "%"));
+        });
+        svg.appendChild(svgEl("text", { x: mg.l - 8, y: mg.t - 11, "text-anchor": "end", "font-size": 10.5, fill: "var(--text-secondary)" }, "Pass@1"));
+
+        const slotW = pW / data.length, pad = 11, gap = 3.5;
+        const barW = (slotW - pad * 2 - gap * 4) / 5;
+
+        data.forEach((d, gi) => {
+          const gL = mg.l + gi * slotW, cL = gL + pad;
+          if (gi === data.length - 1) {
+            svg.appendChild(svgEl("rect", { x: gL + 3, y: mg.t - 4, width: slotW - 6, height: pH + 4, rx: 6, fill: "var(--bg-subtle)" }));
+          }
+          models.forEach((m, mi) => {
+            const val = d[m.k], x = cL + mi * (barW + gap), y = yS(val), h = Math.max(2, yS(0) - y);
+            const g = svgEl("g", { class: "vis-bar-item", "data-mk": m.k });
+            g.appendChild(svgEl("rect", { x, y, width: barW, height: h, rx: 2.5, fill: m.c }));
+
+            const hasTool = m.k === "s18" && d.s18t != null;
+            if (hasTool) {
+              const ty = yS(d.s18t), th = y - ty;
+              g.appendChild(svgEl("rect", { x: x + 0.7, y: ty, width: barW - 1.4, height: th, rx: 2, fill: "var(--accent-cyan-soft)", stroke: "#12B5CB", "stroke-width": 1.5, "stroke-dasharray": "3.5 2.5" }));
+              g.appendChild(svgEl("text", { x: x + barW / 2, y: y + 13, "text-anchor": "middle", "font-size": 9.5, "font-weight": 700, fill: "#FFFFFF" }, val.toFixed(1)));
+              g.appendChild(svgEl("line", { x1: x + barW + 2, x2: x + barW + 9, y1: ty + 1, y2: ty + 1, stroke: "#12B5CB", "stroke-width": 1.2, "stroke-dasharray": "2 1.5" }));
+              g.appendChild(svgEl("text", { x: x + barW + 12, y: ty + 4.5, "font-size": 10, "font-weight": 700, fill: "var(--accent-cyan-text)" }, "+crop-box: " + d.s18t.toFixed(1)));
+            } else {
+              g.appendChild(svgEl("text", { x: x + barW / 2, y: y - 5, "text-anchor": "middle", "font-size": 9.5, "font-weight": 600, fill: "var(--text-primary)" }, val.toFixed(1)));
+            }
+            const hitH = Math.max(h + 16, 36);
+            g.appendChild(svgEl("rect", { x: x - 1, y: Math.min(hasTool ? yS(d.s18t) : y, yS(0) - hitH), width: barW + 2, height: hasTool ? yS(0) - yS(d.s18t) : Math.max(h, hitH), fill: "transparent" }));
+
+            const toolRow = hasTool ? `<div class="tt-row"><span style="color:#4DD0E1">启用 crop-box 视觉工具</span><strong style="color:#4DD0E1">${d.s18t.toFixed(1)}% (+${(d.s18t - val).toFixed(1)})</strong></div>` : "";
+            const html = `<div class="tt-h">${m.n}</div><div class="tt-sub">${d.b} · Pass@1：${val.toFixed(1)}%</div>${toolRow}<div class="tt-row"><span>ZeroBench (main) ↑</span><strong>${m.z}</strong></div><div class="tt-row"><span>OmniDocBench 1.5 (NED) ↓</span><strong>${m.doc}</strong></div><div class="tt-row"><span>DA-2K (3D 空间) ↑</span><strong>${m.da}</strong></div>`;
+            g.addEventListener("mouseenter", e => showTip(e, html));
+            g.addEventListener("mousemove", moveTip);
+            g.addEventListener("mouseleave", hideTip);
+            svg.appendChild(g);
+          });
+          svg.appendChild(svgEl("text", { x: gL + slotW / 2, y: yS(0) + 22, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "var(--text-title)" }, d.b));
+        });
+      }
+
+      function renderAllCharts() {
+        renderFig1();
+        renderFig2();
+        renderFig3();
+        renderFig4();
+        renderFig5();
+      }
+
+      renderAllCharts();
+    })();
+  </script>
+</body>
+</html>

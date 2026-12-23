@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>大语言模型量化技术方案全景深度调研：从底层机理、算法演进到软硬件协同落地</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --bg-page: #F8F9FA;
+    --bg-card: #FFFFFF;
+    --bg-subtle: #F1F3F4;
+    --bg-code: #F1F3F4;
+    --text: #1F2328;
+    --text-title: #111111;
+    --text-secondary: #575B5F;
+    --text-muted: #70757A;
+    --border: #E0E3E7;
+    --line: #C4C7C5;
+    --grid: #EBECEF;
+    --row-hover: rgba(26, 115, 232, 0.05);
+    --table-stripe: #FAFBFC;
+    --table-head: #F3F5F7;
+
+    --accent: #1A73E8;
+    --accent-soft: rgba(26, 115, 232, 0.10);
+    --c-baseline: #CCCCCC;
+    --c-baseline-dark: #9AA0A6;
+    --c-8bit: #AAAAAA;
+    --c-fp4: #1A73E8;
+    --c-int4: #12B5CB;
+    --c-mint: #81C995;
+    --c-mint-text: #1E7E34;
+    --c-warn: #FA903E;
+    --c-danger: #D93025;
+    --c-danger-soft: rgba(217, 48, 37, 0.08);
+    --c-danger-text: #B3261E;
+    --c-na: #8C9298;
+
+    --tooltip-bg: #1B1C1D;
+    --tooltip-border: #333639;
+    --tooltip-text: #FFFFFF;
+    --tooltip-muted: #C4C7C5;
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414;
+      --bg-page: #0E0F10;
+      --bg-card: #161719;
+      --bg-subtle: #1F2124;
+      --bg-code: #23262A;
+      --text: #E8EAED;
+      --text-title: #FFFFFF;
+      --text-secondary: #A2A9B0;
+      --text-muted: #848B92;
+      --border: #2D3135;
+      --line: #4A5050;
+      --grid: #26292B;
+      --row-hover: rgba(138, 180, 248, 0.09);
+      --table-stripe: #1A1C1F;
+      --table-head: #202327;
+
+      --accent: #8AB4F8;
+      --accent-soft: rgba(26, 115, 232, 0.22);
+      --c-baseline: #5F6368;
+      --c-baseline-dark: #80868B;
+      --c-8bit: #8A9199;
+      --c-fp4: #4C8DF6;
+      --c-int4: #24C1E0;
+      --c-mint: #81C995;
+      --c-mint-text: #81C995;
+      --c-warn: #FA903E;
+      --c-danger: #F28B82;
+      --c-danger-soft: rgba(217, 48, 37, 0.18);
+      --c-danger-text: #F28B82;
+      --c-na: #6D747A;
+
+      --tooltip-bg: #26292C;
+      --tooltip-border: #3E4348;
+      --tooltip-text: #FFFFFF;
+      --tooltip-muted: #A8B0B8;
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #141414;
+    --bg-page: #0E0F10;
+    --bg-card: #161719;
+    --bg-subtle: #1F2124;
+    --bg-code: #23262A;
+    --text: #E8EAED;
+    --text-title: #FFFFFF;
+    --text-secondary: #A2A9B0;
+    --text-muted: #848B92;
+    --border: #2D3135;
+    --line: #4A5050;
+    --grid: #26292B;
+    --row-hover: rgba(138, 180, 248, 0.09);
+    --table-stripe: #1A1C1F;
+    --table-head: #202327;
+
+    --accent: #8AB4F8;
+    --accent-soft: rgba(26, 115, 232, 0.22);
+    --c-baseline: #5F6368;
+    --c-baseline-dark: #80868B;
+    --c-8bit: #8A9199;
+    --c-fp4: #4C8DF6;
+    --c-int4: #24C1E0;
+    --c-mint: #81C995;
+    --c-mint-text: #81C995;
+    --c-warn: #FA903E;
+    --c-danger: #F28B82;
+    --c-danger-soft: rgba(217, 48, 37, 0.18);
+    --c-danger-text: #F28B82;
+    --c-na: #6D747A;
+
+    --tooltip-bg: #26292C;
+    --tooltip-border: #3E4348;
+    --tooltip-text: #FFFFFF;
+    --tooltip-muted: #A8B0B8;
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-page);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Top Header Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 54px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    gap: 12px;
+  }
+
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .topbar-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .topbar-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-title);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-toc-mobile {
+    display: none;
+  }
+
+  /* Main Two-Column Layout */
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 20px 64px;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* Sidebar TOC */
+  .sidebar {
+    position: sticky;
+    top: 74px;
+    max-height: calc(100vh - 94px);
+    overflow-y: auto;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 14px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-heading {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 0 0 10px 8px;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .toc-list li {
+    margin: 2px 0;
+  }
+
+  .toc-link {
+    display: block;
+    padding: 5px 8px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 12.8px;
+    line-height: 1.45;
+    border-left: 2px solid transparent;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .toc-link:hover {
+    background: var(--bg-subtle);
+    color: var(--text-title);
+  }
+
+  .toc-link.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+    border-left-color: var(--accent);
+  }
+
+  .toc-link.sub {
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .toc-link.sub.active {
+    color: var(--accent);
+  }
+
+  /* Article Container */
+  .article {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px 44px 48px;
+    box-shadow: var(--shadow-card);
+    min-width: 0;
+  }
+
+  .report-header {
+    padding-bottom: 24px;
+    margin-bottom: 26px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .report-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .report-h1 {
+    font-size: 28px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--text-title);
+    margin: 0;
+    letter-spacing: -0.015em;
+  }
+
+  h2 {
+    font-size: 21px;
+    line-height: 1.38;
+    font-weight: 700;
+    color: var(--text-title);
+    margin: 42px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 72px;
+  }
+
+  h3 {
+    font-size: 17px;
+    line-height: 1.42;
+    font-weight: 700;
+    color: var(--text-title);
+    margin: 28px 0 12px;
+    scroll-margin-top: 72px;
+  }
+
+  h4 {
+    font-size: 15.5px;
+    line-height: 1.45;
+    font-weight: 700;
+    color: var(--text-title);
+    margin: 22px 0 10px;
+  }
+
+  p {
+    margin: 0 0 14px;
+    text-align: justify;
+  }
+
+  ol, ul {
+    margin: 0 0 16px;
+    padding-left: 24px;
+  }
+
+  li {
+    margin-bottom: 8px;
+  }
+
+  strong {
+    color: var(--text-title);
+    font-weight: 600;
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.88em;
+    background: var(--bg-code);
+    padding: 2px 5px;
+    border-radius: 4px;
+    color: var(--text-title);
+  }
+
+  hr {
+    border: none;
+    height: 1px;
+    background: var(--border);
+    margin: 30px 0;
+  }
+
+  .note-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    background: var(--bg-subtle);
+    padding: 12px 15px;
+    border-radius: 8px;
+    border-left: 3px solid var(--line);
+    margin: 12px 0 18px;
+  }
+
+  /* Pure Offline Math Styling */
+  .math-inline {
+    font-family: "Cambria Math", "STIX Two Math", "Times New Roman", Georgia, serif;
+    font-size: 1.04em;
+    white-space: nowrap;
+  }
+
+  .math-inline var,
+  .math-block var {
+    font-style: italic;
+  }
+
+  .math-block {
+    margin: 18px 0;
+    padding: 16px 20px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    overflow-x: auto;
+    font-family: "Cambria Math", "STIX Two Math", "Times New Roman", Georgia, serif;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--text-title);
+  }
+
+  .math-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    line-height: 1.25;
+  }
+
+  .math-frac .num {
+    border-bottom: 1px solid currentColor;
+    padding: 0 5px 2px;
+  }
+
+  .math-frac .den {
+    padding: 2px 5px 0;
+  }
+
+  .math-op {
+    font-style: normal;
+    font-family: inherit;
+  }
+
+  /* Responsive Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 18px 0 22px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.3px;
+    line-height: 1.55;
+    min-width: 640px;
+  }
+
+  thead th {
+    background: var(--table-head);
+    color: var(--text-title);
+    font-weight: 700;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--table-stripe);
+  }
+
+  tbody tr:hover {
+    background: var(--row-hover);
+  }
+
+  /* Embedded Chart Cards */
+  .viz-card {
+    margin: 24px auto;
+    max-width: 820px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 18px 16px;
+  }
+
+  .viz-title {
+    font-size: 17.5px;
+    line-height: 1.38;
+    font-weight: 600;
+    color: var(--text-title);
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .viz-title b {
+    font-weight: 700;
+  }
+
+  .viz-title b.red {
+    color: var(--c-danger);
+  }
+
+  .viz-subtitle {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+
+  .viz-panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 14px;
+    margin-bottom: 8px;
+  }
+
+  .viz-panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-title);
+  }
+
+  .viz-panel-unit {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .viz-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .viz-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .viz-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .viz-divider {
+    height: 1px;
+    background: var(--grid);
+    margin: 16px 0 14px;
+  }
+
+  .viz-chart-host {
+    width: 100%;
+    position: relative;
+  }
+
+  .viz-chart-host svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    overflow: visible;
+  }
+
+  .viz-caption {
+    margin: 14px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--grid);
+    font-size: 12px;
+    line-height: 1.62;
+    color: var(--text-secondary);
+    text-align: left;
+  }
+
+  .viz-sources {
+    margin: 6px 0 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .viz-sources a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .viz-sources a:hover {
+    text-decoration: underline;
+  }
+
+  .viz-bar-hit {
+    cursor: pointer;
+  }
+
+  .viz-bar-hit:hover rect.bar-shape {
+    filter: brightness(1.08);
+  }
+
+  .viz2-bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Viz 3 (HTML/CSS Horizontal Bar Chart) */
+  .v3-panel {
+    margin-bottom: 18px;
+  }
+
+  .v3-panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .v3-ref-row,
+  .v3-chart-row,
+  .v3-axis-row {
+    display: grid;
+    grid-template-columns: 166px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .v3-ref-row {
+    height: 18px;
+    margin-bottom: 2px;
+  }
+
+  .v3-ref-area {
+    position: relative;
+    height: 100%;
+  }
+
+  .v3-ref-badge {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    background: var(--bg);
+    padding: 0 4px;
+  }
+
+  .v3-body {
+    position: relative;
+  }
+
+  .v3-grid-overlay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 176px;
+    right: 0;
+    pointer-events: none;
+  }
+
+  .v3-grid-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--grid);
+  }
+
+  .v3-grid-line.is-zero {
+    background: var(--line);
+    width: 1.5px;
+  }
+
+  .v3-ref-line {
+    position: absolute;
+    top: -4px;
+    bottom: 0;
+    border-left: 1.5px dashed var(--text-secondary);
+    z-index: 3;
+  }
+
+  .v3-chart-row {
+    height: 27px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  .v3-chart-row.lower {
+    height: 30px;
+  }
+
+  .v3-chart-row:hover {
+    background: var(--row-hover);
+  }
+
+  .v3-label {
+    font-size: 12.2px;
+    color: var(--text);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .v3-label.is-base {
+    font-weight: 700;
+  }
+
+  .v3-label.is-collapse {
+    font-weight: 700;
+    color: var(--c-danger);
+  }
+
+  .v3-bar-track {
+    position: relative;
+    width: 100%;
+    height: 16px;
+    display: flex;
+    align-items: center;
+  }
+
+  .v3-bar-fill {
+    height: 16px;
+    border-radius: 0 2px 2px 0;
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+
+  .v3-bar-val {
+    font-size: 11.8px;
+    font-weight: 600;
+    color: var(--text);
+    margin-left: 6px;
+    white-space: nowrap;
+    z-index: 2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .v3-bar-val.is-collapse {
+    color: var(--c-danger);
+  }
+
+  .v3-bar-delta {
+    font-size: 10.8px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-left: 3px;
+  }
+
+  .v3-caveat {
+    font-size: 10.8px;
+    color: var(--text-secondary);
+    margin-left: 8px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--bg-subtle);
+    white-space: nowrap;
+    z-index: 2;
+  }
+
+  .v3-track-neg {
+    position: relative;
+    width: 100%;
+    height: 18px;
+    background: var(--bg-subtle);
+    border-radius: 2px;
+  }
+
+  .v3-fill-neg {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 18px;
+    border-radius: 2px 0 0 2px;
+    z-index: 2;
+  }
+
+  .v3-val-neg {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11.8px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    z-index: 3;
+    padding-right: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .v3-val-neg.is-safe {
+    color: var(--c-mint-text);
+  }
+
+  .v3-val-neg.is-collapse {
+    color: var(--c-danger);
+  }
+
+  .v3-axis-row {
+    margin-top: 4px;
+  }
+
+  .v3-axis-track {
+    position: relative;
+    height: 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .v3-axis-tick {
+    position: absolute;
+    top: 3px;
+    transform: translateX(-50%);
+    font-size: 10.8px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .v3-axis-tick.left {
+    transform: translateX(0);
+  }
+
+  .v3-axis-tick.right {
+    transform: translateX(-100%);
+  }
+
+  .v3-axis-unit {
+    text-align: right;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .v3-risk-callout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: var(--c-danger-soft);
+    border-left: 3px solid var(--c-danger);
+    border-radius: 0 4px 4px 0;
+    font-size: 12px;
+    color: var(--c-danger-text);
+    line-height: 1.45;
+  }
+
+  .v3-mobile-caveat {
+    display: none;
+  }
+
+  /* Global Floating Tooltip */
+  .global-tooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    display: none;
+    max-width: 300px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    background: var(--tooltip-bg);
+    border: 1px solid var(--tooltip-border);
+    color: var(--tooltip-text);
+    font-size: 12px;
+    line-height: 1.48;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  }
+
+  .tt-title {
+    font-weight: 700;
+    font-size: 12.5px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tt-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tt-lbl {
+    color: var(--tooltip-muted);
+  }
+
+  .tt-note {
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 11.2px;
+    color: var(--tooltip-muted);
+  }
+
+  .footer {
+    margin-top: 36px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Responsive Breakpoints */
+  @media (max-width: 980px) {
+    .layout {
+      grid-template-columns: 1fr;
+      padding: 16px 12px 48px;
+    }
+
+    .sidebar {
+      display: none;
+      position: fixed;
+      top: 54px;
+      left: 0;
+      right: 0;
+      max-height: 65vh;
+      border-radius: 0 0 12px 12px;
+      z-index: 95;
+    }
+
+    .sidebar.open {
+      display: block;
+    }
+
+    .btn-toc-mobile {
+      display: inline-flex;
+    }
+
+    .article {
+      padding: 24px 20px 32px;
+    }
+
+    .report-h1 {
+      font-size: 22px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .viz2-bottom-grid {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .v3-ref-row,
+    .v3-chart-row,
+    .v3-axis-row {
+      grid-template-columns: 124px 1fr;
+      gap: 6px;
+    }
+
+    .v3-grid-overlay {
+      left: 130px;
+    }
+
+    .v3-bar-delta,
+    .v3-caveat {
+      display: none;
+    }
+
+    .v3-mobile-caveat {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 5px 8px;
+      border-radius: 4px;
+      margin-top: 6px;
+    }
+  }
+
+  /* Print / Export to PDF Styles */
+  @media print {
+    :root, :root[data-theme="dark"] {
+      --bg: #FFFFFF !important;
+      --bg-page: #FFFFFF !important;
+      --bg-card: #FFFFFF !important;
+      --bg-subtle: #F5F6F7 !important;
+      --text: #111111 !important;
+      --text-title: #000000 !important;
+      --text-secondary: #444444 !important;
+      --border: #D0D4D9 !important;
+      --grid: #E2E5E9 !important;
+    }
+
+    .topbar, .sidebar, .global-tooltip {
+      display: none !important;
+    }
+
+    .layout {
+      display: block;
+      padding: 0;
+      max-width: none;
+    }
+
+    .article {
+      border: none;
+      box-shadow: none;
+      padding: 0;
+    }
+
+    .viz-card, .table-wrap, .math-block {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    h2, h3, h4 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <span class="topbar-badge">离线完整版</span>
+    <span class="topbar-title">大语言模型量化技术方案全景深度调研</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-toc-mobile" id="btn-toc" type="button" aria-expanded="false">目录</button>
+    <button class="btn" id="btn-theme" type="button">切换深色/浅色</button>
+    <button class="btn" id="btn-print" type="button">打印 / 存为 PDF</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="文档目录">
+    <div class="sidebar-heading">文档导航</div>
+    <ul class="toc-list" id="toc-list">
+      <li><a class="toc-link" href="#sec-overview">执行摘要</a></li>
+      <li><a class="toc-link" href="#sec-1">一、物理瓶颈、异常值与尺度律</a></li>
+      <li><a class="toc-link sub" href="#sec-1-1">1.1 Roofline 瓶颈与算术强度</a></li>
+      <li><a class="toc-link sub" href="#sec-1-2">1.2 异常值、海量激活与超级权重</a></li>
+      <li><a class="toc-link sub" href="#sec-1-3">1.3 数值表示格式全景</a></li>
+      <li><a class="toc-link sub" href="#sec-1-4">1.4 精度尺度律与过训练悖论</a></li>
+      <li><a class="toc-link" href="#sec-2">二、后训练量化（PTQ）技术谱系</a></li>
+      <li><a class="toc-link sub" href="#sec-2-1">2.1 仅权重量化 (W4A16/W3A16)</a></li>
+      <li><a class="toc-link sub" href="#sec-2-2">2.2 端侧混合精度与 GGUF 演进</a></li>
+      <li><a class="toc-link sub" href="#sec-2-3">2.3 极低比特向量与网格编码</a></li>
+      <li><a class="toc-link sub" href="#sec-2-4">2.4 权重-激活联合量化</a></li>
+      <li><a class="toc-link" href="#sec-3">三、KV Cache 量化决胜战场</a></li>
+      <li><a class="toc-link sub" href="#sec-3-1">3.1 FP8 E4M3 基准与边界陷阱</a></li>
+      <li><a class="toc-link sub" href="#sec-3-2">3.2 KIVI、KVQuant 与 GEAR</a></li>
+      <li><a class="toc-link sub" href="#sec-3-3">3.3 NVFP4 KV 与 TurboQuant</a></li>
+      <li><a class="toc-link" href="#sec-4">四、训练侧量化全链路演进</a></li>
+      <li><a class="toc-link sub" href="#sec-4-1">4.1 量化感知训练 (QAT)</a></li>
+      <li><a class="toc-link sub" href="#sec-4-2">4.2 Q-PEFT 与无损合并</a></li>
+      <li><a class="toc-link sub" href="#sec-4-3">4.3 原生低比特预训练跨越</a></li>
+      <li><a class="toc-link" href="#sec-5">五、特殊架构与前沿任务挑战</a></li>
+      <li><a class="toc-link sub" href="#sec-5-1">5.1 MoE 路由与通信量化</a></li>
+      <li><a class="toc-link sub" href="#sec-5-2">5.2 长链推理与“过度思考”悖论</a></li>
+      <li><a class="toc-link sub" href="#sec-5-3">5.3 RL 低精度训练-推理不匹配</a></li>
+      <li><a class="toc-link sub" href="#sec-5-4">5.4 多模态 VLM 视觉主导退化</a></li>
+      <li><a class="toc-link sub" href="#sec-5-5">5.5 长文、多语言、安全与校准风险</a></li>
+      <li><a class="toc-link" href="#sec-6">六、硬件、内核与软件生态（2026）</a></li>
+      <li><a class="toc-link sub" href="#sec-6-1">6.1 主流云端与端侧硬件算力</a></li>
+      <li><a class="toc-link sub" href="#sec-6-2">6.2 底层量化内核与静默回退</a></li>
+      <li><a class="toc-link sub" href="#sec-6-3">6.3 工具链与格式标准化格局</a></li>
+      <li><a class="toc-link" href="#sec-7">七、生产选型、门禁与避坑指南</a></li>
+      <li><a class="toc-link sub" href="#sec-7-1">7.1 分场景量化选型决策矩阵</a></li>
+      <li><a class="toc-link sub" href="#sec-7-2">7.2 超越困惑度的三层发布门禁</a></li>
+      <li><a class="toc-link sub" href="#sec-7-3">7.3 工程落地六大高频反模式</a></li>
+    </ul>
+  </aside>
+
+  <main class="article">
+    <div class="report-header" id="sec-overview">
+      <div class="report-meta">
+        <span>专题深度技术调研</span>
+        <span>·</span>
+        <span>数据截止：2026 年 12 月</span>
+        <span>·</span>
+        <span>零依赖单文件离线 HTML</span>
+      </div>
+      <h1 class="report-h1">大语言模型量化技术方案全景深度调研：从底层机理、算法演进到软硬件协同落地</h1>
+    </div>
+
+    <p>截至 2026 年底，大语言模型（LLM）量化已从早期的“精度妥协型压缩手段”演进为贯穿<strong>预训练、强化学习后训练（RL）、推理服务与端侧部署</strong>全生命周期的基础设施级技术栈。从全景视角审视，大模型量化技术沿三个正交维度展开：<strong>压缩对象</strong>（模型权重、前向激活、KV Cache，以及训练期梯度与优化器状态）、<strong>介入时机</strong>（后训练量化 PTQ、量化感知训练与微调 QAT/Q-PEFT、原生低比特预训练）与<strong>数值表示范式</strong>（整数 INT、传统浮点 FP8、硬件原生微缩尺浮点 OCP MXFP/NVIDIA NVFP4、非均匀/向量/网格码本与 1.58-bit 三值）。不同维度的组合直接决定了模型在算力受限（Prefill 与大批量 Decode）及显存带宽受限（低并发 Decode 与长上下文）两类物理瓶颈下的实际收益。</p>
+
+    <p>从 2026 年的工业界生产现实来看，技术格局已形成清晰的分层共识：<strong>FP8（W8A8 与 FP8 KV Cache）是数据中心规模化部署的默认基线</strong>，在 NVIDIA Hopper/Blackwell/Rubin 与 AMD CDNA 3/4 架构上近乎无损且兼具带宽与算力双倍收益；<strong>4-bit 仅权重量化（W4A16：AWQ、GPTQ、AutoRound 及端侧 GGUF K-quants/MLX）</strong>主导单机消费级显卡与统一内存设备的低延迟推理；<strong>微缩尺 4-bit 浮点（NVFP4 与 OCP MXFP4）</strong>依托 Blackwell/Rubin 与 AMD MI355X 原生硬件指令，首次在生产级大参数模型上打通 W4A4 算力与容量红利，并跨入 10 万亿 token 级别的原生 4-bit 预训练验证阶段；而在 2-bit 及以下极低比特区间，向量/网格量化（VPTQ、QTIP、EXL3）、高效 QAT（EfficientQAT、ParetoQ）与原生 1.58-bit 架构（BitNet b1.58）正持续重塑端侧帕累托前沿。</p>
+
+    <p>然而，量化绝非无代价的“免费午餐”。2025 至 2026 年的多项大规模实证研究共同揭示了一个严峻规律：<strong>传统困惑度（PPL）与通用选择题均分极易掩盖高难任务的“精度悬崖”</strong>。当模型进入长思维链推理（Long-CoT）、128K 以上超长上下文检索、多语言处理、多轮工具调用（JSON/Function Calling）以及强化学习在线采样（RLVR/GRPO）场景时，粗放的低比特量化不仅会导致高难任务准确率大幅下滑，还会诱发“过度思考”截断膨胀、安全对齐回退以及 RL 训练中期熵崩塌。因此，现代量化工程的核心已从“追求全局最低平均比特数”，转向<strong>基于敏感度探针的细粒度混合精度、硬件算子路径断言与业务级 KL 散度门禁体系</strong>。</p>
+
+    <hr />
+
+    <!-- ==================== SECTION 1 ==================== -->
+    <h2 id="sec-1">一、大模型量化的物理瓶颈、异常值机理与精度尺度律</h2>
+
+    <h3 id="sec-1-1">1.1 推理双阶段的 Roofline 瓶颈与算术强度</h3>
+
+    <p>大语言模型自回归推理包含两个物理特性截然不同的阶段：<strong>预填充（Prefill）</strong>一次性并行处理全部输入提示词，矩阵乘法规模大、算术强度高，通常处于<strong>计算受限（Compute-bound）</strong>区间；<strong>解码（Decode）</strong>逐 token 自回归生成，小批量下的线性投影退化为矩阵-向量乘（GEMV），每加载一个权重仅执行极少次浮点乘加，处于典型的<strong>显存带宽受限（Memory-Bandwidth-bound）</strong>区间。</p>
+
+    <p>衡量硬件计算与访存平衡的核心指标是 Roofline 模型的<strong>拐点算术强度（Ridge Point, RP）</strong>，即芯片峰值算力（TFLOPS）与显存带宽（TB/s）之比（单位为 FLOPs/Byte）。对于线性层权重加载，若每个权重占 <span class="math-inline"><var>b</var></span> 字节，在批大小为 <span class="math-inline"><var>B</var></span> 时执行乘加运算产生 <span class="math-inline">2<var>B</var></span> 次浮点操作，其算术强度为 <span class="math-inline">2<var>B</var>/<var>b</var></span>，由此可推导出进入计算受限区的理论权重加载饱和批大小：</p>
+
+    <div class="math-block">
+      <var>B</var><sub>crit</sub> =
+      <span class="math-frac">
+        <span class="num"><var>RP</var> &times; <var>b</var></span>
+        <span class="den">2</span>
+      </span>
+    </div>
+
+    <p>这一物理关系清晰界定了两类量化的真实加速边界。<strong>仅权重量化（如 W4A16）</strong>将权重体积压缩至 BF16 的约四分之一（<span class="math-inline"><var>b</var> &approx; 0.5</span> 字节），但计算前需在寄存器内动态反量化回 FP16/BF16 并调用 FP16 Tensor Core。依据芯片规格推算，在并发批大小低于 <span class="math-inline"><var>B</var><sub>crit</sub></span>（如 H100 SXM 上 <span class="math-inline"><var>B</var> &lt; 74</span>、B200 SXM 上 <span class="math-inline"><var>B</var> &lt; 70</span>）的低并发解码区，访存带宽需求骤降可带来显著解码提速；一旦并发批大小越过 <span class="math-inline"><var>B</var><sub>crit</sub></span> 或进入 Prefill 阶段，FP16 算力天花板即被触及，动态反量化反而成为额外开销。</p>
+
+    <p><strong>权重-激活联合量化（W8A8 / W4A4）</strong>则同时压缩权重与激活，直接调用硬件原生 FP8/INT8 或 FP4 Tensor Core 指令。例如在 NVIDIA B200 上，稠密 FP4 算力（9,000 TFLOPS）为 FP8（4,500 TFLOPS）的 2 倍、BF16（2,250 TFLOPS）的 4 倍，可同时拉升 Prefill 与高并发 Decode 吞吐。但值得注意的是，随着 B300 与 Rubin 的低比特算力增速显著快于 HBM 带宽增速，按公开稠密 FP4 算力、HBM 带宽及 NVFP4 4.5 bpw（0.5625 字节）计算，原生 W4A4 的理论算力饱和批大小已推高至 <strong>475（HGX B300，13.5 PF / 8.0 TB/s）至 513（出货版 Rubin，35 PF / 19.2 TB/s）</strong>。这意味着中低并发推理依然高度受限于显存带宽与 KV Cache 搬运，绝不能直接将硬件峰值倍数等同于单流或低并发解码提速。</p>
+
+    <!-- Chart 0: BPW & B_crit -->
+    <figure class="viz-card" id="viz0-card">
+      <div class="viz-title">微缩尺格式有效位宽逼近理论下限，但新一代芯片需<b>近 500 并发</b>才能吃满 FP4 稠密算力</div>
+      <div class="viz-subtitle">从量化格式真实存储开销（BPW）到芯片 Roofline 算力饱和拐点（B<sub>crit</sub>）的物理映射</div>
+
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">A. 主流量化格式有效位宽（BPW）与相对 BF16 压缩率</div>
+        <div class="viz-panel-unit">含块级/张量级缩放元数据 · 按 BPW 从高到低排列</div>
+      </div>
+      <div class="viz-legend">
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-baseline);"></span>BF16 基线</span>
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-8bit);"></span>6/8-bit 家族</span>
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-int4);"></span>传统 4-bit 整数与 GGUF</span>
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-fp4);"></span>微缩尺 4-bit 浮点（NVFP4 / MXFP4）</span>
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-warn);"></span>极低比特（BitNet）</span>
+      </div>
+      <div class="viz-chart-host" id="viz0-chart-a"></div>
+
+      <div class="viz-divider"></div>
+
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">B. 主流 AI 加速器权重加载算力饱和临界批大小（B<sub>crit</sub>）</div>
+        <div class="viz-panel-unit">单位：tokens（基于稠密峰值算力与 HBM 带宽计算）</div>
+      </div>
+      <div class="viz-legend">
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-int4);"></span>W4A16（FP16 算力 + 4-bit 权重）</span>
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-8bit);"></span>W8A8（原生 FP8）</span>
+        <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-fp4);"></span>W4A4（原生 FP4）</span>
+      </div>
+      <div class="viz-chart-host" id="viz0-chart-b"></div>
+
+      <figcaption class="viz-caption">
+        上图展示主流量化格式计入块级与张量级缩放元数据后的有效单权重比特数（BPW）及相对 BF16 的理论压缩倍率（GGUF Q4_K 为纯超块值 4.50 bpw，实际混合精度 Q4_K_M 约 4.83–4.85 bpw）。下图基于各芯片稠密（Dense）峰值算力与 HBM 带宽计算权重加载算力饱和临界批大小（B<sub>crit</sub> = 拐点算术强度 &times; 单权重字节数 / 2；Rubin 按 2026 年底出货版 19.2 TB/s HBM4 带宽与 35 PFLOPS 稠密 NVFP4 算力计，B300 按 HGX 版 13.5 PFLOPS 稠密 FP4 计）。当实际并发批大小低于 B<sub>crit</sub> 时，推理受限于显存带宽，W4A16 即可显著提速；仅当超过 B<sub>crit</sub> 时，原生 W8A8/W4A4 的低比特算力优势才能完全释放。
+      </figcaption>
+      <div class="viz-sources">
+        数据来源：
+        <a href="https://www.exxactcorp.com/blog/hpc/comparing-nvidia-tensor-core-gpus" target="_blank" rel="noopener noreferrer">Exxact</a>、
+        <a href="https://haink.org/knowledge/compare/h100-vs-h200-vs-b200" target="_blank" rel="noopener noreferrer">Haink</a>、
+        <a href="https://featherless.ai/blog/mi355x-vs-b200" target="_blank" rel="noopener noreferrer">Featherless AI</a>、
+        <a href="https://www.servethehome.com/nvidia-updates-rubin-gpu-specs-as-first-production-hardware-arrives/" target="_blank" rel="noopener noreferrer">ServeTheHome</a>、
+        <a href="https://www.cudocompute.com/products/nvidia-vera-rubin" target="_blank" rel="noopener noreferrer">CUDO Compute</a>、
+        <a href="https://neoxis.ai/blog/vera-rubin-vs-blackwell/" target="_blank" rel="noopener noreferrer">NEOXIS</a>、
+        <a href="https://www.reddit.com/r/LocalLLM/comments/1t9hpi5/4bit_weight_quantization_with_a_logspaced/" target="_blank" rel="noopener noreferrer">r/LocalLLM (Q4_K_M 实测)</a>
+        及公开格式规范与 Roofline 解析计算。
+      </div>
+    </figure>
+
+    <h3 id="sec-1-2">1.2 异常值（Outliers）、海量激活与“超级权重”的深层机理</h3>
+
+    <p>大模型难以被朴素均匀量化（Round-to-Nearest, RTN）压缩的根本原因在于张量分布的极端重尾特性。在均匀映射 <span class="math-inline"><var>Q</var>(<var>X</var>) = Round((<var>X</var> &minus; min(<var>X</var>)) / &Delta;)</span> 中，量化步长由极值决定。当个别离群值比主体数值大 100 倍甚至 10 万倍时，绝大多数正常值会被挤入极少数离散桶中甚至全部归零，引发严重精度崩塌。学术界在 2022 至 2025 年间逐步揭示了大模型异常值的三层结构机理：</p>
+
+    <ol>
+      <li><strong>系统性通道激活异常值（Systematic Channel Outliers）</strong>：Dettmers 等人（2022）与 Xiao 等人（2023）发现，当 Transformer 参数规模超过约 6.7B 后，激活张量中会系统性涌现幅度约高于常态 100 倍的离群值，且高度固定地聚集在少数特定隐藏通道上；相比之下，模型权重本身的分布则较为平坦均匀。</li>
+      <li><strong>海量激活与注意力汇聚（Massive Activations &amp; Attention Sinks）</strong>：Sun、Kolter 等人（COLM 2024）进一步观察到，LLM 内部存在极少数幅度高出其他激活达 100,000 倍的“海量激活”（Massive Activations），它们引导自注意力概率高度向对应初始 token 集中（Attention Sinks），在自注意力输出中充当隐式偏置项。</li>
+      <li><strong>超级权重（Super Weights）的因果源头</strong>：Apple 机器学习研究团队（Yu et al., 2024/2025）定位出上述海量激活的直接参数源头——每个主流开源大模型中存在极少数（至多约 6 个标量）“超级权重”，通常出现在网络早期层的 <code>mlp.down_proj</code> 权重矩阵中（例如 Llama-7B 的 <code>layers[2].mlp.down_proj.weight[3968, 7003]</code>）。这些超级权重通过放大输入激活形成跨残差流传播的“超级激活”，并在一定程度上负责抑制输出 logits 中停用词（Stopwords）的概率。实验显示，剪除单个超级权重引发的模型崩溃（直接输出胡言乱语、困惑度暴涨数个数量级）远大于同时剪除其余 7,000 个普通离群权重的总和；仅在量化前暂存并在反量化后恢复该超级异常值，即可让免校准数据的简单 RTN 在 W8A8 上达到与 SmoothQuant 相当的水平，并在权重量化中支持更大块尺寸。不过需要客观指出，同行评审也提醒该机理尚未在极低比特下超越全面优化的 SOTA PTQ 框架，且超级激活仅能部分解释超级权重的作用机制。</li>
+    </ol>
+
+    <h3 id="sec-1-3">1.3 数值表示格式全景：从传统 INT/FP8 到微缩尺浮点（MXFP / NVFP4）</h3>
+
+    <p>为了在极低位宽下兼顾大动态范围（容纳异常值）与局部高分辨率（保住主体精度），数值表示经历了从粗粒度整数向细粒度<strong>块浮点 / 微缩尺浮点（Block Floating Point / Microscaling）</strong>的跨越。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>格式类别</th>
+            <th>具体格式</th>
+            <th>元素编码</th>
+            <th>缩放粒度（Block Size）</th>
+            <th>缩放因子格式</th>
+            <th>有效位宽 (BPW)</th>
+            <th>核心数值特性</th>
+            <th>主要数据中心硬件原生支持（2026）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>基准浮点</strong></td>
+            <td>BF16 / FP16</td>
+            <td>E8M7 / E5M10</td>
+            <td>无</td>
+            <td>无</td>
+            <td>16.00</td>
+            <td>BF16 具备与 FP32 相同指数范围，训练最稳</td>
+            <td>全平台 GPU/CPU/NPU</td>
+          </tr>
+          <tr>
+            <td><strong>传统 8-bit</strong></td>
+            <td>FP8 E4M3</td>
+            <td>S1E4M3</td>
+            <td>Per-Tensor / Row / 128&times;128 Block</td>
+            <td>FP32</td>
+            <td>8.00–8.01</td>
+            <td>峰值 &plusmn;448，精度高，为前向推理与权重默认首选</td>
+            <td>NVIDIA Hopper+/Ada、AMD CDNA3+、Gaudi 2+</td>
+          </tr>
+          <tr>
+            <td><strong>传统 8-bit</strong></td>
+            <td>FP8 E5M2</td>
+            <td>S1E5M2</td>
+            <td>Per-Tensor / Row</td>
+            <td>FP32</td>
+            <td>8.00–8.01</td>
+            <td>峰值 &plusmn;57,344，动态范围广，历史上常用于反向梯度</td>
+            <td>同上</td>
+          </tr>
+          <tr>
+            <td><strong>OCP 微缩尺</strong></td>
+            <td>MXFP8</td>
+            <td>E4M3 / E5M2</td>
+            <td>32 元素</td>
+            <td>E8M0（2 的幂次）</td>
+            <td>8.25</td>
+            <td>工业开放标准，纯指数移位缩放硬件成本低</td>
+            <td>NVIDIA Blackwell+、AMD CDNA3/4</td>
+          </tr>
+          <tr>
+            <td><strong>OCP 微缩尺</strong></td>
+            <td>MXFP6</td>
+            <td>E2M3 / E3M2</td>
+            <td>32 元素</td>
+            <td>E8M0（2 的幂次）</td>
+            <td>6.25</td>
+            <td>E2M3 与 E4M3 同为 3 位尾数，正规区量化精度等价 MXFP8</td>
+            <td>NVIDIA Blackwell+、AMD CDNA4 (MI350/355X)</td>
+          </tr>
+          <tr>
+            <td><strong>OCP 微缩尺</strong></td>
+            <td>MXFP4</td>
+            <td>S1E2M1</td>
+            <td>32 元素</td>
+            <td>E8M0（2 的幂次）</td>
+            <td>4.25</td>
+            <td>跨厂商开放标准，gpt-oss 原生格式；纯幂次缩放舍入误差较大</td>
+            <td>NVIDIA Blackwell/Rubin、AMD CDNA4</td>
+          </tr>
+          <tr>
+            <td><strong>NVIDIA 专有</strong></td>
+            <td>NVFP4</td>
+            <td>S1E2M1</td>
+            <td>16 元素 + 全局张量</td>
+            <td>FP8 E4M3 局部 + FP32 全局</td>
+            <td>4.50</td>
+            <td>块减半且局部缩放含 3 位尾数，4-bit 精度显著优于 MXFP4，但绑定 N 卡生态</td>
+            <td>NVIDIA Blackwell (SM100/103/120)、Rubin</td>
+          </tr>
+          <tr>
+            <td><strong>分组整数</strong></td>
+            <td>INT4 (g128)</td>
+            <td>4-bit 定点</td>
+            <td>64 或 128 元素</td>
+            <td>FP16 缩放（+零点）</td>
+            <td>4.13–4.25</td>
+            <td>生态最成熟，均匀步长在平坦分布下精度不输 FP4，但尾部易截断</td>
+            <td>全 GPU（Marlin/Machete 解量化）、CPU/NPU</td>
+          </tr>
+          <tr>
+            <td><strong>分位浮点</strong></td>
+            <td>NF4 + DQ</td>
+            <td>4-bit 查表</td>
+            <td>64 元素（常量 256 二次分组）</td>
+            <td>FP8 局部 + FP32 二级</td>
+            <td>4.13</td>
+            <td>面向正态分布权重优化，QLoRA 微调标准；推理非硬件原生</td>
+            <td>bitsandbytes / TorchAO 软件反量化</td>
+          </tr>
+          <tr>
+            <td><strong>原生三值</strong></td>
+            <td>BitNet b1.58</td>
+            <td>{-1, 0, +1}</td>
+            <td>Per-Tensor (absmean)</td>
+            <td>FP16/BF16</td>
+            <td>1.585（实装 1.60–2.00）</td>
+            <td>矩阵乘退化为整数加减，能耗降幅显著，但需从头训练</td>
+            <td>CPU (<code>bitnet.cpp</code>)、定制 CUDA/Hexagon 核</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>在 4-bit 浮点竞争中，<strong>MXFP4 与 NVFP4 绝非可互换的同义词</strong>。二者虽共享完全相同的 4-bit E2M1 元素编码（仅表示 &plusmn;{0, 0.5, 1, 1.5, 2, 3, 4, 6} 共 8 个非负幅值），但在缩放架构上存在本质分化：OCP MXFP4 采用每 32 个元素共享一个无符号纯指数 8-bit 缩放因子 E8M0（只能取 2 的整数次幂）。相关分析显示，E8M0 宽达 8 位的指数范围对几乎所有权重与 98% 以上激活均属冗余，但因缺少尾数位，块内最大值经 2 的幂次舍入后往往无法贴合 E2M1 满量程 6.0（最坏情况下动态范围利用率接近折半），从而引入较大舍入误差。NVIDIA NVFP4 则将微块缩小一半至 <strong>16 个元素</strong>，并采用两级缩放——局部块缩放改用 <strong>FP8 E4M3</strong>（4 位指数 + 3 位尾数），顶层再叠加一个全张量 <strong>FP32 全局缩放因子</strong>（<span class="math-inline"><var>x</var> = <var>x</var><sub>E2M1</sub> &times; <var>s</var><sub>E4M3</sub> &times; <var>s</var><sub>FP32</sub></span>），使每 16 个元素中的最大值逼近 FP8 精度，大幅压低 4-bit 误差。此外，理论量化信噪比（QSNR）研究表明，若先对张量施加随机 Hadamard 旋转以降低波峰因数（Crest Factor <span class="math-inline">&kappa; &lt; 2.39</span>），同等微块结构的 4-bit 整数（NVINT4）平均 QSNR 可升至 21.65 dB，反而小幅超过旋转后的 NVFP4（20.35 dB），说明数值格式优势与前处理旋转深度耦合。端侧方面，据社区端侧报告指出，类似 Apple A19 Pro 等移动端新芯片亦已开始探索引入 MXFP4 支持。</p>
+
+    <h3 id="sec-1-4">1.4 精度尺度律（Scaling Laws for Precision）与过训练悖论</h3>
+
+    <p>长期以来业界常假定“训练越充分的模型，量化越稳健”。Kumar 等人（ICLR 2025）通过系统实验建立了融合训练精度与后训练精度的<strong>精度尺度律</strong>，纠正了这一直觉误区。其核心形式将 Chinchilla 尺度律中的参数量 <span class="math-inline"><var>N</var></span> 替换为受权重、激活与 KV Cache 精度乘性折损的有效参数量：</p>
+
+    <div class="math-block">
+      <var>L</var>(<var>N</var>, <var>D</var>, <var>P<sub>w</sub></var>, <var>P<sub>a</sub></var>, <var>P<sub>kv</sub></var>) =
+      <var>A</var> &middot; &Bigl[ <var>N</var> (1 &minus; <var>e</var><sup>&minus;<var>P<sub>w</sub></var>/<var>&gamma;<sub>w</sub></var></sup>)(1 &minus; <var>e</var><sup>&minus;<var>P<sub>a</sub></var>/<var>&gamma;<sub>a</sub></var></sup>)(1 &minus; <var>e</var><sup>&minus;<var>P<sub>kv</sub></var>/<var>&gamma;<sub>kv</sub></var></sup>) &Bigr]<sup>&minus;&alpha;</sup>
+      + <var>B</var><var>D</var><sup>&minus;&beta;</sup> + <var>E</var>
+    </div>
+
+    <p>该定律及后续 QAT 尺度律研究揭示了三条指导性规律：</p>
+
+    <ol>
+      <li><strong>过训练敏感效应（Overtraining Penalty）</strong>：现代中小尺寸强模型普遍采用远超 Chinchilla 最优比例的训练 token 数（<span class="math-inline"><var>D</var>/<var>N</var></span>）进行重度过训练以压低推理成本。Kumar 等人发现，<strong>PTQ 引入的损失退化随预训练数据量 <var>D</var> 递增</strong>；当 <span class="math-inline"><var>D</var>/<var>N</var></span> 足够大时，权重信息密度趋于饱和，继续增加全精度预训练数据甚至可能导致量化后最终损失不降反升。这解释了为何重度过训练的 Llama-3 8B 在低比特下比早期 Llama-2 7B 显著更难无损压缩。</li>
+      <li><strong>固定算力下的精度-规模权衡</strong>：在固定训练算力预算下，随着训练精度降低，计算最优配置应当<strong>增加模型参数量 <var>N</var> 并减少训练 token 数 <var>D</var></strong>。</li>
+      <li><strong>2-bit 与 3-bit 之间的学习相变（ParetoQ 发现）</strong>：Meta AI 团队（Liu et al., 2025）在 <strong>ParetoQ</strong> 中对 1-bit、1.58-bit、2-bit、3-bit 与 4-bit 量化感知训练进行同口径评测，发现亚 4-bit 区间存在显著相变——在 <strong>3-bit 和 4-bit</strong> 下，权重微调仅在原全精度网格附近小幅调整（约 10%–20% 权重变化），约 10B token 即收敛至近全精度；而在 <strong>1-bit、1.58-bit 和 2-bit</strong> 下，权重需产生约 40% 的大幅重构以打破原有分布并建立全新表示，饱和门槛升至约 30B token。一旦跨过这一门槛，在同等压缩体积下，<strong>1.58-bit、2-bit 与 3-bit 在精度-体积帕累托前沿上表现相当且普遍优于 4-bit 与 1-bit 二值</strong>，最终胜负取决于硬件内核能否兑现真实加速。</li>
+    </ol>
+
+    <hr />
+
+    <!-- ==================== SECTION 2 ==================== -->
+    <h2 id="sec-2">二、后训练量化（PTQ）技术谱系深度拆解</h2>
+
+    <p>后训练量化（Post-Training Quantization, PTQ）无需对全模型进行昂贵重训练，仅需少量校准样本（通常 128–512 条序列）甚至免数据即可在数分钟至数小时内完成压缩，是目前生产部署的主流路径。依据压缩对象与底层编码范式，PTQ 分为四大核心支流。</p>
+
+    <h3 id="sec-2-1">2.1 仅权重量化（Weight-Only: W4A16 / W3A16）</h3>
+
+    <p>仅权重量化专注于压缩显存占用与解码期带宽，计算时在芯片上反量化回 FP16/BF16。各算法的核心分野在于如何以最小代价识别并保护决定层输出误差的极少数敏感权重。</p>
+
+    <p><strong>GPTQ（二阶海森误差补偿）</strong>将逐层量化建模为最小化重构误差 <span class="math-inline">min<sub>W&#x0302;</sub> &Vert;<var>W</var><var>X</var> &minus; <var>W&#x0302;</var><var>X</var>&Vert;<sub>2</sub><sup>2</sup></span>，基于输入激活的近似海森矩阵 <span class="math-inline"><var>H</var> = 2<var>X</var><var>X</var><sup>T</sup></span> 及逆矩阵 Cholesky 分解，按列顺序舍入权重并将量化误差最优补偿至尚未量化的剩余列。配合延迟批更新，GPTQ 可在单张 H100 上约 40 分钟完成 Mixtral-8&times;7B（47B）量化；但其在 2-bit 下极易崩塌（如 Qwen-3-8B 上 PPL 超过 46,000），且受校准数据分布影响较大。</p>
+
+    <p><strong>AWQ（激活感知等价缩放，MLSys 2024 最佳论文）</strong>则不修改权重以补偿误差，也不求海森逆矩阵。其核心洞察是仅约 <strong>1% 的显著权重通道</strong>主导量化误差，且应依据<strong>输入激活幅值</strong>而非权重幅值加以识别。AWQ 通过前向网格搜索为显著通道施加缩放因子 <span class="math-inline"><var>s</var> &gt; 1</span>（并将逆因子 <span class="math-inline">1/<var>s</var></span> 折叠进前置层），在普通均匀舍入下相对压缩其舍入误差。AWQ 速度远快于 GPTQ 且不易过拟合校准集；在 INT4-g128 设置下，其在小模型上的精度优势更明显（LLaMA-7B WikiText-2 PPL 为 5.78 vs GPTQ 的 6.22），而在 70B 规模下两者几乎重合（Llama-2-70B 上 3.41 vs 3.42，FP16 基线为 3.32）。</p>
+
+    <p><strong>AutoRound（SignRound V1/V2）</strong>是 Intel 开源的轻量级块优化方案，通过<strong>符号梯度下降（Signed Gradient Descent）</strong>直接优化每个权重的舍入方向与裁剪区间，单卡约 10 分钟即可量化 7B 模型。其 2025 年底升级的 SignRoundV2 显著缩小了 2–3 bit PTQ 的精度差距，支持 <code>AutoScheme</code> 自动生成混合位宽/混合类型配方，并支持无缝导出至 AutoRound、AutoAWQ（原参考库已停更）、AutoGPTQ、GGUF 及 <code>llm-compressor</code> 等几乎所有主流推理栈，实用兼容性极强。</p>
+
+    <p><strong>HQQ（半二次免校准量化）</strong>彻底消除校准集依赖，采用更贴合离群重尾分布的稀疏促进范数（<span class="math-inline">&ell;<sub><var>p</var></sub></span> 范数，<span class="math-inline"><var>p</var> &lt; 1</span>）构建重构目标，经半二次求解器与广义软阈值算子在 GPU 上高速迭代求解零点。HQQ 量化 Llama-2-70B 不足 5 分钟（较 GPTQ 快 50 倍以上），在无校准数据或隐私隔离场景下极具优势。</p>
+
+    <p><strong>稀疏-致密分解路线（SpQR 与 SqueezeLLM）</strong>针对不可约离群权重采取显式隔离策略。<strong>SpQR</strong>（ICLR 2024）将引发 &gt;75% 误差的约 1% 敏感与离群权重保留为 FP16（采用 8–9 bit 紧凑增量行索引存储），同时对组缩放与零点实施双重量化，在 3.4&times; 压缩下几乎无困惑度退化且推理较 16-bit 提速 20%–30%。<strong>SqueezeLLM</strong>（ICML 2024）进一步结合基于 Fisher 信息加权的非均匀 k-means 码本与致密-稀疏分解，仅提取 <strong>0.45%</strong> 权重（0.4% 幅值离群 + 0.05% 高敏感值）存为稀疏矩阵，即将 3-bit LLaMA-7B 在 C4 上的困惑度从均匀量化的 28.26 压降至 7.58，并在 A6000 上实测提速 2.3–2.4&times;。该路线的主要短板在于定制稀疏-致密核跨硬件/引擎维护门槛较高。</p>
+
+    <h3 id="sec-2-2">2.2 端侧分层混合精度与 GGUF 量化演进</h3>
+
+    <p>在消费级 PC、笔记本及混合 CPU/GPU 卸载场景，<code>llama.cpp</code> 及其单一封装格式 <strong>GGUF</strong> 居于绝对主导地位——2026 年底一项针对 Hugging Face Hub 的大规模实证统计显示，量化模型占据公开模型总存储字节的 <strong>61.0%</strong>，而 GGUF 独占其中 <strong>87%（约 17.8 PB）</strong>。GGUF 量化体系历经四代演进：</p>
+
+    <ol>
+      <li><strong>传统块量化（Legacy Quants: Q4_0, Q4_1, Q8_0）</strong>：每 32 个权重构成独立块，配 1 个 FP16 缩放（对称 <code>_0</code>，有效位宽 4.5 / 8.5 bpw）或额外 1 个 FP16 偏移（非对称 <code>_1</code>），解包仅需位移乘加，实现简单但精度偏糙。</li>
+      <li><strong>K-Quants 超块双级量化（Q2_K 至 Q6_K）</strong>：将 <strong>256 个权重组成“超块（Super-block）”</strong>，内部再划分为 8 个 32 权重子块（Q4_K/Q5_K）或 16 个 16 权重子块（Q6_K）；超块保留 FP16 级主缩放/主偏移，而各子块缩放与偏移本身被二次量化为 6-bit（或 8-bit）紧凑打包。后缀（<code>_S</code>、<code>_M</code>、<code>_L</code>）对应预设的层间混合精度配方——如最普及的 <code>Q4_K_M</code> 将约三分之一的敏感张量（<code>attn_v</code>、<code>ffn_down</code>、词嵌入与输出头）保留在 <code>Q6_K</code>，实际位宽约 <strong>4.83–4.85 bpw</strong>，在误差更低的同时速度与传统量化持平甚至略快。</li>
+      <li><strong>I-Quants 格点查表与重要性矩阵（IQ2_XXS 至 IQ4_NL + imatrix）</strong>：受 QuIP# 启发，2-bit/3-bit I-Quants（如 <code>IQ2_XXS</code>）以固定 <strong>E8 格点</strong>或非线性查找表替代均匀线性映射，并依托校准文本统计的<strong>重要性矩阵（<code>imatrix</code>）</strong>最小化加权平方误差。其在 3-bit 以下精度显著领先 K-Quants，但查表访存在部分算力偏弱的 CPU 上引入 5%–10% 的常规速度损耗（社区用户反馈在老旧 Xeon CPU 上降速可达 ~50%）。</li>
+      <li><strong>KL 散度驱动的动态混合精度（Unsloth Dynamic 2.0 / OpenDynamicGGUF / <code>--target-bpw</code>）</strong>：2026 年端侧量化全面转向基于<strong>单组退化 KL 散度探针</strong>（仅量化单一目标张量组、其余保 BF16，实测 99.9% 分位与 Max KLD）自动优化各层位宽。结合 Unsloth 对 Qwen3.5 混合架构超过 150 组 KLD 基准（9 TB GGUF 产物）及 MLX 社区复现总结出的敏感度阶梯：线性注意力/Mamba 输出投影（<code>ssm_out</code> / <code>linear_attn.out_proj</code>，KLD 高达 ~6.0）、无前置归一化层保护的注意力输出（<code>o_proj</code>）、词嵌入（<code>embed_tokens</code>）与输出头（<code>lm_head</code>）属<strong>极高敏感区</strong>，占体积微乎其微却直接决定循环稳定性、罕见语种与工具调用准确度，必须保留 BF16 或 Q8_0；<code>q/k/v_proj</code> 与 <code>ffn_down</code> 属<strong>中敏感区</strong>，适宜 4–5 bit 辅以 AWQ 或 imatrix；而占参数大头的 <code>ffn_gate</code> 与 <code>ffn_up</code> 投影（及 MoE 路由专家主干）容忍度最高，可安全下探至 3-bit。</li>
+    </ol>
+
+    <h3 id="sec-2-3">2.3 极低比特（&le;2-bit）向量量化与网格编码（VQ &amp; Trellis）</h3>
+
+    <p>当权重量化压至 2-bit 时，标量网格每元素仅剩 4 个离散点，常规标量 PTQ 几乎必然失效。<strong>向量量化（Vector Quantization, VQ）</strong>将多个权重打包为高维向量联合编码，借助高维球体堆积增益迫近香农率失真极限。</p>
+
+    <p><strong>QuIP 与 QuIP#</strong> 开创性地利用随机正交变换实现权重与海森矩阵的非相干化，其中 QuIP# 采用 <span class="math-inline"><var>O</var>(<var>n</var> log <var>n</var>)</span> 复杂度的随机 Hadamard 变换将权重分布近似为独立次高斯分布，进而结合高度对称的 <strong>E8 格点码本</strong>与块微调突破 2-bit 精度壁垒，但推理期在线逆变换带来可观计算开销。<strong>AQLM（加性多码本量化）</strong>将每组 <span class="math-inline"><var>g</var></span> 个权重表示为 <span class="math-inline"><var>M</var></span> 个可学习码本码字之和并跨层联合微调，在 2–2.5 bpw 居于高精度前列（2-bit 1&times;16 配置下 Llama-2-70B 零样本均分达 70.84，对比 FP16 为 72.41），但其束搜索与反向优化极其耗时（单卡 A100 量化 3B 模型即需 6.1–16.9 小时）。</p>
+
+    <p><strong>VPTQ（微软轻量级残差向量量化）</strong>通过通道独立二阶优化消除组内误差累积，结合 Hessian 加权 k-means 与<strong>残差向量量化（RVQ）</strong>（例如向量长度 8、主码本 2<sup>16</sup> 配残差码本 2<sup>8</sup> 构成 3-bit，或无残差构成 ~2-bit）压缩权重，量化耗时仅为既往 VQ 方案的 10.4%–18.6%（约 17 小时完成 Llama-3.1-405B 量化），推理吞吐提升 1.6–1.8&times;，实现单张 RTX 4090（24GB）实时运行 ~2-bit Llama-3.1-70B。需注意的是，微软官方代码库明确标注 VPTQ 仍属实验研究阶段且目前仅在英文语料完成验证。为彻底摆脱大码本查表的显存/缓存带宽掣肘，<strong>QTIP</strong> 将随机 Hadamard 非相干处理与硬件友好<strong>位移网格（Bitshift Trellis）</strong>结合，编码端采用 Viterbi 搜索与类 GPTQ 误差补偿，解码端以极轻量的纯算术指令（1MAD/3INST）或 2 KiB 微查表（HYB）替代大查表；基于 QTIP 衍生的 <strong>EXL3</strong> 已在本地社区广泛流行，而 2026 年前沿工作如 <strong>UniSVQ</strong> 正探索以整数格点仿射参数化统一标量与向量量化，以直接复用高效标量整数核。</p>
+
+    <h3 id="sec-2-4">2.4 权重-激活联合量化（W8A8 / W4A8 / W4A4）</h3>
+
+    <p>同时量化权重与激活是释放硬件 Tensor Core 低比特算力、加速 Prefill 与高并发 Serving 的核心手段。围绕动态激活中的极端离群通道，联合量化演进出两代核心范式。</p>
+
+    <h4>第一代：隔离、通道等价迁移与软硬协同混合位宽（W8A8 / W6A6 / W4A8）</h4>
+
+    <p>早期的 <strong>LLM.int8()</strong> 在运行时动态检测激活异常列并拆分回 FP16 计算，虽保住精度但拆聚开销使其推理慢于 FP16。<strong>SmoothQuant</strong> 提出零运行时开销的数学等价变换 <span class="math-inline"><var>Y</var> = <var>X</var><var>W</var> = (<var>X</var> &middot; diag(<var>s</var>)<sup>&minus;1</sup>)(diag(<var>s</var>) &middot; <var>W</var>)</span>，通过搜索平滑因子 <span class="math-inline"><var>s<sub>j</sub></var> = max(|<var>X<sub>j</sub></var>|)<sup>&alpha;</sup> / max(|<var>W<sub>j</sub></var>|)<sup>1&minus;&alpha;</sup></span> 将激活通道异常尖峰迁移至原本平坦的权重矩阵，在 OPT-175B、Llama 与 Mixtral 等多架构上实现近无损 INT8 W8A8 与最高 1.56&times; 提速。随后，<strong>Outlier Suppression+</strong> 揭示激活异常值存在明显非对称中心偏移，引入可融合通道平移向量 <span class="math-inline"><var>T</var></span> 消除偏移，推动 INT 联合量化迈向 W6A6；<strong>OmniQuant</strong> 则以块级梯度下降联合优化<strong>可学习权重裁剪（LWC）</strong>与<strong>可学习等价变换（LET）</strong>，128 条样本耗时 1.6 小时（7B）即统一覆盖 W4A16 至 W4A4。面向缺乏原生 FP4 算力但 INT8 算力充沛的 A100 与 L40S 等中端卡，<strong>QServe（W4A8KV4）</strong>采用 4-bit 权重省带宽 + 渐进反量化至 INT8 走 Tensor Core 算力 + SmoothAttention 保护 KV4 的软硬协同设计，据论文测试相比 TensorRT-LLM 在 Qwen1.5-72B 上于 A100/L40S 分别录得 <strong>2.4&times; 与 3.5&times; 吞吐提升</strong>，每美元推理成本降至三分之一。</p>
+
+    <h4>第二代：正交旋转不变性与仿射平坦化（突破 W4A4 精度壁垒）</h4>
+
+    <p>当权重与激活均下探至 4-bit（W4A4）时，仅靠对角缩放已无力抹平尖峰。2024 至 2026 年该方向全面迈入基于<strong>计算不变性（Computational Invariance）</strong>的变换量化时代。<strong>QuaRot</strong> 利用正交矩阵满足 <span class="math-inline"><var>Q</var><sup>T</sup><var>Q</var> = <var>I</var></span> 的恒等关系重写线性层为 <span class="math-inline"><var>Y</var> = (<var>X</var><var>Q</var>)(<var>Q</var><sup>T</sup><var>W</var><sup>T</sup>)</span>，以仅含 &plusmn;1 元素的快速 Hadamard 变换将离群能量均匀弥散至全体通道（达到最优最差相干度 <span class="math-inline">1/&radic;<var>n</var></span>），多数旋转矩阵离线融进权重、仅非线性层后执行轻量在线变换，首次实现 LLaMA2-70B 端到端 W4A4KV4 在 WikiText-2 上仅增加 &le;0.47 困惑度。</p>
+
+    <p><strong>SpinQuant</strong>（Meta）指出随机 Hadamard 矩阵在量化后存在较大方差，提出四旋转矩阵参数化框架——将可完全离线融进权重的残差旋转 <span class="math-inline"><var>R</var><sub>1</sub></span> 与注意力头旋转 <span class="math-inline"><var>R</var><sub>2</sub></span> 置于 Stiefel 流形上，用 <strong>Cayley SGD</strong> 最小化端到端任务损失进行学习优化，将必须在线执行的 <span class="math-inline"><var>R</var><sub>3</sub></span>（KV）与 <span class="math-inline"><var>R</var><sub>4</sub></span>（<code>down_proj</code> 前）保留为高效 Hadamard 变换。在难量化的 LLaMA-3-8B 上，SpinQuant 将相对全精度的性能缺口较 QuaRot 缩小高达 <strong>45.1%</strong>，并成为 Meta 官方 Llama 3.2 端侧量化管线的核心技术之一。</p>
+
+    <p><strong>FlatQuant</strong> 进一步突破正交约束，论证低峰度的极致“平坦性”是抑制跨层误差放大的关键，为每个线性层学习可逆仿射变换矩阵并借助 <strong>Kronecker 分解</strong>（<span class="math-inline"><var>P</var> = <var>P</var><sub>1</sub> &otimes; <var>P</var><sub>2</sub></span>）大幅压降计算与存储开销，辅以融合仿射与量化的定制核，首次在 <strong>LLaMA-3-70B 上仅用普通 RTN 舍入实现 W4A4 掉点 &le;1%</strong>（领先 SpinQuant 7.5 个百分点），将变换延迟税从 QuaRot 的 0.26&times; 降至 <strong>0.07&times;</strong>，相比 FP16 取得最高 <strong>2.3&times; Prefill 与 1.7&times; Decode 加速</strong>。2025 至 2026 年，该路线衍生出更高效的新锐解法：<strong>SVDQuant / HSVDQuant</strong> 通过极低秩（rank-4 至 rank-32）旁路吸收残余离群误差，FlashInfer 已在 NVIDIA SM100 集成原生 <code>mm_nvfp4_svdquant</code> 核；<strong>DartQuant</strong> 以 QR-Orth 替代复杂度达 6<var>n</var><sup>3</sup> 的 Cayley 优化器；<strong>KernelQuant</strong>（EMNLP 2026）则在单张 H200 上将 7B 校准压至 6 分钟以内（对比 SpinQuant &gt;2 小时、FlatQuant ~1 小时），并在 LLaMA-3-8B W4A4（6.62 vs 6.90 WikiText-2 PPL）及 MMLU 推理保持率上反超 FlatQuant。</p>
+
+    <!-- Chart 1: Offline Vector SVG Schematic for Three Generations of Outlier Mitigation -->
+    <figure class="viz-card" id="viz1-card">
+      <div class="viz-title">破解大模型异常值难题的三代几何范式：<b>跨通道迁移、正交旋转弥散与微块局部缩放</b></div>
+      <div class="viz-subtitle">三代方法处理通道级极端离群值的几何机制对比（离线矢量重绘示意图）</div>
+      <div class="viz-chart-host" id="viz1-host"></div>
+      <figcaption class="viz-caption">
+        示意图对比了大模型量化应对极端通道异常值的三大技术路径。第一代（通道缩放迁移）通过通道级缩放因子将激活张量中的异常尖峰等比转移至相对平坦的权重矩阵，在不改变线性层数学输出的前提下同时平滑两者动态范围；第二代（正交旋转弥散）利用可融合正交变换将极少数通道的能量均匀分散到全体维度，彻底消除局部尖峰以打通 W4A4 联合量化；第三代（硬件微块缩放）不再依赖全局单一缩放，而是由硬件 Tensor Core 原生将张量切分为 16 或 32 元素微块，为含异常值的微块与平稳微块分别赋予独立缩放因子，从硬件算术层面隔离离群值污染。
+      </figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>代表算法</th>
+            <th>典型位宽配置</th>
+            <th>核心数学机制</th>
+            <th>校准需求与耗时</th>
+            <th>推理运行时额外开销</th>
+            <th>适用场景与核心局限</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>GPTQ</strong></td>
+            <td>W4A16 / W3A16</td>
+            <td>近似海森逆矩阵逐列误差补偿</td>
+            <td>128–512 样本；中等（47B 约 40 分钟）</td>
+            <td>极低（复用 Marlin/Machete）</td>
+            <td>经典 W4A16 标准；2-bit 易崩塌且对校准集较敏感</td>
+          </tr>
+          <tr>
+            <td><strong>AWQ</strong></td>
+            <td>W4A16 / W4A8</td>
+            <td>激活幅值定位 ~1% 显著通道等价缩放</td>
+            <td>128–512 样本；快（单遍前向搜索）</td>
+            <td>零额外变换开销</td>
+            <td>W4A16 推理模型优选；无低比特 Tensor Core 算力加速</td>
+          </tr>
+          <tr>
+            <td><strong>AutoRound</strong></td>
+            <td>W4A16 至 W2A16 / FP4</td>
+            <td>符号梯度下降优化舍入与裁剪</td>
+            <td>少量样本；快（7B 约 10 分钟）</td>
+            <td>零（支持多格式导出）</td>
+            <td>2026 年多格式通用 PTQ 工具，支持自动混合精度</td>
+          </tr>
+          <tr>
+            <td><strong>HQQ</strong></td>
+            <td>W4A16 至 W2A16</td>
+            <td>稀疏范数（p &lt; 1）半二次求解</td>
+            <td><strong>免校准数据</strong>；极快（70B &lt; 5 分钟）</td>
+            <td>极低</td>
+            <td>快速实验与无校准数据场景；极限精度略逊校准 SOTA</td>
+          </tr>
+          <tr>
+            <td><strong>SqueezeLLM / SpQR</strong></td>
+            <td>W3A16 / W4A16</td>
+            <td>0.45%–1% 稀疏离群矩阵 + 非均匀/双重量化</td>
+            <td>需 Fisher/Hessian 统计；中等</td>
+            <td>需定制稀疏-致密融合核</td>
+            <td>3-bit 近无损压缩标杆；定制内核跨引擎兼容性弱</td>
+          </tr>
+          <tr>
+            <td><strong>VPTQ / QTIP (EXL3)</strong></td>
+            <td>W2A16 / W3A16</td>
+            <td>残差向量码本（VPTQ）/ 位移网格编码（QTIP）</td>
+            <td>需校准与二阶统计；VPTQ 405B ~17h</td>
+            <td>中低（QTIP 无查表解码最快）</td>
+            <td>2-bit 极限单卡部署；主流云端推理引擎尚未全面原生支持</td>
+          </tr>
+          <tr>
+            <td><strong>SmoothQuant</strong></td>
+            <td>W8A8 (INT8)</td>
+            <td>通道平滑因子将激活离群峰迁移至权重</td>
+            <td>少量样本；极快</td>
+            <td>零（可融合至 LayerNorm）</td>
+            <td>无 FP8 硬件（如 A100/CPU）上的 W8A8 工业基线</td>
+          </tr>
+          <tr>
+            <td><strong>QuaRot / SpinQuant</strong></td>
+            <td>W4A4KV4</td>
+            <td>正交 Hadamard / Cayley 学习旋转弥散异常</td>
+            <td>QuaRot 免训练；SpinQuant 需数小时</td>
+            <td>含在线旋转 R<sub>3</sub>/R<sub>4</sub>（QuaRot ~0.26&times;）</td>
+            <td>打通 W4A4 与端侧 4-bit 激活（Llama 3.2 官方采用）</td>
+          </tr>
+          <tr>
+            <td><strong>FlatQuant</strong></td>
+            <td>W4A4KV4</td>
+            <td>Kronecker 分解可学习仿射变换平坦化</td>
+            <td>128 样本；7B 约 1 小时</td>
+            <td>融合核压至 0.07&times;，净加速 1.7–2.3&times;</td>
+            <td>4-bit 整数联合量化精度标杆（70B 掉点 &le;1%）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr />
+
+    <!-- ==================== SECTION 3 ==================== -->
+    <h2 id="sec-3">三、KV Cache 量化：长上下文与高并发的决胜战场</h2>
+
+    <p>在 128K 至百万级上下文与多轮 Agent 工作流普及的背景下，<strong>KV Cache 已成为比模型权重更致命的推理显存容量与解码带宽瓶颈</strong>。单条长度为 <span class="math-inline"><var>L</var></span> 的序列其 KV Cache 显存占用遵循精确线性关系：</p>
+
+    <div class="math-block">
+      KV Bytes = 2 &times; <var>N</var><sub>layers</sub> &times; <var>N</var><sub>kv_heads</sub> &times; <var>d</var><sub>head</sub> &times; <var>L</var> &times; BytesPerValue
+    </div>
+
+    <p>以采用分组查询注意力（GQA，80 层、8 个 KV 头、头维度 128）的 <strong>Llama-3.1-70B</strong> 为例，单条 128K 上下文（131,072 tokens）在 BF16 下仅 KV Cache 就占用 <strong>40.00 GiB</strong>；8 路并发即需 320 GiB，远超整个 70B 模型 4-bit 权重（约 35 GiB）。更重要的是，解码期每步都必须全量扫描历史 KV Cache，其加载始终处于极端内存带宽受限态。同时，<strong>架构压缩与数值量化具备乘性叠加效应</strong>：例如 DeepSeek-V3 引入多头潜在注意力（MLA），将所有头压缩至低维潜在向量缓存，128K 单序列 BF16 KV 体积直降至 <strong>8.58 GiB</strong>，再叠加 FP8 量化仅需 <strong>4.29 GiB</strong>，技术分析估算架构与量化叠加可实现高达约 <strong>36&times;</strong> 的综合 KV 压缩。</p>
+
+    <h3 id="sec-3-1">3.1 生产默认基准：FP8 E4M3 与两类架构边界陷阱</h3>
+
+    <p>在 Hopper（H100/H200）及 Blackwell/Rubin 平台上，<strong>FP8 E4M3 KV Cache 已成为 2026 年最稳妥的生产默认选项</strong>。vLLM、SGLang 与 TensorRT-LLM 均支持单参数开启（如 <code>--kv-cache-dtype fp8</code>），实测可提供约 <strong>1.9–2.0&times; 缓存容量</strong>，而在常规与长文基准上的精度损失通常低于 0.5%–1%（处于评测噪声区间）；且硬件原生 FP8 FlashAttention-3 / FlashInfer 核几乎不引入额外延迟，在高并发排队场景下可显著拉低 P99 首字延迟并提升解码吞吐。</p>
+
+    <p>但在工程落地中须避开两类架构陷阱。首先是<strong>含 QKV 偏置模型的对称量化敏感性</strong>：据 Baseten 生产指南披露，保留了 QKV 投影偏置的 Qwen2 系列对对称 FP8 KV 量化较为敏感，容易产生质量退化，而移除该偏置的 Llama-3 与 Qwen3 系列则高度稳健。其次是<strong>混合线性注意力架构的收益稀释</strong>：2026 年众多新锐开源模型（如 Qwen3.5/3.8、GLM-5 等）广泛采用“多数线性注意力/Gated DeltaNet/Mamba 层 + 少数全注意力层”的混合堆叠（例如某 64 层架构中仅 16 层维护传统 KV Cache，其余 48 层为固定尺寸循环状态）。KV Cache 量化仅作用于注意力层，整体显存节省按注意力层占比折算。</p>
+
+    <h3 id="sec-3-2">3.2 结构感知低比特 KV 量化（4-bit &rarr; 2-bit）：KIVI、KVQuant 与 GEAR</h3>
+
+    <p>当业务需要将 KV Cache 压缩推向 4-bit 乃至 2-bit 时，朴素逐 token 均匀量化会扭曲 Softmax 注意力分布导致质量坍塌。三项代表性工作分别从维度结构、位置编码与残差分解给出了破局方案：</p>
+
+    <p><strong>KIVI（非对称维度量化，ICML 2024）</strong>对 KV 张量分布解剖后提出核心准则：<strong>Key Cache 必须按通道（Per-Channel，典型组大小 G=32）量化</strong>，因为 Key 的固定通道异常值充当注意力路由信号，跨通道混量会破坏检索路由；<strong>Value Cache 必须按 Token（Per-Token）量化</strong>，利用注意力矩阵约 84.3% 的高度稀疏性将各 token 误差封锁在自身内部（实测 V 按 token 量化误差比按通道低近 15 倍）。同时将最近 R=128 个局部 token 保留在 FP16 滑动窗口中，使 2-bit 量化在 Llama-2-7B 与 Mistral-7B 上的 CoQA/GSM8K 掉点控制在约 0.8–2.4 个百分点。这一非对称设计已被 SGLang、TensorRT-LLM 与 <code>llama.cpp</code>（支持 <code>-ctk</code> / <code>-ctv</code> 独立配置）广泛吸收。</p>
+
+    <p><strong>KVQuant（Pre-RoPE + 非均匀码本 + Attention Sink 保护，NeurIPS 2024）</strong>进一步发现，在旋转位置编码（RoPE）之后量化 Key 会因位置旋转打乱原本一致的通道离群特征，因而改在 <strong>Pre-RoPE</strong> 阶段按通道量化 Key；同时引入离线基于对角 Fisher 信息求得的非均匀数据类型 <code>nuqX</code>、1% 离群值致密-稀疏隔离，以及将序列最前若干个 <strong>Attention Sink Token（如前 5 个）保留在 FP16</strong>。KVQuant 在 3-bit 下困惑度退化 &lt;0.1，在 2-bit 长文 Passkey 检索中达到 <strong>&gt;98%</strong> 准确率（显著超越同期 3-bit KIVI 的 68%–76%），首次实现单张 A100-80GB 运行 1M 上下文 LLaMA-7B。</p>
+
+    <p><strong>GEAR（三元误差恢复分解）</strong>针对长思维链推理中 KV 量化误差步步累积的问题，采用“<strong>极低比特量化主体（如 KIVI/KCVT） + 逐头低秩矩阵（幂迭代 SVD 捕获相干残差） + 稀疏离群矩阵（修复离散极值）</strong>”三元协同框架与流式批压缩缓冲。在 LLaMA3-8B 的 8-shot GSM8K-CoT 评测中，2-bit GEAR 取得 <strong>54.59%</strong>（持平 FP16 基线 54.21%，大幅领先裸 KIVI 的 30.17%），并降低峰值显存最高 2.39&times;。</p>
+
+    <h3 id="sec-3-3">3.3 2026 焦点技术与现实审视：NVFP4 KV 与 Google TurboQuant</h3>
+
+    <p>2026 年 KV Cache 量化涌现出两条前沿工程化路径，但独立生产评测揭示了宣传指标与真实运行代价之间的显著鸿沟。</p>
+
+    <p>一是 <strong>NVFP4 KV Cache</strong>。vLLM 0.32+、TensorRT-LLM 与 SGLang 相继集成块缩放 NVFP4 KV 支持，实测较 BF16 扩容 <strong>3.3–3.4&times;</strong>。然而据 JarvisLabs 实测与 SGLang 初步评测，其鲁棒性因模型规模和任务而剧烈分化：200B 以上大模型与 Qwen3.8-27B 容忍度较好，但 Gemma 4 31B 在 128K MRCR 长文检索下掉点达 5.5 分，而 GPT-OSS-120B 在高难数学题 AIME25 上启用 FP4 KV 后得分甚至腰斩（同期 GSM8K 几乎未受影响）。</p>
+
+    <p>二是 <strong>Google TurboQuant（ICLR 2026）的理论突破与独立实测纠偏</strong>。2026 年 3 月 Google Research 发布的 <strong>TurboQuant</strong> 是一种完全<strong>免校准、数据无关（Data-Oblivious）</strong>的在线向量量化管线：第一阶段 <strong>PolarQuant</strong>（AISTATS 2026）对 KV 向量施加随机正交旋转与递归极坐标变换，使坐标分布趋近已知分布从而直接套用静态预计算的 Lloyd-Max 标量量化器，省去每块缩放因子开销；第二阶段用 1-bit <strong>QJL（Quantized Johnson-Lindenstrauss）</strong> 随机投影符号位修正第一阶段残差，理论上保证注意力内积无偏，失真率逼近香农下界的约 2.7&times;。官方博客及部分解读宣称 ~3–3.5 bit 下可实现近零损及 6&times; 内存压降（注：不同摘要在 6&times; 口径上存在对 FP32 还是 FP16 基准的混用，针对 FP16 的实际有效压缩倍率约为 4–5&times;，如 Qwen2.5-3B 8K 缓存从 289 MB 压至约 58 MB）。</p>
+
+    <p>2026 年 5 月 <strong>Red Hat AI 与 vLLM 团队</strong>在 Llama-3.3-70B、Qwen3-30B-A3B 与 200B+ 参数 MiniMax-M2.7 上进行的独立综合评测，以及多组开源 PyTorch/MLX/Triton 复现，给出了远比论文审慎的生产级结论：第一，<strong>1-bit QJL 在 &le;3-bit 下反而伤害精度</strong>，其引入的随机方差经 Softmax 放大后恶化注意力分布，因此 vLLM 最终主推的是关闭 QJL、带范数校正的纯 MSE 变体（<code>turboquant_k8v4</code>、<code>turboquant_4bit_nc</code>）；第二，<strong>3-bit 变体在超长上下文与高难推理上显著崩塌</strong>——在 Qwen3-30B-A3B 256K MRCR 检索中，FP8（43.1%）与 <code>TQ k8v4</code>（43.0%）紧贴 BF16（45.8%），但 <code>TQ 3bit-nc</code> 跌至 <strong>31.2%</strong>（相对损失超 30%）；在 AIME25 与 LiveCodeBench-v6 等推理集上，3-bit 变体平均暴跌约 <strong>20 个百分点</strong>（即使在 200B+ MiniMax-M2.7 上仍掉点达 ~8 分）；第三，<strong>在线反量化税拖累常规吞吐</strong>——由于缺少硬件原生注意力算子，TurboQuant 必须在线反量化回 BF16，使常规延迟较 BF16 慢 <strong>10%–68%</strong>、离线吞吐降至 <strong>66%–80%</strong>；仅在显存彻底饱和、BF16 因排队导致 P99 TTFT 飙至 ~17 秒的极端突发负载下，TurboQuant 凭容量优势将 P99 TTFT 压至 &lt;3.5 秒，但同一压力测试中原生硬件加速的 <strong>FP8 不仅拿下最低的 ~1.3 秒 P99 TTFT，且解码速度接近 BF16 的 2 倍</strong>。由此可见，2026 年 KV Cache 生产选型铁律极为明确：<strong>默认开启 FP8；仅当 2&times; 容量仍无法装下超长上下文且可接受吞吐折损时，再采用 4-bit 级 TurboQuant（<code>k8v4</code> / <code>4bit_nc</code>）或经任务压测通过的 NVFP4 KV</strong>。</p>
+
+    <!-- Chart 2: KV Cache Memory, MRCR & Throughput -->
+    <figure class="viz-card" id="viz2-card">
+      <div class="viz-title">FP8 兼得容量与 100% 吞吐，激进 <b class="red">3-bit TurboQuant</b> 在超长上下文出现显著精度与速度折损</div>
+
+      <div class="viz-panel-header">
+        <div>
+          <span class="viz-panel-title">单条 128K 上下文序列 KV Cache 显存占用（GiB）</span>
+          <span class="viz-panel-unit"> · 架构压缩与数值量化呈乘性叠加</span>
+        </div>
+        <div class="viz-legend" style="margin-bottom:0;">
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-fp4);"></span>Llama-3.1-70B (GQA)</span>
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-mint);"></span>DeepSeek-V3 (MLA)</span>
+        </div>
+      </div>
+      <div class="viz-chart-host" id="viz2-chart-memory"></div>
+
+      <div class="viz-divider"></div>
+
+      <div class="viz2-bottom-grid">
+        <div>
+          <div class="viz-panel-title">256K 长文检索准确率（MRCR AUC, %）</div>
+          <div class="viz-panel-unit" style="margin:2px 0 6px;">Qwen3-30B-A3B-Instruct-2507 实测</div>
+          <div class="viz-chart-host" id="viz2-chart-mrcr"></div>
+        </div>
+        <div>
+          <div class="viz-panel-title">相对 BF16 离线吞吐量（%）</div>
+          <div class="viz-legend" style="margin:3px 0 6px;">
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-fp4);"></span>Qwen3-30B</span>
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-warn);"></span>Llama-3.3-70B</span>
+          </div>
+          <div class="viz-chart-host" id="viz2-chart-throughput"></div>
+        </div>
+      </div>
+
+      <figcaption class="viz-caption">
+        上层对比单条 128K 上下文序列在不同 KV 精度下的显存占用（GiB），可见权重架构压缩（DeepSeek-V3 MLA）与数值量化呈乘性叠加，BF16 至 FP8 可将 Llama-3.1-70B 单序列 KV 从 40.00 GiB 砍半至 20.00 GiB。下层摘自 2026 年 5 月 Red Hat AI 与 vLLM 团队对 Qwen3-30B-A3B-Instruct-2507（256K 上下文）的独立生产基准：FP8 与 TQ k8v4 在 256K 长文检索（MRCR AUC）中紧贴 BF16 基线，但 FP8 借原生硬件内核维持 100% 离线吞吐，而所有 TurboQuant 变体因在线反量化税吞吐降至 73%–80%，且 3-bit 变体（k3v4-nc / 3bit-nc）准确率大幅滑坡至 33.5% 与 31.2%。
+      </figcaption>
+      <div class="viz-sources">
+        数据来源：架构理论显存核算（Llama-3.1-70B GQA / DeepSeek-V3 MLA）；<a href="https://vllm.ai/blog/2026-05-11-turboquant" target="_blank" rel="noopener noreferrer">vLLM &amp; Red Hat AI (2026-05-11)</a>
+      </div>
+    </figure>
+
+    <hr />
+
+    <!-- ==================== SECTION 4 ==================== -->
+    <h2 id="sec-4">四、训练侧量化：从 QAT、量化微调到原生低比特预训练</h2>
+
+    <p>当目标位宽低于 4-bit、模型重度过训练或需要端侧极致效率时，纯 PTQ 往往触及精度天花板。训练侧量化通过在前向传播中模拟低比特数值约束（Fake Quantization）或直接采用低比特硬件算子参与前反向计算，使权重主动适应离散网格。</p>
+
+    <h3 id="sec-4-1">4.1 量化感知训练（QAT）的高性价比演进</h3>
+
+    <p>传统 QAT 在反向传播中借直通估计器（STE）绕过离散舍入零梯度障碍，但全参数训练对大模型开销过高。2023 至 2026 年该方向实现了从昂贵蒸馏向轻量可控的跨越。</p>
+
+    <p>早期的 <strong>LLM-QAT</strong>（Meta）利用预训练模型自生成合成语料做免数据知识蒸馏，在低比特下较早期 PTQ 提升 17%–27%，但 7B 模型全参训练耗时约 90 小时。<strong>EfficientQAT</strong>（OpenGVLab）则提出<strong>块级全参数训练（Block-AP）</strong>与<strong>端到端量化参数训练（E2E-QP）</strong>两阶段解耦架构——第一阶段逐 Transformer 块联合优化权重与量化参数大幅压低显存；第二阶段冻结全部离散权重，仅端到端微调占总参约 1.5%（g64 下）的步长参数以消除跨块误差累积。该方法仅用<strong>单张 A100-80GB 耗时 41 小时（E2E-QP 仅需 34.2 GB 显存）即完成 Llama-2-70B 的 2-bit 均匀标量 QAT</strong>，平均零样本得分达 <strong>69.48%</strong>（距 FP16 的 72.41% 不足 3 分），以更小显存（19.2 GB vs 24.2 GB）超越全精度 Llama-2-13B（67.81%）。</p>
+
+    <p>Meta 的 <strong>ParetoQ</strong>（2025，已集成至 PyTorch TorchAO）进一步为不同亚 4-bit 位宽统一优选量化函数——1-bit 用弹性二值化（Elastic Binarization）、1.58/2-bit 用拉伸弹性量化（SEQ）、3/4-bit 用可学习步长量化（LSQ）。据官方发布基准，ParetoQ 600M 三值模型（55.5% 均分）甚至超越早期 3B 三值模型（54.5%），1B 三值版亦以 58.5% 远胜 1-bit era 1.3B（50.8%）与 LLM-QAT 1B（39.9%）；同时在 TritonBench 大矩阵测试中，其 2-bit 内核较 4-bit Machete 核快约 24%。结合最新算力最优 QAT 尺度律，业界普遍采用“全精度预训练 + 约 10% 算力预算执行 QAT 恢复”的混合路线，并可借助 <strong>TorchAO QAT + LoRA</strong> 将训练吞吐较朴素 QAT 提升 1.89&times;（在 OASST1 评测中恢复约 70%–83% 精度与困惑度损失，特定场景达 96%）——Meta 正是依托该管线交付了 Llama 3.2 端侧量化模型与仅占 ~440 MB、在安卓手机 CPU 跑出 &ge;30 tok/s 的 Llama Guard 3-1B-INT4。NVIDIA Model Optimizer 则同步推广<strong>量化感知蒸馏（QAD）</strong>用于 PTQ 掉点后的低成本精度挽回。</p>
+
+    <h3 id="sec-4-2">4.2 量化参数高效微调（Q-PEFT）与无损合并难题</h3>
+
+    <p>对于垂域定制微调（约 1K–50K 样本量级），冻结低比特底座并训练低秩适配器成为单卡微调标准范式。<strong>QLoRA</strong> 结合 4-bit <strong>NF4</strong>（正态分位非均匀编码）、<strong>双重量化（Double Quantization，将每 64 权重对应的 FP32 缩放因子二次量化为 FP8，额外节省约 0.37 bpw）</strong>与 CUDA <strong>分页优化器</strong>，实现单张 48 GB GPU 微调 65B 模型；据工程实践测算，7B 模型微调显存可从全参约 56 GB、普通 LoRA 约 22 GB 压至约 9.5 GB。但 QLoRA 存在两重制约：一是每步前向动态反量化使其训练吞吐仅约为全参微调的 0.8&times;（慢于普通 LoRA 的 ~1.4&times;）；二是部署时将 FP16 适配器合并回 4-bit 底座会导致模型退回 FP16 或重量化受损。</p>
+
+    <p>后续研究围绕初始化与无损合并持续突破：<strong>LoftQ</strong> 在微调前交替求解量化与 SVD 分解以最小化 <span class="math-inline">min<sub><var>Q</var>,<var>A</var>,<var>B</var></sub> &Vert;<var>W</var> &minus; <var>Q</var> &minus; <var>A</var><var>B</var><sup>T</sup>&Vert;<sub><var>F</var></sub></span>，使低秩分支先天吸收初始量化残差，在 QLoRA 无法收敛的 2-bit CoLA 等任务上稳定收敛；<strong>QA-LoRA</strong>（ICLR 2024）约束分组适配器参数与组量化零点对齐（如 g32），令训练后的适配器直接并入 INT4 零点而无需回退 FP16，代价是受限于仅调整零点的表达自由度；面向 2026 年原生微缩尺 4-bit 检查点（NVFP4/MXFP4），<strong>Scale-QLoRA</strong> 提出仅微调块级缩放字节而保持占文件体积约 90% 的 E2M1 码字平面完全不变，相比重算码字平面的 QAT-LoRA（最大权重差 ~3&times;10<sup>&minus;3</sup>、合并精度差 &le;0.2 pp），从构造上实现了真正的<strong>比特精确无损合并（最大权重差为 0）</strong>。</p>
+
+    <h3 id="sec-4-3">4.3 原生低比特预训练的工业跨越：FP8 &rarr; FP4 &rarr; 1.58-bit</h3>
+
+    <p>2025 至 2026 年大模型量化最具战略意义的进展，是从“事后压缩”迈向<strong>万亿 token 规模的原生低比特预训练</strong>，直接将训练算力、显存与跨节点通信成本砍半乃至进一步压缩。</p>
+
+    <h4>1. FP8 混合精度预训练全面工业化（DeepSeek-V3 与 FP8-Flow-MoE）</h4>
+
+    <p><strong>DeepSeek-V3</strong>（671B 总参 / 37B 激活，14.8T token，预训练仅耗 2.664M H800 GPU 小时且全程无不可恢复 Loss Spike）首次在开源超大规模模型上验证了 FP8 混合精度预训练的稳定性，相对 BF16 基线损失误差始终 <strong>&lt;0.25%</strong>。其核心并非简单切换数据类型，而是攻克了 Hopper 架构的底层数值限制：一是采用<strong>细粒度在线量化</strong>（激活 1&times;128 tile-wise、权重 128&times;128 block-wise），全张量统一使用高精度 <strong>E4M3</strong>，同时将 Embedding、输出头、MoE 门控、归一化与注意力保留在高精度，主权重与梯度累加保持 FP32；二是揭示并绕开了 <strong>Hopper Tensor Core 的 FP8 累加截断缺陷</strong>——Hopper FP8 矩阵乘内部累加寄存器仅保留 14-bit 级别有效精度（FP22：1 符号 + 8 指数 + 13 尾数），极端情况下误差可达 2%，DeepSeek 借定制内核（后开源为 <code>DeepGEMM</code>）每隔固定步长将部分和提升至 CUDA Core 的 FP32 寄存器累加，以可控的数据搬运代价换取长期训练稳健，并直接反向推动了 Blackwell/Rubin 硬件原生细粒度微缩尺设计的演进。2026 年，<strong>FP8-Flow-MoE</strong>（MLSys 2026）进一步消除 GEMM 边界反复量化/反量化引发的“双重量化误差”，通过仅调整指数位的<strong>缩放感知 FP8 转置</strong>与全程 FP8 通信/激活检查点，在 671B DeepSeek-V3 上于 EP=32 避免了 BF16 与常规块级 FP8 的 OOM，吞吐较常规块级 FP8 再提升 <strong>21%</strong>。</p>
+
+    <h4>2. FP4 原生预训练跨过 10 万亿 token 里程碑（NVIDIA NVFP4 与 AMD MXFP4）</h4>
+
+    <p>NVIDIA 团队在 2025 年底至 2026 年发表的里程碑研究（arXiv:2509.25149）首次在 <strong>12B 混合 Mamba-Transformer 模型（Nemotron-Nano-12B-v2 架构）上以 NVFP4 全程预训练 10 万亿 token</strong>，下游核心基准几乎追平 FP8 基线（MMLU-Pro <strong>62.58%</strong> vs FP8 <strong>62.62%</strong>；GSM8K-CoT <strong>79.53%</strong> vs <strong>79.45%</strong>；ARC-C <strong>71.93%</strong> vs <strong>72.01%</strong>）。需要注明的是，该论文定位为<strong>数值与收敛算法验证</strong>而非端到端墙钟速度实测；消融实验表明，若默认全层套用 NVFP4 会在早期发散，稳定收敛依赖四项缺一不可的护栏：</p>
+
+    <ol>
+      <li><strong>选择性高精度层</strong>：保留约 <strong>15%–16%</strong> 线性层为 BF16（12B 模型保留前 2 块与后 8 块，消融显示仅保留后 4 块亦可稳定收敛），并保持注意力、Embedding、输出头、归一化与优化器状态为高精度；在最后 18% 退火期（8.2T token 起）将前向切回 BF16，可将相对损失误差从 1.5% 降至 0.5%。</li>
+      <li><strong>局部随机 Hadamard 变换（RHT）</strong>：仅对反向权重梯度矩阵乘（<code>Wgrad</code>）输入施加 16&times;16 RHT 以压制块级离群值，实验发现施用于前向或 <code>Dgrad</code> 反而可能增大误差。</li>
+      <li><strong>权重二维块缩放（2D Block Scaling）</strong>：权重采用 <strong>16&times;16 二维块缩放</strong>（激活与梯度为 1&times;16 一维缩放），保证同一权重矩阵在前向与反向转置读取时量化表示严格一致。</li>
+      <li><strong>仅梯度随机舍入（Stochastic Rounding）</strong>：仅对反向梯度使用无偏随机舍入防止梯度偏置累积发散，权重与激活仍用普通最近偶数舍入（RTNE）。2026 年学术界进一步提出 <strong>Quartet II (MS-EDEN)</strong> 等更低方差无偏梯度估计器以优化 FP4 训练收敛。</li>
+    </ol>
+
+    <p>同一对照实验还在 8B 混合模型上定量比较了 NVFP4 与 MXFP4 的预训练效率：<strong>MXFP4 因 32 元素块更大且 E8M0 缩放较粗，需多消耗 36% 的训练 token（1.36T vs 1.00T）才能追平 NVFP4 的验证损失</strong>。尽管如此，开放标准 MXFP4 亦已大步走入工业实战：OpenAI 开源的 <strong>gpt-oss-120B（117B 总参 / 5.1B 激活）与 20B</strong> 原生采用 MXFP4 后训练其占总参约 90% 的 MoE 专家权重（4.25 bpw），使 120B 强推理模型可直接装入单张 80GB GPU；据 AMD 官方 MLPerf Training v6.1 报告，其在 MI355X 上通过 ALTO 配方（32&times;32 权重块复用前后向）跑通了 MXFP4 与 <strong>MXFP6</strong> 实用训练，在 32 卡 Flux.1 上较 B200 快 18.4%，Llama 训练较 B200 快约 12% 并逼近 B300；Thinking Machine Labs 则在 GB300 NVL72 上采用“前向 MoE 用 NVFP4 + 梯度用 MXFP8”的混合训练，较全 MXFP8 预训练提速 8%、RL 提速 20%。</p>
+
+    <h4>3. 原生 1.58-bit 三值架构（BitNet b1.58 2B4T）</h4>
+
+    <p>微软研究院于 2025 年开源的 <strong>BitNet b1.58 2B4T</strong> 是首个在 20 亿参数与 4 万亿 token 规模从头训练的原生 1-bit（三值）大语言模型。它将线性层替换为 <code>BitLinear</code>，前向用 absmean 量化将权重严格映射至 {-1, 0, +1}（理论信息量 log<sub>2</sub>(3) &approx; 1.585 bit），激活采用 per-token absmax INT8（衍生工作 <code>BitNet a4.8</code> 进一步探索混合稀疏 4-bit 激活），并搭配 <code>subln</code> 归一化与 ReLU<sup>2</sup> 激活函数。</p>
+
+    <p>据官方技术报告，BitNet b1.58 2B4T 非嵌入内存仅占 <strong>0.4 GB</strong>（对比同类 1B–2B 全精度模型的 1.4–4.8 GB），CPU 解码延迟低至 <strong>29 ms</strong>（对比 41–124 ms），单 token 估算能耗骤降至 <strong>0.028 J</strong>（对比 0.186–0.649 J），在 11 项综合基准上以 <strong>54.19%</strong> 均分（GSM8K 58.38%、MMLU 53.17%）比肩同级全精度模型并胜过 PTQ INT4 版 Qwen2.5-1.5B。官方 CPU 推理栈 <code>bitnet.cpp</code> 在 ARM CPU 上实测提速 <strong>1.37–5.07&times;</strong>、降能耗 55.4%–70.0%，在 x86 CPU 上提速 <strong>2.37–6.17&times;</strong>、降能耗 71.9%–82.2%，单 CPU 即可按人类阅读速度（5–7 tok/s）运行 100B 级三值模型；2026 年 4 月 ENERZAi 还通过定制底层内核首次在商用高通 QCS6490 Hexagon NPU 上跑通 BitNet 2B。但须清醒认识到其生态边界：存量全精度模型无法免重训直接无损转换为 1.58-bit，主流商用 GPU 与 NPU SDK 尚无原生三值算子支持，且微软模型卡目前仍将其定位为研发用途。</p>
+
+    <hr />
+
+    <!-- ==================== SECTION 5 ==================== -->
+    <h2 id="sec-5">五、特殊架构与前沿任务的量化挑战、失效模式与专用解法</h2>
+
+    <p>2025 至 2026 年的生产事故反复印证：将稠密短文本英语 LLM 的量化配方直接照搬到稀疏 MoE、长思维链推理、强化学习、多模态 VLM 与超长多语言场景，往往导致“离线 PPL 正常、线上效果崩坏”。</p>
+
+    <h3 id="sec-5-1">5.1 混合专家模型（MoE）的路由敏感性与通信量化</h3>
+
+    <p>2026 年主流前沿开源模型全面转向稀疏 MoE（如 DeepSeek-V3/V4、Llama 4 Scout/Maverick、Qwen3.5-397B、Kimi K3 2.8T）。由于全部专家权重（通常占总参 &gt;90%）必须常驻显存，量化直接决定硬件装机门槛——例如 Meta <strong>Llama 4 Scout</strong>（109B 总参 / 17B 激活）凭借动态 INT4 得以装入单张 80GB H100（但据 Fixstars 独立实测，单卡 H100 INT4 最大实用上下文仅约 35,000 tokens，远非宣传的 10M 上下文，8 卡亦仅达 2.5M）；而 <strong>DeepSeek-V3</strong>（671B）即便在 FP8 下权重也达 ~671 GB，超出标准 8&times;80GB H100 节点（640 GB）而不得不转向 H200 或多机部署。</p>
+
+    <p>MoE 量化存在三大专属风险与工业对策。第一，<strong>路由门控与共享专家高度敏感</strong>：量化路由门控（Router Gate）易引发专家路由翻转，而常驻激活的<strong>共享专家</strong>承载通用骨架，量化共享专家（如在 Qwen3.5 上）会导致显著掉点。成熟生产方案采取严格角色分层——例如 <strong>DeepSeek-V4-Flash</strong> 仅将占体积大头的路由专家压至 <strong>W4A4 MXFP4</strong>，注意力线性层与共享专家保留 <strong>W8A8 MXFP8</strong>，路由门控等保持高精度。第二，<strong>冷门专家校准饥饿</strong>：常规小校准集经路由后可能漏掉冷门专家，导致其缩放因子停留在默认 <code>1.0</code> 而输出乱码。工程上须在 <code>llm-compressor</code> 等工具中开启全专家校准（<code>moe_calibrate_all_experts=True</code>）并核验导出缩放张量；算法侧如 <strong>EAQuant</strong> 与 <strong>MoEQuant</strong> 引入专家级校准均衡与路由 Logits 分布对齐损失，在 W4A4/W3A4 下提升 MoE 推理均分 1.15%–2.28%；极低比特前沿（<strong>GEMQ</strong>、<strong>BitsMoE</strong>、<strong>QMoE</strong>）则借线性规划按专家敏感度动态分配位宽或抽取共享谱基，实现 2.5 bpw Mixtral-8&times;7B（87 GB &rarr; 16 GB）乃至 0.8 bpw 1.6T SwitchTransformer（&lt;160 GB）。第三，<strong>跨卡 All-to-All 通信量化</strong>：在跨节点专家并行（EP）下，DeepSeek <strong>DeepEP</strong> 与 TensorRT-LLM <strong>NVLinkOneSided</strong> 均采用“先量化后分发”的格式无关透明载荷传输，实测分发提速几乎贴合字节压缩比；PyTorch 团队在 B200 上实测 671B DeepSeek-V3 训练显示，DeepEP（+32%）与原生 MXFP8 Grouped GEMM 完美正交叠加，合计带来 <strong>+41%</strong> 端到端吞吐提升。</p>
+
+    <h3 id="sec-5-2">5.2 长链推理模型（Reasoning / CoT）的精度悬崖与“过度思考”悖论</h3>
+
+    <p>长思维链（CoT）推理模型动辄生成数千至数万 token，微小数值扰动在自回归长链上逐步放大。Liu 等人（COLM 2025）在 DeepSeek-R1 蒸馏系列与 QwQ 上开展的系统实证揭示了三条核心规律：高难竞赛题（AIME-120）的量化掉点幅度最高可达简单题（GSM8K）的 <strong>4 倍</strong>；蒸馏型推理模型（DeepSeek-R1-Distill）对量化的抗性普遍强于纯 RL 推理模型（如 QwQ）；按位宽划分，<strong>8-bit（W8A8KV8）近乎无损</strong>，<strong>4-bit 仅权重（推荐 AWQ/GPTQ）或 4-bit KV（KVQuant*）可将掉点控制在 ~1–2% 以内</strong>，但 3-bit 权重掉点急剧扩大，而在 1.5B/7B 中小推理模型上直接套用 <strong>W4A4KV4 MXFP4</strong> 会触发彻底崩塌（DeepSeek-R1-Distill-Qwen-7B 五项均分从 63.30% 暴跌至 <strong>2.90%</strong>，AIME-120 与 LiveCodeBench 归零；采用仿射平坦化的 FlatQuant 虽挽救至 52.94% 仍掉点 10.36 分）。反之，超大参数量本身构成强大缓冲：据 NVIDIA 技术博客披露，<strong>671B 参数的 DeepSeek-R1-0528</strong> 经细粒度 NVFP4 PTQ 后核心任务掉点 &le;1%（AIME 2024 甚至略高 2%），而社区对 32B 蒸馏模型的 <code>Q4_K_M</code> 评测亦基本无损。</p>
+
+    <p>关于“量化是否拉长思维链”，2025 至 2026 年出现了关键的<strong>实证反转与新机制发现</strong>。早期 COLM 2025 评测曾报告量化未增加输出长度；但 Meta FAIR 团队在 NeurIPS 2026 发表的专题研究《Quantized Reasoning Models Think They Need to Think Longer, but They Do Not》与独立评测机构 The Kaitchup 对 <strong>Qwen3.5</strong> 的测试共同揭示了极具破坏性的<strong>“过度思考（Overthinking）与截断雪崩”</strong>：在激进 PTQ 下，量化模型与全精度模型在推理关键分支点产生 KL 分布偏离，即便模型已在思维链中段推导出正确答案，仍会反复自我怀疑（频发“Wait”、“But”开启冗余分支）直至撞破输出长度上限而无法作答。实测显示，3-bit AWQ 使 DeepSeek-R1-Distill-Qwen-1.5B 在 MATH-500 上的平均 CoT 长度暴涨 <strong>4.5 倍（5.2K &rarr; 23.4K tokens）</strong>，3-bit GPTQ 与 FlatQuant 令过度思考型错误翻倍至三倍；而在开启思考模式的 <strong>Qwen3.5</strong> 上，INT4 量化令 AIME25 触发 32K 截断的比例从原版 <strong>~30% 翻倍至 ~70%</strong>——“权重本身并未明显变笨，只是想得太多以致答不完”。NeurIPS 2026 研究提出的免训练推理期过度思考标记惩罚，可将此类错误压降最高 58%、缩短 CoT 12%–23% 且维持甚至提升准确率。</p>
+
+    <h3 id="sec-5-3">5.3 强化学习（RLVR / GRPO）中的低精度训练-推理不匹配崩溃</h3>
+
+    <p>在 2025–2026 年主导推理能力跃升的大规模强化学习（GRPO/RLVR）训练中，在线 Rollout 采样常占绝大部分耗时。但 ByteDance Seed（COLM 2026）、Jet-RL、<code>verl</code> 与 LMSYS 的系列调查发现，业界常用的 <strong>BF16 训练 + FP8 推理采样</strong>混合管线暗藏致命的<strong>训练-推理不匹配（Training-Inference Mismatch, TIM）</strong>故障。</p>
+
+    <p>尽管单步 BF16 与 FP8 Log-prob 差值微小，但在长思维链与多轮工具调用轨迹中误差持续累积，尤其在<strong>低概率 Token</strong> 上被剧烈放大，致使重要性采样比失真、<strong>负优势（Negative-Advantage）错误 Token 被 PPO/GRPO 裁剪机制系统性过度裁剪（Over-clipping）</strong>；本应抑制乱码和病态输出的负梯度骤然消失，最终在训练中期突发熵爆炸与模型崩塌。LMSYS 实测进一步表明，该不匹配随 MoE 架构与参数规模扩张（从 30B 到 235B 乃至 1T）愈演愈烈。</p>
+
+    <p>工业界已形成两套成熟防线：在 <strong>BF16 训练 + FP8 采样</strong>架构下，必须强制启用 <strong>Token 级截断重要性采样（TIS / MIS）</strong> 校正分布偏移（<code>verl</code> 实测确认开启 TIS 后 FP8 Rollout 在获得 12%–35%+ 采样提速的同时对齐 BF16，而若叠加未校准缩放的 FP8 KV Cache，其单步不匹配度甚至高于线性层 FP8 本身）；面向百亿至千亿级 MoE 强化学习，<strong>端到端统一 FP8 精度流（FP8 E2E / Jet-RL / FP8-TI）</strong>强制训练前向图与推理引擎采样图共享一致的 FP8 量化粒度与算子语义（仅保留高精度主权重），从源头大幅收窄训练-推理 Log-prob 差距，已成为 2026 年大规模低精度 RL 的稳定标配。</p>
+
+    <h3 id="sec-5-4">5.4 多模态大模型（VLM）的视觉主导退化与模态均衡量化</h3>
+
+    <p>视觉-语言模型（VLM）包含 ViT 视觉编码器、跨模态投影器与 LLM 主干，直接套用纯文本 PTQ 会触发严重的<strong>视觉 Token 主导退化（Visual Token Dominance）</strong>。清华大学团队的 <strong>MBQ</strong>（CVPR 2025）通过计算 SFT 损失梯度定量揭示：因视觉信号存在高空间冗余，单视觉 Token 扰动对语言输出的梯度影响仅为语言 Token 的 <strong>0.1&times;</strong>；然而高分辨率图像往往生成海量视觉 Token，在数量上压倒文本指令，导致常规 MSE/Hessian 校准过度迎合冗余视觉激活而严重伤害语言语义。</p>
+
+    <p>针对此机理，<strong>MBQ</strong> 采用基于一阶泰勒展开推导的梯度加权 <strong>MAE 模态均衡目标</strong>，并按计算瓶颈将 ViT 与 Prefill 量化为 W4A8、Decode 采用定制 W3A16 融合核，在 LLaVA-onevision-7B W4A8 上较 SmoothQuant 提升 <strong>11.6%</strong>（将无输出/乱码严重故障由 149 例压至 45 例），在 72B W3A16 上领先 AWQ 达 <strong>18.5%</strong>。同期 <strong>MQuant</strong>（ACM MM 2025）提出<strong>模态特定静态缩放（MSQ）</strong>化解图文尺度悬殊；<strong>VLMQ</strong> 用梯度重要性加权 Hessian，在 2-bit Qwen2-VL-7B 上取得 +16.45% 提升；<strong>Q-VLM</strong> 则借跨层熵依赖优化分块。在常规工程部署中，若未采用 VLM 专用校准算法，应优先将视觉编码器与多模态投影器保留在 FP16/BF16 或至少 FP8，避免施加 4-bit 以下压缩。</p>
+
+    <h3 id="sec-5-5">5.5 长上下文、多语言、安全对齐与校准集隐性风险</h3>
+
+    <p>在通用短英文测试之外，四类隐蔽失效模式正在成为生产上线的主要拦路虎：</p>
+
+    <ol>
+      <li><strong>长上下文与非英语 5 倍退化</strong>：Mekala 等人（EMNLP 2025）对 5 款主流模型（Llama-3.1 8B/70B、Qwen-2.5 7B/32B/72B）在 64K–128K 长输入任务（RULER、ONERULER、NOCHA）上的系统评测表明：8-bit 高度稳健（<strong>FP8 仅降 0.2%，GPTQ-INT8 降 0.8%</strong>），4-bit 内部呈明显分化（<strong>AWQ -1.8%、GPTQ-INT4 -2.7%、BNB-NF4 -6.9%</strong>）；在 128K 长文检索中，4-bit 平均降幅高达 <strong>23%</strong>（BNB-NF4 在 Llama-3.1-70B ONERULER 上单任务暴跌达 <strong>59%</strong>），推测与超长序列中 RoPE 位置编码舍入误差累积有关。尤为严峻的是，<strong>非英语语言的长文检索量化掉点可达英语的 5 倍</strong>，且模型个体差异极大（同为 70B 级，Qwen-2.5-72B 在 BNB-NF4 下几乎无损，而 Llama-3.1-70B 平均狂跌 32%）。</li>
+      <li><strong>安全对齐回退（Alignment Regression）</strong>：2025–2026 年多项安全审计揭示，RLHF/DPO 构建的安全拒答能力高度集中于约 <strong>0.5% 的脆弱安全关键参数子空间</strong>（呈现尖锐局部极小值），常规以困惑度为导向的 PTQ 与 QAT（如 QLoRA/STE）均会削弱安全护栏，触发有害提示下的“行为翻转”。对此，<strong>AAQ</strong> 通过对比微调安全模型与未对齐基座模型的 Logits 施加拉-推对比损失，可在 W4A4 下守住对齐；<strong>Q-resafe</strong> 则微调极少量安全关键权重恢复拒答防线。</li>
+      <li><strong>多轮工具调用静默失效</strong>：面向 Agent 的实证研究与生产指南指出，严格 JSON 语法与多轮 Function Calling 是 4-bit 量化中最先受损的能力之一，且常表现为“格式看似完整但参数调用出错”的静默失败。</li>
+      <li><strong>校准集采样方差</strong>：Williams &amp; Aletras（ACL 2024）经 19,800 次评测证实，即便从同一源语料随机抽取不同 128 条校准样本，下游任务 BoolQ 与 RTE 的准确率波动仍可达 <strong>6.6%–9.4%</strong>，而同期 WikiText PPL 变化仅 &plusmn;0.18。因此生产校准绝不可沿用开源默认 WikiText 样本，必须采用贴合目标业务分布（含思维链对话、代码、多语言与工具模板）的 512–1024+ 条校准集。</li>
+    </ol>
+
+    <p>下图整合了 COLM 2025 高难推理量化基准与 EMNLP 2025 超长上下文量化基准的实测数据，清晰勾勒出 8-bit 安全区、4-bit 分化区与激进低比特崩塌区之间的边界。</p>
+
+    <!-- Chart 3: Accuracy Cliffs -->
+    <figure class="viz-card" id="viz3-card">
+      <div class="viz-title">高难推理与超长上下文划出清晰“精度悬崖”：<b>8-bit 稳健、4-bit 分化、3-bit 与裸 W4A4 易崩塌</b></div>
+
+      <div class="v3-panel">
+        <div class="v3-panel-header">
+          <div>
+            <span class="viz-panel-title">高难推理五项基准均分（%）</span>
+            <span class="viz-panel-unit"> · DeepSeek-R1-Distill-Qwen-7B · COLM 2025</span>
+          </div>
+          <div class="viz-legend" style="margin-bottom:0;">
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-baseline-dark);"></span>BF16 基线</span>
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-fp4);"></span>安全区（掉点 &lt;2%）</span>
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-warn);"></span>预警区（3-bit / FlatQuant W4A4）</span>
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-danger);"></span>崩溃区</span>
+          </div>
+        </div>
+
+        <div class="v3-ref-row">
+          <div></div>
+          <div class="v3-ref-area">
+            <span class="v3-ref-badge" id="viz3-bf16-badge">BF16 基线 63.30%</span>
+          </div>
+        </div>
+        <div class="v3-body">
+          <div class="v3-grid-overlay" id="viz3-upper-grid"></div>
+          <div id="viz3-upper-rows"></div>
+        </div>
+        <div class="v3-axis-row">
+          <div></div>
+          <div class="v3-axis-track" id="viz3-upper-axis"></div>
+        </div>
+        <div class="v3-axis-unit">五项推理基准平均准确率（%，满分 100%，图示区间 0–75%）</div>
+        <div class="v3-mobile-caveat">注：MXFP4 W4A4KV4 崩溃（2.90%）仅针对 7B 蒸馏小模型；671B DeepSeek-R1 用 NVFP4 掉点 &le;1%。</div>
+      </div>
+
+      <div class="v3-panel" style="margin-bottom:4px;">
+        <div class="v3-panel-header">
+          <div>
+            <span class="viz-panel-title">长上下文相对 BF16 平均精度掉点（百分点）</span>
+            <span class="viz-panel-unit"> · 跨 5 款主流模型 · EMNLP 2025</span>
+          </div>
+          <div class="viz-legend" style="margin-bottom:0;">
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-mint);"></span>8-bit 稳健</span>
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-warn);"></span>4-bit 校准法</span>
+            <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--c-danger);"></span>高危 4-bit（BNB-NF4）</span>
+          </div>
+        </div>
+
+        <div class="v3-body">
+          <div class="v3-grid-overlay" id="viz3-lower-grid"></div>
+          <div id="viz3-lower-rows"></div>
+        </div>
+        <div class="v3-axis-row">
+          <div></div>
+          <div class="v3-axis-track" id="viz3-lower-axis"></div>
+        </div>
+        <div class="v3-axis-unit">相对 BF16 基线的平均精度变化（百分点，0 表示无损，向左延伸表示掉点加剧）</div>
+
+        <div class="v3-risk-callout">
+          <strong>EMNLP 2025 极端风险边界：</strong>
+          <span>128K 检索 4-bit 均降达 <b>-23%</b></span>
+          <span>|</span>
+          <span>非英语掉点可达英语 <b>5&times;</b></span>
+          <span>|</span>
+          <span>BNB-NF4 极端单任务暴跌 <b>-59%</b></span>
+        </div>
+      </div>
+
+      <figcaption class="viz-caption">
+        上层为 DeepSeek-R1-Distill-Qwen-7B 在五项高难推理基准（AIME-120、MATH-500、GSM8K、GPQA-Diamond、LiveCodeBench）上的平均准确率实测：8-bit 联合量化（FlatQuant W8A8KV8 达 64.18%）与 4-bit 仅权重（GPTQ 63.87%、AWQ 62.16%）紧贴 BF16 基线（63.30%），3-bit 权重掉点扩大至 4.5–6.8 个百分点，而小模型直接应用 W4A4KV4 MXFP4 出现灾难性崩溃（2.90%，AIME 归零），FlatQuant W4A4KV4 虽挽救至 52.94% 仍损失超 10 分。下层为跨五款主流模型（Llama-3.1 8B/70B、Qwen-2.5 7B/32B/72B）在长上下文任务上的相对 BF16 平均掉点（百分点）：FP8（-0.2）与 GPTQ-INT8（-0.8）高度稳健，4-bit 内部呈清晰梯队 AWQ（-1.8）优于 GPTQ（-2.7）远优于 BNB-NF4（-6.9）。
+      </figcaption>
+      <div class="viz-sources">
+        数据来源：
+        <a href="https://arxiv.org/html/2504.04823v1" target="_blank" rel="noopener noreferrer">Quantization Hurts Reasoning (COLM 2025)</a>；
+        <a href="https://aclanthology.org/2025.emnlp-main.479.pdf" target="_blank" rel="noopener noreferrer">Does Quantization Affect Models' Performance on Long-Context Tasks? (EMNLP 2025)</a>；
+        <a href="https://arxiv.org/html/2505.20276v3" target="_blank" rel="noopener noreferrer">arXiv 2505.20276</a>。
+      </div>
+    </figure>
+
+    <hr />
+
+    <!-- ==================== SECTION 6 ==================== -->
+    <h2 id="sec-6">六、硬件原生支持、底层内核与软件生态格局（2026 全景）</h2>
+
+    <p>量化的理论压缩比能否兑现为低延迟与低每百万 Token 成本，完全取决于<strong>芯片算术单元、底层 GEMM/Attention 内核与推理引擎栈</strong>的三层协同。2026 年的算力生态已全面步入“微缩尺 FP4 + 288 GB 大容量 HBM + 统一内存”的新阶段。</p>
+
+    <h3 id="sec-6-1">6.1 2026 主流云端与端侧硬件量化算力全景</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>硬件平台</th>
+            <th>架构代际</th>
+            <th>单芯内存容量与带宽</th>
+            <th>稠密 FP8 / FP4 算力（单芯）</th>
+            <th>原生低比特量化支持</th>
+            <th>典型部署定位与经济性特征（2026）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>NVIDIA H100 SXM</strong></td>
+            <td>Hopper (SM90)</td>
+            <td>80 GB HBM3 / 3.35 TB/s</td>
+            <td>1,979 TF FP8 / 无 FP4</td>
+            <td>FP8 (E4M3/E5M2), INT8</td>
+            <td>成熟 FP8 基线；无原生 FP4，加载 NVFP4 退化回 W4A16</td>
+          </tr>
+          <tr>
+            <td><strong>NVIDIA H200 SXM</strong></td>
+            <td>Hopper (SM90)</td>
+            <td>141 GB HBM3e / 4.80 TB/s</td>
+            <td>1,979 TF FP8 / 无 FP4</td>
+            <td>FP8, INT8</td>
+            <td>风冷长上下文推理主力，单卡可装 FP8 70B + 大 KV 池</td>
+          </tr>
+          <tr>
+            <td><strong>NVIDIA B200 SXM</strong></td>
+            <td>Blackwell (SM100)</td>
+            <td>180–192 GB HBM3e / 8.0 TB/s</td>
+            <td>4,500 TF FP8 / 9,000 TF FP4</td>
+            <td>NVFP4, MXFP4/6/8, FP8</td>
+            <td>首代原生 FP4 数据中心主力；但 8 卡 1.44 TB 难单机装下 2.8T MoE</td>
+          </tr>
+          <tr>
+            <td><strong>NVIDIA B300 / GB300</strong></td>
+            <td>Blackwell Ultra (SM103)</td>
+            <td>288 GB HBM3e / 8.0 TB/s</td>
+            <td>4.5–5 PF FP8 / 13.5–15 PF FP4</td>
+            <td>NVFP4, MXFP4/6/8, FP8</td>
+            <td>2026 推理主力标杆；机柜级 GB300 NVL72 (20 TB) 在每兆瓦吞吐占优</td>
+          </tr>
+          <tr>
+            <td><strong>NVIDIA Rubin (出货版)</strong></td>
+            <td>Rubin (SM107)</td>
+            <td>288 GB HBM4 / 19.2 TB/s</td>
+            <td>17.5 PF FP8 / 35 PF 稠密 FP4（推理稀疏 50 PF）</td>
+            <td>第三代 Transformer Engine 自适应 NVFP4/MXFP</td>
+            <td>2026 下半年量产交付；MLPerf 预览实测 DeepSeek-R1 单卡吞吐为 B300 约 2.06&times;</td>
+          </tr>
+          <tr>
+            <td><strong>AMD Instinct MI355X</strong></td>
+            <td>CDNA 4</td>
+            <td>288 GB HBM3e / 8.0 TB/s</td>
+            <td>5,033 TF FP8 / 10,066 TF FP4</td>
+            <td>MXFP4/6/8, MXINT8, FP8</td>
+            <td>大容量性价比强劲；288 GB 令 MLPerf 交互模式胜 B200/B300，Kimi K3 达 48 tok/s/$</td>
+          </tr>
+          <tr>
+            <td><strong>Apple M3 / M5 Ultra</strong></td>
+            <td>Apple Silicon 统一内存</td>
+            <td>最高 512 GB / 0.82–1.2 TB/s</td>
+            <td>M5 集成 GPU 神经加速器</td>
+            <td>MLX 4-bit/8-bit，M5 预览 NVFP4</td>
+            <td>本地大容量零拷贝标杆；4&times;M5 Ultra Thunderbolt 5 RDMA 可跑 816B 模型</td>
+          </tr>
+          <tr>
+            <td><strong>端侧 ARM CPU / NPU</strong></td>
+            <td>ARM SME2 / 高通 Hexagon</td>
+            <td>8–32 GB LPDDR5X</td>
+            <td>45–60 TOPS (INT8 NPU)</td>
+            <td>INT4 (Q4_0) / INT8</td>
+            <td>隐私离线与端侧 Agent；依赖 KleidiAI / XNNPACK / QNN / 定制 1.58-bit 核</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note-text">
+      <strong>规格口径说明：</strong>NVIDIA B200 单卡可用显存在 MLPerf 与 DGX 标书中常记为 180 GB（8 卡 1.44 TB），部分官方材料按物理封装圆整为 192 GB；HGX B300 8 卡可用总内存标称为 2.1 TB（约 270–279 GB/卡），GB300 NVL72 为 288 GB/卡；NVIDIA Rubin 2026 年 10 月实际出货规格将 HBM4 带宽由初步公布的 22 TB/s 下调至 19.2 TB/s（NVLink 6 调至 3.0 TB/s），但 35 PFLOPS 稠密 NVFP4 训练与 50 PFLOPS 稀疏推理算力不变。
+    </div>
+
+    <p>2026 年基础设施格局出现了一个决定性转折：<strong>显存容量与每兆瓦吞吐正超越纯峰值 FLOPS 成为主导因素</strong>。在 MLPerf Inference v5.1/v6.1 评测中，NVIDIA 基于 NVFP4 权重与 FP8 KV Cache，在 GB300 NVL72 上录得 DeepSeek-R1（671B）单卡离线推导吞吐 <strong>5,842 tok/s/GPU</strong>（较 GB200 NVL72 的 4,024 高 45%，约为非验证 Hopper 基线的 5 倍），CoreWeave 在 GPT-OSS-120B 上更跑出 16,635 tok/s/GPU；据 Artificial Analysis 的 AA-AgentPerf 首批评测，Vera Rubin NVL72 依托 19.2 TB/s HBM4 带宽在 DeepSeek V4 Pro 上实现高达 GB300 NVL72 <strong>~5.7&times;</strong> 的每兆瓦总吞吐。与此同时，AMD <strong>Instinct MI355X</strong> 凭 288 GB HBM3e 与原生 MXFP4 走出差异化破局——在 MLPerf 严苛延迟的 Interactive 场景下包揽前七席中的六席（73,608 tok/s，领先 B200 19%、领先顶配 B300 4%）；而在需要 ~1.5 TB MXFP4 权重的 <strong>2.8T 参数 Kimi K3</strong> 上，据 Wafer 2026 年 7 月现货算力基准测试，单台 8 卡 B200（1.44 TB）因装不下被迫双机跨节点 TP16 导致成本吞吐跌至 <strong>7 tok/s/$</strong>，而单台 8 卡 MI355X（2.3 TB）跑出 <strong>48 tok/s/$</strong>（对比单台 B300 的 <strong>33 tok/s/$</strong>），成为超大规模 MoE 高性价比与去单一厂商绑定的关键选项。</p>
+
+    <h3 id="sec-6-2">6.2 底层量化内核演进与“静默回退”陷阱</h3>
+
+    <p>算法精度与理论算力之间隔着极高壁垒的底层 GPU 内核工程。面向 W4A16，Elias Frantar 开发的 <strong>Marlin</strong> 内核专为 Ampere（SM80）优化，结合 L2 缓存驻留、权重交错重排、<code>LOP3</code> 位逻辑极速反量化与条带划分，在批大小 16–32 下仍逼近显存带宽极限（Llama-2 实测加速达 3.33&times;）；针对 Hopper（SM90），Red Hat / Neural Magic 基于 CUTLASS 3.5.1 推出继任核 <strong>Machete</strong>，将混合输入上转型流水线隐藏在异步搬运与张量核计算中，使单张 H100 即可在严格延迟 SLA（中位 TTFT &lt;250 ms、TPOT &lt;100 ms）下稳定服务 Llama-3.1-70B。到 2026 年，开源内核生成器 <strong>FlashInfer</strong>（Apache-2.0）已成为 vLLM、SGLang 与 TensorRT-LLM 的共同底层核心，统一提供 FlashAttention-2/3、CUTLASS FP8/FP4、DeepSeek MLA、MXFP8、SVDQuant NVFP4 与量化 MoE 融合算子，并在 SM10.x Blackwell 上被 vLLM 0.33.0 设为默认首选注意力后端。值得重视的是，纯软件与内核优化红利依然巨大——2026 年 MLPerf 同硬件半年迭代中，NVIDIA 与 AMD 分别仅靠软件栈更新即在同一批 GPU 上榨出 <strong>8.85%–9%</strong> 与高达 <strong>38%</strong> 的吞吐增益。</p>
+
+    <p>然而，在生产部署 4-bit 浮点模型时必须严防两大<strong>内核“静默回退”陷阱</strong>：</p>
+
+    <ol>
+      <li><strong>Hopper 加载 NVFP4 静默降级至 W4A16</strong>：在 H100/H200 上运行 NVFP4 检查点通常不会直接报错，vLLM 与 SGLang 会静默回退至 <strong>Marlin W4A16</strong> 路径并仅在日志打印警告——团队白白承受 4-bit 精度风险，却零 FP4 算力加速（在 NIM 仿真模式下甚至可能慢于原生精度）。</li>
+      <li><strong>消费级/工作站 Blackwell（SM120/SM121）指令集差异</strong>：RTX 5090、RTX PRO 6000（SM120）与 DGX Spark（SM121）缺少数据中心 SM100 的 <code>tcgen05</code> 指令。2026 年多起社区与 GitHub 实测报告显示，早期 FlashInfer CUTLASS FP4 MoE 核在 SM120/SM121 上因 PTX <code>.e2m1x2</code> 转换或 TMA 初始化失败而静默回退至低效路径，导致强行切至 Marlin W4A16 反而录得提速 16% 且省 7 GB 显存；但 Marlin W4A16 细微的反量化数值偏差又连带导致针对原生 FP4 训练的 MTP 投机解码草稿头接受率从 89% 跌至 61%–85%。这警示工程团队：绝不可仅凭“同属 Blackwell”或“稠密层冒烟测试通过”就放行上线，必须在就绪探针中强制断言实际执行的算子路径，并逐一验证 MoE 专家核与投机解码兼容性。</li>
+    </ol>
+
+    <h3 id="sec-6-3">6.3 量化工具链与检查点标准化格局</h3>
+
+    <p>2026 年量化工具链已从早期碎片化时代收敛为四大互补阵营：第一阵营是 <strong>vLLM <code>llm-compressor</code> + <code>compressed-tensors</code> 与 Intel <code>AutoRound</code></strong>，以开放的 <code>compressed-tensors</code> 标准统一封装 FP8、NVFP4、MXFP4、INT8 与 AWQ/GPTQ，被 vLLM、SGLang、TensorRT-LLM 广泛消费（但在适配最新发布的非常规 MoE 融合权重结构如 Qwen3.5 首发期时，须核查版本兼容与专家打包状态）；第二阵营是 <strong>NVIDIA <code>Model Optimizer</code>（ModelOpt）+ <code>TensorRT-LLM</code> / <code>NIM</code></strong>，凭借 <code>hf_quant_config.json</code> 契约文件与 QAD 蒸馏成为 Blackwell/Rubin NVFP4 检查点的核心生产工具；第三阵营是 <strong>PyTorch 原生闭环（<code>TorchAO</code> + <code>TorchTune</code>/<code>TorchTitan</code> + <code>ExecuTorch</code>）</strong>，通过张量子类与 <code>torch.compile</code> 贯通预训练、QAT/QLoRA 微调与云端/移动端（ARM KleidiAI、XNNPACK）部署，避免多工具格式转换漂移；第四阵营则是本地与消费级生态，以 <strong><code>llama.cpp</code>（GGUF）</strong>、<strong>Apple <code>MLX</code></strong> 与 <strong><code>MLC-LLM</code>（TVM Unity / WebGPU）</strong>覆盖个人电脑、多机 Mac Studio 统一内存集群与浏览器/移动端离线推理。</p>
+
+    <hr />
+
+    <!-- ==================== SECTION 7 ==================== -->
+    <h2 id="sec-7">七、生产落地决策框架、评测门禁与避坑指南</h2>
+
+    <h3 id="sec-7-1">7.1 分场景量化技术选型决策矩阵</h3>
+
+    <p>量化选型的第一准则是<strong>“硬件算子决定性能上限，业务敏感度划定精度底线，推理阶段瓶颈决定压缩方向”</strong>。下表基于 2026 年底实证数据汇总各场景推荐配置基线：</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>部署场景与硬件环境</th>
+            <th>推荐权重方案</th>
+            <th>推荐 KV Cache 方案</th>
+            <th>推荐推理引擎与核</th>
+            <th>核心权衡与避坑要点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>NVIDIA Hopper 集群</strong><br />（H100 / H200，通用云端 API）</td>
+            <td><strong>FP8 (W8A8)</strong>（优先 128&times;128 块缩放或行缩放）</td>
+            <td><strong>FP8 E4M3</strong></td>
+            <td>vLLM / SGLang + FlashAttention-3 / DeepGEMM</td>
+            <td>2026 最稳生产基线；严禁在 H100 用 NVFP4（静默回退 W4A16）；Qwen2 等含 QKV Bias 模型慎开 FP8 KV</td>
+          </tr>
+          <tr>
+            <td><strong>NVIDIA Blackwell / Rubin</strong><br />（B200 / B300 / GB300 / VR200）</td>
+            <td><strong>NVFP4 (W4A4)</strong>（ModelOpt 校准，保首尾/注意力敏感层高精）</td>
+            <td><strong>FP8 E4M3</strong>（容量吃紧且压测通过再切 NVFP4 KV）</td>
+            <td>TensorRT-LLM / vLLM / SGLang + FlashInfer</td>
+            <td>满载并发吞吐逼近 2&times; FP8；MoE 需核验专家核与投机解码接受率无回退</td>
+          </tr>
+          <tr>
+            <td><strong>AMD MI355X 或多厂商异构集群</strong></td>
+            <td><strong>OCP MXFP4</strong>（MoE 专家）/ <strong>MXFP8</strong>（注意力与共享专家）</td>
+            <td><strong>FP8 E4M3</strong></td>
+            <td>SGLang / vLLM (ROCm 7.x) + FP4/FP8 Dispatch</td>
+            <td>跨供应商 4-bit 开放资产；288 GB 容量优势适配 1T+ 巨型 MoE；须严测 4-bit 精度余量</td>
+          </tr>
+          <tr>
+            <td><strong>中低端/旧代 GPU 高性价比部署</strong><br />（A100 / L40S / RTX 4090）</td>
+            <td><strong>W4A16 (AWQ / GPTQ / AutoRound g128)</strong> 或 <strong>W4A8 (QServe)</strong></td>
+            <td><strong>FP8</strong>（Ada/L40S）或 <strong>INT4 KIVI 风格</strong>（A100）</td>
+            <td>vLLM (Marlin / Machete) / QServe</td>
+            <td>A100 无原生 FP8，低并发同步业务选 W4A16 性价比最高，高并发吞吐选调优 W8A8-INT</td>
+          </tr>
+          <tr>
+            <td><strong>超长上下文（128K–1M）与 Agentic 业务</strong></td>
+            <td><strong>FP8</strong>（首选）或 <strong>NVFP4</strong>（仅 &gt;70B/200B 且经长文压测）</td>
+            <td><strong>FP8</strong> 默认；超容量极限选 <strong>TurboQuant <code>k8v4</code>/<code>4bit_nc</code></strong></td>
+            <td>SGLang (RadixAttention) / vLLM + 分层 KV 卸载</td>
+            <td>严禁用 BNB-NF4 或 3-bit KV；必测多语言长文检索与工具调用；与 Prefix Caching 叠加收益最大</td>
+          </tr>
+          <tr>
+            <td><strong>本地工作站 / Mac 统一内存</strong><br />（RTX 5090 / DGX Spark / Mac Studio）</td>
+            <td><strong>GGUF 动态混合精度 (<code>UD-Q4_K_XL</code> / <code>Q4_K_M</code> + imatrix)</strong> 或 <strong>MLX 4-bit / NVFP4</strong></td>
+            <td><code>q8_0</code>（优先）或 <code>-ctk q8_0 -ctv q4_0</code>（开 FlashAttention）</td>
+            <td><code>llama.cpp</code> / Ollama / <code>mlx-lm</code></td>
+            <td>SM120/SM121 核验 CUTLASS FP4 核状态；保护 <code>embed</code>/<code>lm_head</code>/<code>ssm_out</code> 高精度</td>
+          </tr>
+          <tr>
+            <td><strong>手机 / 边缘 CPU 与 NPU</strong></td>
+            <td><strong>QAT / SpinQuant INT4</strong>（1B–8B）或 <strong>BitNet b1.58</strong>（极低功耗专用）</td>
+            <td><strong>INT8 / FP16</strong></td>
+            <td>ExecuTorch (KleidiAI / XNNPACK) / <code>bitnet.cpp</code> / QNN</td>
+            <td>端侧 2B 量化版通常优于 1B 全精度版；NPU 严格受限于 SDK 算子白名单（优先 Q4_0）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="sec-7-2">7.2 工业级量化发布门禁体系：超越困惑度的三层验收</h3>
+
+    <p>将量化模型交付生产前，应建立自动化、可复现的三层验收门禁，替代单一 WikiText 困惑度检查：</p>
+
+    <ol>
+      <li><strong>第一层：教师强制逐 Token KL 散度探针（分钟级快速拦截）</strong>。借鉴 Fireworks AI 与 OpenDynamicGGUF 的生产实践，由未量化 BF16/FP16 模型在多样化业务提示词上生成参考补全，再让量化模型沿完全相同的参考 Token 序列执行教师强制前向，分别统计 Prefill 与 Generation 阶段的 Top-N 概率分布 KL 散度与 Top-1 拒绝率。据 Fireworks AI 工程经验，<strong>平均 KL 散度 &lt; 0.007</strong> 通常对应高质量生产部署；同时必须严密监控 <strong>99.9% 分位 KLD 与 Max KLD</strong>，防止优秀均值掩盖关键推理分支或工具调用 Token 的极端漂移。</li>
+      <li><strong>第二层：脆弱能力专项回归套件（小时级质量门禁）</strong>。覆盖已知量化精度悬崖：高难多步推理（在检验准确率的同时<strong>强制监测平均 CoT 长度与超限截断率</strong>，拦截“过度思考”膨胀）、严格 Schema JSON 与多轮工具调用、目标上限上下文的 RULER/MRCR 检索、非英语核心语种回归，以及红队安全拒答审计（拦截 RLHF 对齐回退）。</li>
+      <li><strong>第三层：算子路径断言与真实流量重放（灰度发布门禁）</strong>。在目标 GPU 节点池的就绪检查中显式断言实际调用的底层算子（杜绝静默回退）；使用生产真实流量曲线压测 <strong>TTFT P99、TPOT P99、单卡吞吐与显存高水位</strong>，经 5% 金丝雀灰度校验后全量切换，且<strong>每次模型微调（SFT/RL）后必须重新校准并重跑全套门禁</strong>。</li>
+    </ol>
+
+    <h3 id="sec-7-3">7.3 工程落地六大高频反模式（Anti-Patterns）</h3>
+
+    <ol>
+      <li><strong>将硬件峰值算力倍数等同于线上业务收益</strong>：把“Blackwell FP4 算力是 FP8 的 2 倍”直接换算成单机服务成本减半，忽视了实际业务多处于部分并发的显存带宽受限区，且包含不可量化的注意力与通信开销。</li>
+      <li><strong>跨代错配硬件与检查点格式</strong>：在 Hopper（H100/H200）节点直接部署 NVFP4 权重却未察觉 Marlin W4A16 静默回退，付出 4-bit 精度代价却零算力收益；或误将 MXFP4 与 NVFP4 视为可互换检查点、直接套用彼此的精度评估结论。</li>
+      <li><strong>“一刀切”全层均匀压缩</strong>：仅因工具默认参数支持，就将词嵌入、输出头、无前置归一化的注意力输出 <code>o_proj</code>、MoE 路由门控与共享专家，以及 Mamba/Gated DeltaNet 的 <code>ssm_out</code> 一并压至 4-bit 以下，用不足 5% 的显存节省换取严重质量退化。</li>
+      <li><strong>重压权重却放任 KV Cache 滞留 16-bit</strong>：在 32K–256K 长上下文与高并发场景下，权重量化腾出的显存迅速被未量化的 BF16 KV Cache 耗尽，白白错失风险最低、容量收益最高的 2&times; FP8 KV 红利。</li>
+      <li><strong>用默认短英文语料校准垂直与复杂架构模型</strong>：直接拿 128 条 WikiText-2 文本校准推理（CoT）、代码 Agent、多模态 VLM 或中文 MoE 模型，导致校准激活严重失配，诱发 MoE 冷门专家未校准或视觉 Token 主导退化。</li>
+      <li><strong>未做分布对齐即混用 BF16 训练与 FP8 强化学习采样</strong>：在长序列 GRPO/RLVR 训练中直接挂载 FP8 推理引擎却不开启 Token 级 TIS 修正或端到端统一 FP8 精度流，最终因低概率负优势 Token 过度裁剪引发训练中期突发熵崩塌。</li>
+    </ol>
+
+    <hr />
+
+    <p>展望 2027 年及更远周期，大模型量化正从外挂式“压缩补丁”彻底演变为<strong>算法、架构与芯片微架构深度耦合的原生数值工程</strong>：硬件侧以 NVIDIA Rubin 与 AMD MI400 系列为代表持续强化自适应微缩尺 FP4/FP6 与高带宽 HBM4；模型侧迈向 MLA/稀疏注意力、混合线性架构、原生 FP4 预训练与端到端统一低精度 RL 闭环；工具链则向基于 KL 敏感度探针的自动化混合精度配方与跨引擎统一检查点收敛。对于技术决策者与算法工程师而言，唯有跳出“唯比特数论”，建立起<strong>“物理 Roofline 账本 + 层级敏感度手术刀 + 业务级 KL 与长尾门禁”</strong>的系统工程能力，方能真正将量化转化为稳健且可持续的算力成本优势。</p>
+
+    <footer class="footer">
+      <span>大语言模型量化技术方案全景深度调研 · 单文件离线版</span>
+      <span>提示：支持浏览器离线阅读、深浅主题切换及打印导出 PDF</span>
+    </footer>
+  </main>
+</div>
+
+<div class="global-tooltip" id="global-tooltip" role="tooltip"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function svgEl(tag, attrs, text, parent) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+    }
+    if (text !== undefined && text !== null) {
+      el.textContent = String(text);
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  /* ================= Global Floating Tooltip ================= */
+  const tooltip = document.getElementById("global-tooltip");
+
+  function positionTooltip(clientX, clientY) {
+    const pad = 12;
+    const rect = tooltip.getBoundingClientRect();
+    let left = clientX + 14;
+    let top = clientY - rect.height - 10;
+    if (left + rect.width + pad > window.innerWidth) {
+      left = clientX - rect.width - 14;
+    }
+    if (left < pad) left = pad;
+    if (top < pad) top = clientY + 16;
+    if (top + rect.height + pad > window.innerHeight) {
+      top = Math.max(pad, window.innerHeight - rect.height - pad);
+    }
+    tooltip.style.left = left + "px";
+    tooltip.style.top = top + "px";
+  }
+
+  function bindTooltip(node, html) {
+    node.addEventListener("mouseenter", function (e) {
+      tooltip.innerHTML = html;
+      tooltip.style.display = "block";
+      positionTooltip(e.clientX, e.clientY);
+    });
+    node.addEventListener("mousemove", function (e) {
+      positionTooltip(e.clientX, e.clientY);
+    });
+    node.addEventListener("mouseleave", function () {
+      tooltip.style.display = "none";
+    });
+    node.addEventListener("click", function (e) {
+      e.stopPropagation();
+      tooltip.innerHTML = html;
+      tooltip.style.display = "block";
+      positionTooltip(e.clientX, e.clientY);
+    });
+  }
+
+  document.addEventListener("click", function () {
+    tooltip.style.display = "none";
+  });
+
+  /* ================= Chart 0: BPW & B_crit ================= */
+  const VIZ0_A = [
+    { format: "BF16", bpw: 16.00, bpwLabel: "16.00", compression: "1.00×", cat: "baseline", formula: "16b 浮点权重（无缩放元数据，压缩率基线）" },
+    { format: "GGUF Q8_0", bpw: 8.50, bpwLabel: "8.50", compression: "1.88×", cat: "8bit", formula: "8b + FP16(16b)/32 块缩放（传统对称 8-bit）" },
+    { format: "OCP MXFP8", bpw: 8.25, bpwLabel: "8.25", compression: "1.94×", cat: "8bit", formula: "8b (E4M3) + E8M0(8b)/32 微缩尺块" },
+    { format: "FP8 128×128", bpw: 8.00, bpwLabel: "8.00", compression: "2.00×", cat: "8bit", formula: "8b (E4M3) + FP32(32b)/16,384 块缩放（精确值 8.002 bpw）" },
+    { format: "OCP MXFP6", bpw: 6.25, bpwLabel: "6.25", compression: "2.56×", cat: "8bit", formula: "6b (E2M3/E3M2) + E8M0(8b)/32 微缩尺块" },
+    { format: "GGUF Q4_K_M", bpw: 4.85, bpwLabel: "4.85", compression: "3.30×", cat: "int4", formula: "混合精度（约 1/3 关键权重保持 Q6_K；纯 Q4_K 超块为 4.50 bpw）" },
+    { format: "NVFP4", bpw: 4.50, bpwLabel: "4.50", compression: "3.55×", cat: "fp4", formula: "4b (E2M1) + FP8 E4M3(8b)/16 + FP32 全局缩放（精确值 4.502 bpw）" },
+    { format: "OCP MXFP4", bpw: 4.25, bpwLabel: "4.25", compression: "3.76×", cat: "fp4", formula: "4b (E2M1) + E8M0(8b)/32 微缩尺块" },
+    { format: "INT4 g128", bpw: 4.25, bpwLabel: "4.25", compression: "3.76×", cat: "int4", formula: "4b + (FP16 缩放 + FP16 零点)/128（非对称；仅缩放对称版为 4.125 bpw）" },
+    { format: "NF4 + DQ", bpw: 4.13, bpwLabel: "4.13", compression: "3.88×", cat: "int4", formula: "4b + FP8(8b)/64 块缩放 + FP32(32b)/256 二次量化（精确值 4.127 bpw）" },
+    { format: "BitNet I2_S", bpw: 2.00, bpwLabel: "2.00", compression: "8.00×", cat: "bitnet", formula: "2-bit 打包存储（每字节 4 权重，实际推理工程部署格式）" },
+    { format: "BitNet 理论", bpw: 1.585, bpwLabel: "1.585", compression: "10.09×", cat: "bitnet", formula: "log₂(3) ≈ 1.585b 三值权重信息论下限（5-trit/byte 打包为 1.60 bpw）" }
+  ];
+
+  const VIZ0_B = [
+    { chip: "H100", fullName: "NVIDIA H100 SXM", w4a16: 74, w8a8: 295, w4a4: null, specs: "80 GB HBM3 · 3.35 TB/s · 稠密 FP16 989 TFLOPS / FP8 1,979 TFLOPS · 无原生 FP4" },
+    { chip: "H200", fullName: "NVIDIA H200 SXM", w4a16: 52, w8a8: 206, w4a4: null, specs: "141 GB HBM3e · 4.80 TB/s · 稠密 FP16 989 TFLOPS / FP8 1,979 TFLOPS · 无原生 FP4" },
+    { chip: "B200", fullName: "NVIDIA B200 SXM", w4a16: 70, w8a8: 281, w4a4: 316, specs: "180 GB HBM3e · 8.00 TB/s · 稠密 FP16 2.25 PF / FP8 4.5 PF / FP4 9.0 PF" },
+    { chip: "B300", fullName: "NVIDIA B300 (HGX)", w4a16: 70, w8a8: 281, w4a4: 475, specs: "288 GB HBM3e · 8.00 TB/s · 稠密 FP16 2.25 PF / FP8 4.5 PF / FP4 13.5 PF" },
+    { chip: "Rubin", fullName: "NVIDIA Rubin (出货版)", w4a16: null, w8a8: 456, w4a4: 513, w4a4Note: "稠密 35PF（稀疏 50PF 对应 732）", specs: "288 GB HBM4 · 19.2 TB/s · 稠密 FP8 17.5 PF / 稠密 NVFP4 35 PF（稀疏 50 PF）" },
+    { chip: "MI355X", fullName: "AMD Instinct MI355X", w4a16: 79, w8a8: 315, w4a4: 354, specs: "288 GB HBM3e · 8.00 TB/s · 稠密 FP16 2.52 PF / FP8 5.03 PF / FP4 10.07 PF" },
+    { chip: "M3 Ultra", fullName: "Apple M3 Ultra", w4a16: 16, w8a8: null, w4a4: null, specs: "512 GB 统一内存 · 0.82 TB/s · 稠密 FP16 54 TFLOPS · 无原生 FP8/FP4" }
+  ];
+
+  function renderViz0() {
+    const catVar = { baseline: "--c-baseline", "8bit": "--c-8bit", int4: "--c-int4", fp4: "--c-fp4", bitnet: "--c-warn" };
+    const textCol = cssVar("--text");
+    const secCol = cssVar("--text-secondary");
+    const lineCol = cssVar("--line");
+    const gridCol = cssVar("--grid");
+    const hoverCol = cssVar("--row-hover");
+    const naCol = cssVar("--c-na");
+
+    // Panel A
+    const hostA = document.getElementById("viz0-chart-a");
+    const wA = Math.max(280, Math.floor(hostA.clientWidth || 740));
+    const narrowA = wA < 480;
+    const mA = { top: 4, right: narrowA ? 94 : 112, bottom: 34, left: narrowA ? 92 : 112 };
+    const rowH = 26, barH = 16;
+    const pWA = Math.max(110, wA - mA.left - mA.right);
+    const pHA = VIZ0_A.length * rowH;
+    const hA = mA.top + pHA + mA.bottom;
+    const xA = (v) => mA.left + (v / 17) * pWA;
+
+    const svgA = svgEl("svg", { width: wA, height: hA, viewBox: `0 0 ${wA} ${hA}`, role: "img", "aria-label": "主流量化格式有效位宽水平条形图" });
+    (narrowA ? [0, 4, 8, 12, 16] : [0, 2, 4, 6, 8, 10, 12, 14, 16]).forEach((t) => {
+      const x = xA(t);
+      svgEl("line", { x1: x, y1: mA.top, x2: x, y2: mA.top + pHA, stroke: t === 0 ? lineCol : gridCol, "stroke-width": t === 0 ? 1 : 0.75 }, null, svgA);
+      svgEl("text", { x: x, y: mA.top + pHA + 15, "text-anchor": "middle", fill: secCol, "font-size": narrowA ? 10.5 : 11 }, t, svgA);
+    });
+    svgEl("line", { x1: mA.left, y1: mA.top + pHA, x2: mA.left + pWA, y2: mA.top + pHA, stroke: lineCol, "stroke-width": 1 }, null, svgA);
+    svgEl("text", { x: mA.left + pWA / 2, y: hA - 3, "text-anchor": "middle", fill: secCol, "font-size": 11 }, "有效位宽（BPW，bits / weight）", svgA);
+
+    VIZ0_A.forEach((d, i) => {
+      const yRow = mA.top + i * rowH;
+      const yBar = yRow + (rowH - barH) / 2;
+      const col = cssVar(catVar[d.cat]);
+      const bw = Math.max(2, (d.bpw / 17) * pWA);
+      const g = svgEl("g", { class: "viz-bar-hit" }, null, svgA);
+      const hit = svgEl("rect", { x: 0, y: yRow, width: wA, height: rowH, fill: "transparent", rx: 3 }, null, g);
+      svgEl("text", { x: mA.left - 8, y: yRow + rowH / 2 + 4, "text-anchor": "end", fill: textCol, "font-size": narrowA ? 11 : 12, "font-weight": (d.cat === "fp4" || d.cat === "bitnet") ? 600 : 400 }, d.format, g);
+      svgEl("rect", { class: "bar-shape", x: mA.left, y: yBar, width: bw, height: barH, fill: col, rx: 2 }, null, g);
+      const lt = svgEl("text", { x: mA.left + bw + 6, y: yRow + rowH / 2 + 4, "text-anchor": "start", "font-size": narrowA ? 10.5 : 11.5 }, null, g);
+      svgEl("tspan", { fill: textCol, "font-weight": 600 }, d.bpwLabel, lt);
+      svgEl("tspan", { fill: secCol }, ` (${d.compression})`, lt);
+
+      const html = `<div class="tt-title"><span class="tt-dot" style="background:${col}"></span><span>${d.format}</span></div>
+        <div class="tt-row"><span class="tt-lbl">有效位宽 / 压缩率</span><span><b>${d.bpwLabel} bpw</b> (${d.compression})</span></div>
+        <div class="tt-note">元数据构成：${d.formula}</div>`;
+      g.addEventListener("mouseenter", () => hit.setAttribute("fill", hoverCol));
+      g.addEventListener("mouseleave", () => hit.setAttribute("fill", "transparent"));
+      bindTooltip(g, html);
+    });
+    hostA.innerHTML = "";
+    hostA.appendChild(svgA);
+
+    // Panel B
+    const hostB = document.getElementById("viz0-chart-b");
+    const wB = Math.max(280, Math.floor(hostB.clientWidth || 740));
+    const narrowB = wB < 520;
+    const mB = { top: 4, right: narrowB ? 34 : 26, bottom: 34, left: narrowB ? 68 : 88 };
+    const bH = 11, bGap = 2.5, gInH = 3 * bH + 2 * bGap, gGap = 11, gStep = gInH + gGap;
+    const extraRubin = narrowB ? 15 : 0;
+    const pWB = Math.max(140, wB - mB.left - mB.right);
+    const pHB = VIZ0_B.length * gStep - gGap + 6 + extraRubin;
+    const hB = mB.top + pHB + mB.bottom;
+    const maxB = narrowB ? 580 : 760;
+    const xB = (v) => mB.left + (v / maxB) * pWB;
+
+    const svgB = svgEl("svg", { width: wB, height: hB, viewBox: `0 0 ${wB} ${hB}`, role: "img", "aria-label": "主流 AI 加速器算力饱和临界批大小分组水平条形图" });
+    (narrowB ? [0, 100, 200, 300, 400, 500] : [0, 100, 200, 300, 400, 500, 600, 700]).forEach((t) => {
+      const x = xB(t);
+      svgEl("line", { x1: x, y1: mB.top, x2: x, y2: mB.top + pHB, stroke: t === 0 ? lineCol : gridCol, "stroke-width": t === 0 ? 1 : 0.75 }, null, svgB);
+      svgEl("text", { x: x, y: mB.top + pHB + 15, "text-anchor": "middle", fill: secCol, "font-size": narrowB ? 10.5 : 11 }, t, svgB);
+    });
+    svgEl("line", { x1: mB.left, y1: mB.top + pHB, x2: mB.left + pWB, y2: mB.top + pHB, stroke: lineCol, "stroke-width": 1 }, null, svgB);
+    svgEl("text", { x: mB.left + pWB / 2, y: hB - 3, "text-anchor": "middle", fill: secCol, "font-size": 11 }, "算力饱和临界批大小 B_crit（tokens）", svgB);
+
+    const sMeta = [
+      { key: "w4a16", label: "W4A16", cVar: "--c-int4" },
+      { key: "w8a8", label: "W8A8", cVar: "--c-8bit" },
+      { key: "w4a4", label: "W4A4", cVar: "--c-fp4" }
+    ];
+
+    let yCur = mB.top + 2;
+    VIZ0_B.forEach((c) => {
+      const yG = yCur;
+      const isRubin = c.chip === "Rubin";
+      if (yG > mB.top + 4) {
+        svgEl("line", { x1: mB.left, y1: yG - gGap / 2, x2: mB.left + pWB, y2: yG - gGap / 2, stroke: gridCol, "stroke-width": 0.6, "stroke-dasharray": "2,2" }, null, svgB);
+      }
+      svgEl("text", { x: mB.left - 8, y: yG + gInH / 2 + 4, "text-anchor": "end", fill: textCol, "font-size": narrowB ? 11.5 : 12.5, "font-weight": (isRubin || c.chip === "B300") ? 700 : 500 }, c.chip, svgB);
+
+      sMeta.forEach((s, si) => {
+        const val = c[s.key];
+        const yBar = yG + si * (bH + bGap);
+        const col = cssVar(s.cVar);
+        const g = svgEl("g", { class: "viz-bar-hit" }, null, svgB);
+        const hit = svgEl("rect", { x: mB.left, y: yBar - 1, width: pWB + mB.right, height: bH + 2, fill: "transparent", rx: 2 }, null, g);
+
+        if (val === null) {
+          svgEl("text", { x: mB.left + 6, y: yBar + bH - 1.5, "text-anchor": "start", fill: naCol, "font-size": 10, "font-style": "italic" }, `${s.label} N/A`, g);
+        } else {
+          const bw = Math.max(3, (val / maxB) * pWB);
+          svgEl("rect", { class: "bar-shape", x: mB.left, y: yBar, width: bw, height: bH, fill: col, rx: 2 }, null, g);
+          const vt = svgEl("text", { x: mB.left + bw + 5, y: yBar + bH - 1.5, "text-anchor": "start", "font-size": narrowB ? 10.5 : 11 }, null, g);
+          svgEl("tspan", { fill: textCol, "font-weight": 600 }, val, vt);
+          if (s.key === "w4a4" && c.w4a4Note && !narrowB) {
+            svgEl("tspan", { fill: secCol, "font-size": 10.5 }, `  ${c.w4a4Note}`, vt);
+          }
+          if (s.key === "w4a4" && c.w4a4Note && narrowB) {
+            svgEl("text", { x: mB.left + 2, y: yBar + bH + 12, "text-anchor": "start", fill: secCol, "font-size": 10 }, `注：${c.w4a4Note}`, g);
+          }
+        }
+
+        const html = `<div class="tt-title"><span class="tt-dot" style="background:${col}"></span><span>${c.fullName} · ${s.label}</span></div>
+          <div class="tt-row"><span class="tt-lbl">饱和临界批大小</span><span>${val === null ? "N/A（无原生支持）" : `<b>${val} tokens</b>`}</span></div>
+          <div class="tt-note">${c.specs}</div>`;
+        g.addEventListener("mouseenter", () => hit.setAttribute("fill", hoverCol));
+        g.addEventListener("mouseleave", () => hit.setAttribute("fill", "transparent"));
+        bindTooltip(g, html);
+      });
+      yCur += gStep + ((isRubin && narrowB) ? extraRubin : 0);
+    });
+    hostB.innerHTML = "";
+    hostB.appendChild(svgB);
+  }
+
+  /* ================= Chart 1: Offline Vector SVG Schematic ================= */
+  function renderViz1() {
+    const host = document.getElementById("viz1-host");
+    const bgSubtle = cssVar("--bg-subtle");
+    const border = cssVar("--border");
+    const text = cssVar("--text");
+    const title = cssVar("--text-title");
+    const sec = cssVar("--text-secondary");
+    const danger = cssVar("--c-danger");
+    const fp4 = cssVar("--c-fp4");
+    const int4 = cssVar("--c-int4");
+    const mint = cssVar("--c-mint");
+    const warn = cssVar("--c-warn");
+    const base = cssVar("--c-baseline-dark");
+
+    const svg = svgEl("svg", { viewBox: "0 0 780 285", width: "100%", role: "img", "aria-label": "三代异常值处理几何范式原理示意图" });
+
+    const cards = [
+      {
+        x: 4, title: "第一代：通道缩放迁移", sub: "SmoothQuant · W8A8",
+        tag: "s = max|X|^α / max|W|^(1-α)",
+        accent: int4,
+        tip: "对角等价缩放将激活 X 中的极端通道尖峰（~100×）按比例转移至原本平坦的权重矩阵 W，数学输出 Y = XW 严格不变且零推理运行时开销。"
+      },
+      {
+        x: 264, title: "第二代：正交旋转弥散", sub: "QuaRot / SpinQuant · W4A4",
+        tag: "Y = (XQ)(QᵀWᵀ), QᵀQ = I",
+        accent: fp4,
+        tip: "利用 Hadamard 或 Cayley 流形学习正交矩阵 Q 将单通道集中尖峰能量均匀分散至全体通道（最优相干度 1/√n），彻底抹平尖峰以支撑 W4A4。"
+      },
+      {
+        x: 524, title: "第三代：硬件微块缩放", sub: "NVFP4 / MXFP4 · 硬件原生",
+        tag: "16/32 元素微块 + 独立局部缩放",
+        accent: warn,
+        tip: "不再依赖全局或整行缩放；Tensor Core 原生按 16（NVFP4）或 32（MXFP4）元素划分微块，含异常值微块与平稳微块独立缩放，物理隔离离群污染。"
+      }
+    ];
+
+    cards.forEach((c, idx) => {
+      const g = svgEl("g", { class: "viz-bar-hit" }, null, svg);
+      svgEl("rect", { x: c.x, y: 4, width: 252, height: 277, rx: 8, fill: bgSubtle, stroke: border, "stroke-width": 1 }, null, g);
+      svgEl("rect", { x: c.x, y: 4, width: 252, height: 4, rx: 2, fill: c.accent }, null, g);
+      svgEl("text", { x: c.x + 14, y: 28, fill: title, "font-size": 13.5, "font-weight": 700 }, c.title, g);
+      svgEl("text", { x: c.x + 14, y: 45, fill: sec, "font-size": 11 }, c.sub, g);
+
+      // Diagram area y: 58..236
+      if (idx === 0) {
+        // Before: X spiky, W flat
+        svgEl("text", { x: c.x + 14, y: 68, fill: sec, "font-size": 10.5, "font-weight": 600 }, "变换前：激活 X 尖峰 / 权重 W 平坦", g);
+        const xHeightsBefore = [10, 14, 54, 12, 9, 44, 11, 13];
+        const wHeightsBefore = [12, 13, 12, 11, 13, 12, 11, 12];
+        // X chart
+        svgEl("line", { x1: c.x + 16, y1: 132, x2: c.x + 118, y2: 132, stroke: border }, null, g);
+        xHeightsBefore.forEach((h, i) => {
+          svgEl("rect", { x: c.x + 19 + i * 12, y: 132 - h, width: 9, height: h, rx: 1.5, fill: h > 35 ? danger : base }, null, g);
+        });
+        svgEl("text", { x: c.x + 67, y: 145, "text-anchor": "middle", fill: sec, "font-size": 10 }, "激活 X (离群通道)", g);
+        // W chart
+        svgEl("line", { x1: c.x + 134, y1: 132, x2: c.x + 236, y2: 132, stroke: border }, null, g);
+        wHeightsBefore.forEach((h, i) => {
+          svgEl("rect", { x: c.x + 137 + i * 12, y: 132 - h, width: 9, height: h, rx: 1.5, fill: base }, null, g);
+        });
+        svgEl("text", { x: c.x + 185, y: 145, "text-anchor": "middle", fill: sec, "font-size": 10 }, "权重 W (平坦)", g);
+
+        // Down arrow
+        svgEl("text", { x: c.x + 126, y: 164, "text-anchor": "middle", fill: int4, "font-size": 11, "font-weight": 700 }, "↓ 等价通道缩放迁移 ↓", g);
+
+        // After: X' & W' both balanced
+        const xAfter = [11, 15, 28, 13, 10, 25, 12, 14];
+        const wAfter = [12, 13, 27, 11, 13, 24, 11, 12];
+        svgEl("line", { x1: c.x + 16, y1: 218, x2: c.x + 118, y2: 218, stroke: border }, null, g);
+        xAfter.forEach((h, i) => {
+          svgEl("rect", { x: c.x + 19 + i * 12, y: 218 - h, width: 9, height: h, rx: 1.5, fill: int4 }, null, g);
+        });
+        svgEl("text", { x: c.x + 67, y: 231, "text-anchor": "middle", fill: text, "font-size": 10 }, "平滑激活 X·diag(s)⁻¹", g);
+
+        svgEl("line", { x1: c.x + 134, y1: 218, x2: c.x + 236, y2: 218, stroke: border }, null, g);
+        wAfter.forEach((h, i) => {
+          svgEl("rect", { x: c.x + 137 + i * 12, y: 218 - h, width: 9, height: h, rx: 1.5, fill: mint }, null, g);
+        });
+        svgEl("text", { x: c.x + 185, y: 231, "text-anchor": "middle", fill: text, "font-size": 10 }, "吸收权重 diag(s)·W", g);
+      } else if (idx === 1) {
+        svgEl("text", { x: c.x + 14, y: 68, fill: sec, "font-size": 10.5, "font-weight": 600 }, "旋转前：极少数通道集中极端能量", g);
+        const pre = [8, 9, 58, 7, 10, 8, 9, 8, 7, 10, 8, 9];
+        svgEl("line", { x1: c.x + 20, y1: 132, x2: c.x + 232, y2: 132, stroke: border }, null, g);
+        pre.forEach((h, i) => {
+          svgEl("rect", { x: c.x + 24 + i * 17, y: 132 - h, width: 12, height: h, rx: 1.5, fill: h > 40 ? danger : base }, null, g);
+        });
+        svgEl("text", { x: c.x + 126, y: 145, "text-anchor": "middle", fill: sec, "font-size": 10 }, "轴对齐离群峰值主导整个量化量程", g);
+
+        svgEl("text", { x: c.x + 126, y: 164, "text-anchor": "middle", fill: fp4, "font-size": 11, "font-weight": 700 }, "↓ 正交变换 × Q（Hadamard / Cayley）↓", g);
+
+        const post = [20, 22, 23, 19, 21, 22, 20, 23, 21, 19, 22, 20];
+        svgEl("line", { x1: c.x + 20, y1: 218, x2: c.x + 232, y2: 218, stroke: border }, null, g);
+        post.forEach((h, i) => {
+          svgEl("rect", { x: c.x + 24 + i * 17, y: 218 - h, width: 12, height: h, rx: 1.5, fill: fp4 }, null, g);
+        });
+        svgEl("text", { x: c.x + 126, y: 231, "text-anchor": "middle", fill: text, "font-size": 10 }, "全通道能量均匀弥散（低峰度平坦分布）", g);
+      } else {
+        svgEl("text", { x: c.x + 14, y: 68, fill: sec, "font-size": 10.5, "font-weight": 600 }, "将张量切分为 16/32 元素微块独立定标", g);
+
+        // 3 micro-blocks stacked visually side by side
+        const blocks = [
+          { bx: c.x + 14, label: "微块 1 (含异常)", scale: "s₁ = 16.0", col: danger, bars: [14, 48, 12, 16] },
+          { bx: c.x + 92, label: "微块 2 (平稳)", scale: "s₂ = 0.25", col: fp4, bars: [22, 28, 19, 25] },
+          { bx: c.x + 170, label: "微块 3 (平稳)", scale: "s₃ = 0.19", col: int4, bars: [26, 20, 30, 22] }
+        ];
+        blocks.forEach((b) => {
+          svgEl("rect", { x: b.bx, y: 78, width: 70, height: 112, rx: 5, fill: "none", stroke: b.col, "stroke-width": 1.3, "stroke-dasharray": b.col === danger ? "none" : "3,2" }, null, g);
+          svgEl("text", { x: b.bx + 35, y: 94, "text-anchor": "middle", fill: b.col, "font-size": 9.5, "font-weight": 700 }, b.label, g);
+          // Scale pill
+          svgEl("rect", { x: b.bx + 7, y: 100, width: 56, height: 17, rx: 4, fill: b.col, opacity: 0.16 }, null, g);
+          svgEl("text", { x: b.bx + 35, y: 112, "text-anchor": "middle", fill: b.col, "font-size": 9.5, "font-weight": 700 }, b.scale, g);
+          // Mini bars inside block
+          svgEl("line", { x1: b.bx + 8, y1: 178, x2: b.bx + 62, y2: 178, stroke: border }, null, g);
+          b.bars.forEach((bh, bi) => {
+            svgEl("rect", { x: b.bx + 11 + bi * 13, y: 178 - bh, width: 9, height: bh, rx: 1.2, fill: b.col, opacity: (b.col === danger && bi !== 1) ? 0.45 : 0.92 }, null, g);
+          });
+        });
+
+        svgEl("rect", { x: c.x + 14, y: 202, width: 226, height: 28, rx: 5, fill: warn, opacity: 0.14 }, null, g);
+        svgEl("text", { x: c.x + 127, y: 220, "text-anchor": "middle", fill: text, "font-size": 10.5, "font-weight": 600 }, "异常值仅影响同块 15 元素，邻块高精保留", g);
+      }
+
+      // Formula pill at bottom
+      svgEl("rect", { x: c.x + 12, y: 245, width: 228, height: 24, rx: 4, fill: "none", stroke: border }, null, g);
+      svgEl("text", { x: c.x + 126, y: 261, "text-anchor": "middle", fill: sec, "font-size": 10.5, "font-family": "ui-monospace, Menlo, Consolas, monospace" }, c.tag, g);
+
+      const html = `<div class="tt-title"><span class="tt-dot" style="background:${c.accent}"></span><span>${c.title}</span></div>
+        <div class="tt-note" style="border-top:none;margin-top:0;padding-top:0;">${c.tip}</div>`;
+      bindTooltip(g, html);
+    });
+
+    host.innerHTML = "";
+    host.appendChild(svg);
+  }
+
+  /* ================= Chart 2: KV Cache Memory, MRCR & Throughput ================= */
+  const VIZ2_DATA = {
+    memory128k: [
+      { format: "BF16 (16b)", llama70b: 40.00, dsv3: 8.58, ratio: "1.00×", note: "基准精度。Llama-3.1-70B (80层/8 KV头/128维) 单序列即占 40 GiB；DeepSeek-V3 MLA (61层/576潜维) 仅需 8.58 GiB。" },
+      { format: "FP8 (8b)", llama70b: 20.00, dsv3: 4.29, ratio: "2.00×", note: "显存直接减半，且现代 GPU 支持原生 FP8 Tensor Core 注意力计算，无在线反量化开销。" },
+      { format: "NVFP4 (4.5b)", llama70b: 11.25, dsv3: 2.41, ratio: "3.56×", note: "4-bit 有效载荷配合细粒度 FP8 缩放因子，有效位宽 4.5b。" },
+      { format: "INT4 / KIVI-4", llama70b: 10.62, dsv3: 2.28, ratio: "3.76×", note: "有效位宽 4.25b（含分组缩放与零点开销）。" },
+      { format: "TQ-3.5b", llama70b: 8.75, dsv3: 1.88, ratio: "4.57×", note: "TurboQuant 3.5-bit 理论显存，配合 MLA 可压缩至 1.88 GiB，但推理需在线反量化回 BF16。" },
+      { format: "KIVI-2 (2.25b)", llama70b: 5.62, dsv3: 1.21, ratio: "7.11×", note: "极低位宽 2.25b 理论压缩，显存较 BF16 缩减 7.11×。" }
+    ],
+    mrcr: [
+      { variant: "BF16", lines: ["BF16"], auc: 45.8, group: "base", note: "未量化基线（45.8% AUC）。" },
+      { variant: "FP8", lines: ["FP8"], auc: 43.1, group: "fp8", note: "处于 BF16 标准差范围内；在 Qwen3-30B-Thinking 推理基准中实现 >98% 精度恢复，且维持 100% 吞吐。" },
+      { variant: "TQ k8v4", lines: ["TQ", "k8v4"], auc: 43.0, group: "tq4", note: "256K 检索与 FP8 持平，推理基准恢复 >98%，但离线吞吐降至 80%。" },
+      { variant: "TQ 4bit-nc", lines: ["TQ", "4bit-nc"], auc: 42.3, group: "tq4", note: "256K 检索保持竞争力，Qwen3-30B-Thinking 推理基准精度恢复 96%。" },
+      { variant: "TQ k3v4-nc", lines: ["TQ", "k3v4-nc"], auc: 33.5, group: "tq3", note: "较 BF16 相对掉点 26.9%；长上下文（128K–256K）及 AIME25/LiveCodeBench-v6 推理任务平均暴跌约 20 分。" },
+      { variant: "TQ 3bit-nc", lines: ["TQ", "3bit-nc"], auc: 31.2, group: "tq3", note: "较 BF16 相对掉点 31.9%（超 30%）；推理任务平均暴跌约 20 分，同时吞吐折损 27%。" }
+    ],
+    throughput: [
+      { variant: "BF16", lines: ["BF16"], qwen30b: 100, llama70b: 100, note: "基线吞吐（100%）。Llama-3.3-70B 在 4×H100 突发高压下因显存饱和排队，P99 TTFT 飙升至 ~17s。" },
+      { variant: "FP8", lines: ["FP8"], qwen30b: 100, llama70b: 100, note: "原生 FP8 Tensor Core 注意力计算，零延迟税。Llama-3.3-70B 4×H100 突发高压下 P99 TTFT 最低（~1.3s），解码速度近 BF16 的 2×。" },
+      { variant: "TQ k8v4", lines: ["TQ", "k8v4"], qwen30b: 80, llama70b: 75, note: "因在线反量化税，Qwen3 吞吐降至 80%，Llama-70B 降至 75%。4×H100 突发高压下 P99 TTFT <3.5s（免排队），但解码慢于 BF16 1.5×–2.5×。" },
+      { variant: "TQ 4bit-nc", lines: ["TQ", "4bit-nc"], qwen30b: null, llama70b: 75, note: "Llama-3.3-70B 离线吞吐 75%（Qwen3-30B 未公布该配置单点离线吞吐）。4×H100 突发高压 P99 TTFT <3.5s。" },
+      { variant: "TQ 3bit-nc", lines: ["TQ", "3bit-nc"], qwen30b: 73, llama70b: 66, note: "吞吐折损最重（Qwen3 73%、Llama-70B 66%），且反量化延迟最高达 60%–68%。4×H100 突发高压 P99 TTFT <3.5s，但解码速度显著慢于 BF16 与 FP8。" }
+    ]
+  };
+
+  function renderViz2() {
+    const textCol = cssVar("--text");
+    const secCol = cssVar("--text-secondary");
+    const gridCol = cssVar("--grid");
+    const lineCol = cssVar("--line");
+    const blue = cssVar("--c-fp4");
+    const mint = cssVar("--c-mint");
+    const cyan = cssVar("--c-int4");
+    const warn = cssVar("--c-warn");
+    const red = cssVar("--c-danger");
+    const neutral = cssVar("--c-baseline");
+    const blueSoft = cssVar("--accent-soft");
+    const redSoft = cssVar("--c-danger-soft");
+
+    // 1. Memory Chart
+    const hMem = document.getElementById("viz2-chart-memory");
+    const wM = Math.max(280, Math.floor(hMem.clientWidth || 740));
+    const narrowM = wM < 460;
+    const mM = { top: 6, right: narrowM ? 44 : 52, bottom: 26, left: narrowM ? 94 : 112 };
+    const rH = 36, pWM = wM - mM.left - mM.right, pHM = VIZ2_DATA.memory128k.length * rH;
+    const svgM = svgEl("svg", { viewBox: `0 0 ${wM} ${mM.top + pHM + mM.bottom}`, width: wM, height: mM.top + pHM + mM.bottom });
+    const xM = (v) => mM.left + (v / 45) * pWM;
+
+    [0, 10, 20, 30, 40].forEach((t) => {
+      const x = xM(t);
+      svgEl("line", { x1: x, y1: mM.top, x2: x, y2: mM.top + pHM, stroke: t === 0 ? lineCol : gridCol, "stroke-width": 1 }, null, svgM);
+      svgEl("text", { x: x, y: mM.top + pHM + 16, "text-anchor": "middle", "font-size": 11, fill: secCol }, t === 40 ? "40 GiB" : t, svgM);
+    });
+
+    svgEl("rect", { x: mM.left + 1, y: mM.top + rH + 1, width: pWM + mM.right - 2, height: rH - 2, rx: 3, fill: blueSoft, opacity: 0.55 }, null, svgM);
+
+    VIZ2_DATA.memory128k.forEach((d, i) => {
+      const y0 = mM.top + i * rH;
+      const startY = y0 + (rH - 24) / 2;
+      svgEl("text", { x: mM.left - 8, y: y0 + rH / 2 + 4, "text-anchor": "end", "font-size": narrowM ? 11 : 11.5, "font-weight": d.format.startsWith("FP8") ? 700 : 400, fill: d.format.startsWith("FP8") ? blue : textCol }, d.format, svgM);
+      const g = svgEl("g", { class: "viz-bar-hit" }, null, svgM);
+      svgEl("rect", { x: mM.left, y: y0, width: pWM + mM.right, height: rH, fill: "transparent" }, null, g);
+
+      const w1 = Math.max(2, (d.llama70b / 45) * pWM);
+      svgEl("rect", { class: "bar-shape", x: mM.left, y: startY, width: w1, height: 11, rx: 2, fill: blue }, null, g);
+      svgEl("text", { x: mM.left + w1 + 5, y: startY + 9.5, "font-size": 10.5, "font-weight": 600, fill: textCol }, d.llama70b.toFixed(2), g);
+
+      const w2 = Math.max(2, (d.dsv3 / 45) * pWM);
+      svgEl("rect", { class: "bar-shape", x: mM.left, y: startY + 14, width: w2, height: 10, rx: 2, fill: mint }, null, g);
+      svgEl("text", { x: mM.left + w2 + 5, y: startY + 23, "font-size": 10, "font-weight": 500, fill: secCol }, d.dsv3.toFixed(2), g);
+
+      bindTooltip(g, `<div class="tt-title">${d.format} · 128K 单序列显存</div>
+        <div class="tt-row"><span class="tt-lbl">Llama-3.1-70B (GQA)</span><span><b>${d.llama70b.toFixed(2)} GiB</b></span></div>
+        <div class="tt-row"><span class="tt-lbl">DeepSeek-V3 (MLA)</span><span><b>${d.dsv3.toFixed(2)} GiB</b></span></div>
+        <div class="tt-row"><span class="tt-lbl">相对 BF16 压缩比</span><span><b>${d.ratio}</b></span></div>
+        <div class="tt-note">${d.note}</div>`);
+    });
+    hMem.innerHTML = "";
+    hMem.appendChild(svgM);
+
+    // 2. MRCR Chart
+    const hMrcr = document.getElementById("viz2-chart-mrcr");
+    const wR = Math.max(240, Math.floor(hMrcr.clientWidth || 360));
+    const hR = 258, mR = { top: 22, right: 10, bottom: 38, left: 36 };
+    const pWR = wR - mR.left - mR.right, pHR = hR - mR.top - mR.bottom;
+    const yR = (v) => mR.top + pHR - (v / 55) * pHR;
+    const cMap = { base: neutral, fp8: blue, tq4: cyan, tq3: red };
+
+    const svgR = svgEl("svg", { viewBox: `0 0 ${wR} ${hR}`, width: wR, height: hR });
+    [0, 10, 20, 30, 40, 50].forEach((t) => {
+      const y = yR(t);
+      svgEl("line", { x1: mR.left, y1: y, x2: mR.left + pWR, y2: y, stroke: t === 0 ? lineCol : gridCol, "stroke-width": 1 }, null, svgR);
+      svgEl("text", { x: mR.left - 6, y: y + 3.5, "text-anchor": "end", "font-size": 10.5, fill: secCol }, t + "%", svgR);
+    });
+
+    const stepR = pWR / VIZ2_DATA.mrcr.length;
+    const barWR = Math.min(34, Math.max(16, stepR * 0.58));
+    const centers = [];
+    VIZ2_DATA.mrcr.forEach((d, i) => {
+      const cx = mR.left + stepR * (i + 0.5);
+      centers.push(cx);
+      const by = yR(d.auc);
+      const g = svgEl("g", { class: "viz-bar-hit" }, null, svgR);
+      svgEl("rect", { class: "bar-shape", x: cx - barWR / 2, y: by, width: barWR, height: mR.top + pHR - by, rx: 2.5, fill: cMap[d.group] }, null, g);
+      svgEl("text", { x: cx, y: by - 5, "text-anchor": "middle", "font-size": 10.5, "font-weight": (d.group === "fp8" || d.group === "tq3") ? 700 : 600, fill: d.group === "tq3" ? red : (d.group === "fp8" ? blue : textCol) }, d.auc.toFixed(1) + "%", g);
+      d.lines.forEach((ln, li) => {
+        svgEl("text", { x: cx, y: mR.top + pHR + 14 + li * 12, "text-anchor": "middle", "font-size": 10, "font-weight": d.group === "fp8" ? 600 : 400, fill: d.group === "fp8" ? blue : (d.group === "tq3" ? red : secCol) }, ln, svgR);
+      });
+      const rel = (((d.auc - 45.8) / 45.8) * 100).toFixed(1);
+      bindTooltip(g, `<div class="tt-title">${d.variant} · 256K MRCR 检索</div>
+        <div class="tt-row"><span class="tt-lbl">MRCR AUC</span><span><b>${d.auc.toFixed(1)}%</b></span></div>
+        <div class="tt-row"><span class="tt-lbl">相对 BF16 变化</span><span>${d.variant === "BF16" ? "基线" : rel + "%"}</span></div>
+        <div class="tt-note">${d.note}</div>`);
+    });
+
+    // Annotations
+    const fp8Cx = centers[1];
+    svgEl("rect", { x: fp8Cx - 37, y: 2, width: 74, height: 18, rx: 9, fill: blueSoft, stroke: blue, "stroke-width": 0.8 }, null, svgR);
+    svgEl("text", { x: fp8Cx, y: 14.5, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: blue }, "生产默认首选", svgR);
+    svgEl("line", { x1: fp8Cx, y1: 20, x2: fp8Cx, y2: yR(43.1) - 18, stroke: blue, "stroke-width": 1, "stroke-dasharray": "2,2" }, null, svgR);
+
+    const tqMid = (centers[4] + centers[5]) / 2;
+    const tqY = yR(46.5);
+    svgEl("rect", { x: tqMid - 34, y: tqY, width: 68, height: 18, rx: 9, fill: redSoft, stroke: red, "stroke-width": 0.8 }, null, svgR);
+    svgEl("text", { x: tqMid, y: tqY + 12.5, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: red }, "掉点超 30%", svgR);
+    const brY = tqY + 24;
+    svgEl("path", { d: `M ${centers[4]} ${brY + 6} L ${centers[4]} ${brY} L ${centers[5]} ${brY} L ${centers[5]} ${brY + 6} M ${tqMid} ${tqY + 18} L ${tqMid} ${brY}`, fill: "none", stroke: red, "stroke-width": 1, opacity: 0.8 }, null, svgR);
+
+    hMrcr.innerHTML = "";
+    hMrcr.appendChild(svgR);
+
+    // 3. Throughput Chart
+    const hT = document.getElementById("viz2-chart-throughput");
+    const wT = Math.max(240, Math.floor(hT.clientWidth || 360));
+    const hTh = 258, mT = { top: 22, right: 10, bottom: 38, left: 38 };
+    const pWT = wT - mT.left - mT.right, pHT = hTh - mT.top - mT.bottom;
+    const yT = (v) => mT.top + pHT - (v / 115) * pHT;
+    const svgT = svgEl("svg", { viewBox: `0 0 ${wT} ${hTh}`, width: wT, height: hTh });
+
+    [0, 25, 50, 75, 100].forEach((t) => {
+      const y = yT(t);
+      const isB = t === 100;
+      svgEl("line", { x1: mT.left, y1: y, x2: mT.left + pWT, y2: y, stroke: (t === 0 || isB) ? lineCol : gridCol, "stroke-width": isB ? 1.2 : 1, "stroke-dasharray": isB ? "4,3" : "none" }, null, svgT);
+      svgEl("text", { x: mT.left - 6, y: y + 3.5, "text-anchor": "end", "font-size": 10.5, fill: isB ? textCol : secCol, "font-weight": isB ? 600 : 400 }, t + "%", svgT);
+    });
+    svgEl("text", { x: mT.left + pWT, y: yT(100) - 5, "text-anchor": "end", "font-size": 9.5, fill: secCol }, "100% BF16 基线", svgT);
+
+    const gStepT = pWT / VIZ2_DATA.throughput.length;
+    const bwT = Math.min(22, Math.max(11, (gStepT * 0.72 - 3) / 2));
+    VIZ2_DATA.throughput.forEach((d, i) => {
+      const cx = mT.left + gStepT * (i + 0.5);
+      const x1 = cx - 1.5 - bwT, x2 = cx + 1.5;
+      const g = svgEl("g", { class: "viz-bar-hit" }, null, svgT);
+      svgEl("rect", { x: cx - gStepT / 2, y: mT.top, width: gStepT, height: pHT, fill: "transparent" }, null, g);
+
+      if (d.qwen30b !== null) {
+        const y1 = yT(d.qwen30b);
+        svgEl("rect", { class: "bar-shape", x: x1, y: y1, width: bwT, height: mT.top + pHT - y1, rx: 2, fill: blue }, null, g);
+        svgEl("text", { x: x1 + bwT / 2, y: y1 - 4, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: textCol }, d.qwen30b, g);
+      } else {
+        svgEl("text", { x: x1 + bwT / 2, y: mT.top + pHT - 6, "text-anchor": "middle", "font-size": 10, fill: secCol }, "—", g);
+      }
+
+      if (d.llama70b !== null) {
+        const y2 = yT(d.llama70b);
+        svgEl("rect", { class: "bar-shape", x: x2, y: y2, width: bwT, height: mT.top + pHT - y2, rx: 2, fill: warn }, null, g);
+        svgEl("text", { x: x2 + bwT / 2, y: y2 - 4, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: textCol }, d.llama70b, g);
+      }
+
+      d.lines.forEach((ln, li) => {
+        svgEl("text", { x: cx, y: mT.top + pHT + 14 + li * 12, "text-anchor": "middle", "font-size": 10, "font-weight": d.variant === "FP8" ? 600 : 400, fill: d.variant === "FP8" ? blue : secCol }, ln, svgT);
+      });
+
+      bindTooltip(g, `<div class="tt-title">${d.variant} · 相对离线吞吐与延迟</div>
+        <div class="tt-row"><span class="tt-lbl">Qwen3-30B</span><span><b>${d.qwen30b !== null ? d.qwen30b + "%" : "未公开单点值"}</b></span></div>
+        <div class="tt-row"><span class="tt-lbl">Llama-3.3-70B</span><span><b>${d.llama70b}%</b></span></div>
+        <div class="tt-note">${d.note}</div>`);
+    });
+    hT.innerHTML = "";
+    hT.appendChild(svgT);
+  }
+
+  /* ================= Chart 3: Accuracy Cliffs ================= */
+  function buildViz3() {
+    const BF16_AVG = 63.30, BF16_AIME = 45.00, UPPER_MAX = 75, LOWER_MAX = 8;
+    const reasoning7b = [
+      { method: "FlatQuant W8A8KV8", group: "8-bit 权激+KV 联合", avg_acc: 64.18, aime_acc: 50.83, drop: 0.88, zone: "safe" },
+      { method: "GPTQ W4A16", group: "4-bit 仅权重", avg_acc: 63.87, aime_acc: 50.00, drop: 0.57, zone: "safe" },
+      { method: "BF16 (基线)", group: "原始全精度基线", avg_acc: 63.30, aime_acc: 45.00, drop: 0.00, zone: "baseline" },
+      { method: "AWQ W4A16", group: "4-bit 仅权重", avg_acc: 62.16, aime_acc: 43.33, drop: -1.13, zone: "safe" },
+      { method: "SmoothQuant W8A8KV8", group: "8-bit 权激+KV 联合", avg_acc: 62.00, aime_acc: 40.00, drop: -1.30, zone: "safe" },
+      { method: "KVQuant* W16KV4", group: "4-bit KV Cache", avg_acc: 61.59, aime_acc: 40.83, drop: -1.71, zone: "safe" },
+      { method: "GPTQ W3A16", group: "3-bit 仅权重", avg_acc: 58.83, aime_acc: 35.83, drop: -4.46, zone: "warn" },
+      { method: "KVQuant* W16KV3", group: "3-bit KV Cache", avg_acc: 58.29, aime_acc: 36.67, drop: -5.01, zone: "warn" },
+      { method: "AWQ W3A16", group: "3-bit 仅权重", avg_acc: 56.53, aime_acc: 30.00, drop: -6.76, zone: "warn" },
+      { method: "FlatQuant W4A4KV4", group: "4-bit 权激+KV 联合", avg_acc: 52.94, aime_acc: 25.00, drop: -10.36, zone: "warn" },
+      { method: "MXFP4 W4A4KV4", group: "4-bit 权激+KV 裸量化", avg_acc: 2.90, aime_acc: 0.00, drop: -60.40, zone: "collapse", caveat: "仅 7B 蒸馏小模型；671B DeepSeek-R1 用 NVFP4 掉点 ≤1%" }
+    ];
+    const longCtx = [
+      { method: "FP8", drop: -0.2, tier: "safe", label: "8-bit 稳健区", note: "跨语种 ONERULER 波动仅 +1.9% 至 -1.3%；在 Llama-3.1-8B 长文本连贯性上仅下降 0.5%，整体最接近 BF16。" },
+      { method: "GPTQ-INT8", drop: -0.8, tier: "safe", label: "8-bit 稳健区", note: "整体保持高度稳健，跨高/低资源语种表现与 BF16 基本持平（+1.9% 至 -1.3%）。" },
+      { method: "AWQ-INT4", drop: -1.8, tier: "warn", label: "4-bit 校准法（领跑）", note: "4-bit 方案中表现最优，但在低资源语言长上下文检索任务中掉点扩大至 -4.7%。" },
+      { method: "GPTQ-INT4", drop: -2.7, tier: "warn", label: "4-bit 校准法（中游）", note: "平均掉点高于 AWQ-INT4；在 128K 超长检索任务中，4-bit 量化跨模型均值降幅可达 -23%。" },
+      { method: "BNB-NF4", drop: -6.9, tier: "collapse", label: "高危 4-bit", note: "跨模型分化极度悬殊：Qwen-2.5 72B 损失极小，但同规模 Llama-3.1 70B 跨任务平均暴跌 32%，在 OneRuler 单项最高暴跌 59%。" }
+    ];
+
+    const uColor = { baseline: "var(--c-baseline-dark)", safe: "var(--c-fp4)", warn: "var(--c-warn)", collapse: "var(--c-danger)" };
+    const lColor = { safe: "var(--c-mint)", warn: "var(--c-warn)", collapse: "var(--c-danger)" };
+
+    const uGrid = document.getElementById("viz3-upper-grid");
+    const uAxis = document.getElementById("viz3-upper-axis");
+    const uRows = document.getElementById("viz3-upper-rows");
+    const refPct = (BF16_AVG / UPPER_MAX) * 100;
+    document.getElementById("viz3-bf16-badge").style.left = refPct + "%";
+
+    [0, 10, 20, 30, 40, 50, 60, 70].forEach((v) => {
+      const pct = (v / UPPER_MAX) * 100;
+      const gl = document.createElement("div");
+      gl.className = "v3-grid-line" + (v === 0 ? " is-zero" : "");
+      gl.style.left = pct + "%";
+      uGrid.appendChild(gl);
+      const tk = document.createElement("div");
+      tk.className = "v3-axis-tick" + (v === 0 ? " left" : "");
+      tk.style.left = pct + "%";
+      tk.textContent = v + "%";
+      uAxis.appendChild(tk);
+    });
+    const rl = document.createElement("div");
+    rl.className = "v3-ref-line";
+    rl.style.left = refPct + "%";
+    uGrid.appendChild(rl);
+
+    reasoning7b.forEach((d) => {
+      const row = document.createElement("div");
+      row.className = "v3-chart-row";
+      const lbl = document.createElement("div");
+      lbl.className = "v3-label" + (d.zone === "baseline" ? " is-base" : "") + (d.zone === "collapse" ? " is-collapse" : "");
+      lbl.textContent = d.method;
+      const track = document.createElement("div");
+      track.className = "v3-bar-track";
+      const fill = document.createElement("div");
+      fill.className = "v3-bar-fill";
+      fill.style.width = ((d.avg_acc / UPPER_MAX) * 100) + "%";
+      fill.style.backgroundColor = uColor[d.zone];
+      const val = document.createElement("span");
+      val.className = "v3-bar-val" + (d.zone === "collapse" ? " is-collapse" : "");
+      const deltaStr = d.zone === "baseline" ? "" : ` (${d.drop > 0 ? "+" : ""}${d.drop.toFixed(2)})`;
+      val.innerHTML = d.avg_acc.toFixed(2) + "%" + (deltaStr ? `<span class="v3-bar-delta">${deltaStr}</span>` : "");
+      track.appendChild(fill);
+      track.appendChild(val);
+      if (d.caveat) {
+        const cv = document.createElement("span");
+        cv.className = "v3-caveat";
+        cv.textContent = d.caveat;
+        track.appendChild(cv);
+      }
+      row.appendChild(lbl);
+      row.appendChild(track);
+      uRows.appendChild(row);
+
+      const ad = d.aime_acc - BF16_AIME;
+      bindTooltip(row, `<div class="tt-title">${d.method}</div>
+        <div class="tt-row"><span class="tt-lbl">量化类别</span><span>${d.group}</span></div>
+        <div class="tt-row"><span class="tt-lbl">五项推理均分</span><span><b>${d.avg_acc.toFixed(2)}%</b></span></div>
+        <div class="tt-row"><span class="tt-lbl">相对 BF16 差值</span><span>${d.zone === "baseline" ? "基线 (0.00)" : (d.drop > 0 ? "+" : "") + d.drop.toFixed(2) + " pp"}</span></div>
+        <div class="tt-row"><span class="tt-lbl">AIME-120 单项</span><span><b>${d.aime_acc.toFixed(2)}%</b>${d.zone === "baseline" ? "" : ` (${ad > 0 ? "+" : ""}${ad.toFixed(2)})`}</span></div>
+        ${d.caveat ? `<div class="tt-note">注：${d.caveat}</div>` : ""}`);
+    });
+
+    const lGrid = document.getElementById("viz3-lower-grid");
+    const lAxis = document.getElementById("viz3-lower-axis");
+    const lRows = document.getElementById("viz3-lower-rows");
+    [-8, -6, -4, -2, 0].forEach((v) => {
+      const pct = ((v + LOWER_MAX) / LOWER_MAX) * 100;
+      const gl = document.createElement("div");
+      gl.className = "v3-grid-line" + (v === 0 ? " is-zero" : "");
+      gl.style.left = pct + "%";
+      lGrid.appendChild(gl);
+      const tk = document.createElement("div");
+      tk.className = "v3-axis-tick" + (v === -8 ? " left" : (v === 0 ? " right" : ""));
+      tk.style.left = pct + "%";
+      tk.textContent = v === 0 ? "0.0" : v + " pp";
+      lAxis.appendChild(tk);
+    });
+
+    longCtx.forEach((d) => {
+      const row = document.createElement("div");
+      row.className = "v3-chart-row lower";
+      const lbl = document.createElement("div");
+      lbl.className = "v3-label" + (d.tier === "collapse" ? " is-collapse" : "");
+      lbl.textContent = d.method;
+      const track = document.createElement("div");
+      track.className = "v3-track-neg";
+      const wPct = (Math.abs(d.drop) / LOWER_MAX) * 100;
+      const fill = document.createElement("div");
+      fill.className = "v3-fill-neg";
+      fill.style.width = wPct + "%";
+      fill.style.backgroundColor = lColor[d.tier];
+      const val = document.createElement("span");
+      val.className = "v3-val-neg" + (d.tier === "safe" ? " is-safe" : "") + (d.tier === "collapse" ? " is-collapse" : "");
+      val.style.right = wPct + "%";
+      val.textContent = d.drop.toFixed(1) + " pp";
+      track.appendChild(fill);
+      track.appendChild(val);
+      row.appendChild(lbl);
+      row.appendChild(track);
+      lRows.appendChild(row);
+
+      bindTooltip(row, `<div class="tt-title">${d.method} · ${d.label}</div>
+        <div class="tt-row"><span class="tt-lbl">相对 BF16 平均掉点</span><span><b>${d.drop.toFixed(1)} 百分点</b></span></div>
+        <div class="tt-note">${d.note}</div>`);
+    });
+  }
+
+  /* ================= Render & UI Controls ================= */
+  function renderAllSvgCharts() {
+    renderViz0();
+    renderViz1();
+    renderViz2();
+  }
+
+  buildViz3();
+  renderAllSvgCharts();
+
+  // Resize observer
+  let resizeTimer = null;
+  function scheduleRender() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderAllSvgCharts, 60);
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(scheduleRender);
+    ro.observe(document.querySelector(".article"));
+  } else {
+    window.addEventListener("resize", scheduleRender);
+  }
+
+  // Theme Toggle
+  const btnTheme = document.getElementById("btn-theme");
+  function isDarkNow() {
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "dark") return true;
+    if (attr === "light") return false;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function updateThemeBtn() {
+    btnTheme.textContent = isDarkNow() ? "切换浅色模式" : "切换深色模式";
+  }
+  updateThemeBtn();
+  btnTheme.addEventListener("click", function () {
+    document.documentElement.setAttribute("data-theme", isDarkNow() ? "light" : "dark");
+    updateThemeBtn();
+    renderAllSvgCharts();
+  });
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onScheme = () => {
+      if (!document.documentElement.hasAttribute("data-theme")) {
+        updateThemeBtn();
+        renderAllSvgCharts();
+      }
+    };
+    if (mq.addEventListener) mq.addEventListener("change", onScheme);
+    else if (mq.addListener) mq.addListener(onScheme);
+  }
+
+  // Print / Export PDF
+  document.getElementById("btn-print").addEventListener("click", function () {
+    window.print();
+  });
+
+  // Mobile TOC Toggle
+  const sidebar = document.getElementById("sidebar");
+  const btnToc = document.getElementById("btn-toc");
+  btnToc.addEventListener("click", function () {
+    const open = sidebar.classList.toggle("open");
+    btnToc.setAttribute("aria-expanded", String(open));
+  });
+  sidebar.addEventListener("click", function (e) {
+    if (e.target.classList.contains("toc-link")) {
+      sidebar.classList.remove("open");
+      btnToc.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  // Active TOC Highlight on Scroll
+  const tocLinks = Array.from(document.querySelectorAll(".toc-link"));
+  const sections = tocLinks
+    .map((a) => ({ link: a, el: document.querySelector(a.getAttribute("href")) }))
+    .filter((item) => item.el);
+
+  function updateActiveToc() {
+    const scrollY = window.scrollY + 95;
+    let current = sections[0];
+    for (let i = 0; i < sections.length; i++) {
+      if (sections[i].el.offsetTop <= scrollY) {
+        current = sections[i];
+      }
+    }
+    tocLinks.forEach((a) => a.classList.remove("active"));
+    if (current) current.link.classList.add("active");
+  }
+  window.addEventListener("scroll", updateActiveToc, { passive: true });
+  updateActiveToc();
+})();
+</script>
+</body>
+</html>

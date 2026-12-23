@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型预训练与继续预训练技术深度调研报告</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --code-bg: #f1f5f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: #1e3a5f;
+      --code-bg: #0b1120;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 15.5px;
+  }
+  .layout {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 32px;
+    padding: 32px 24px 64px;
+  }
+  aside.toc {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 16px;
+    font-size: 13.5px;
+  }
+  .toc-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--text);
+  }
+  .toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .toc li { margin: 4px 0; }
+  .toc li.sub { padding-left: 14px; font-size: 12.5px; }
+  .toc a {
+    color: var(--muted);
+    text-decoration: none;
+    display: block;
+    padding: 3px 6px;
+    border-radius: 5px;
+  }
+  .toc a:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  main { min-width: 0; }
+  header.report-header {
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+  }
+  header.report-header h1 {
+    font-size: 28px;
+    line-height: 1.3;
+    margin: 0 0 10px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  h2 {
+    font-size: 22px;
+    margin: 40px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 26px 0 10px;
+    color: var(--accent);
+  }
+  p { margin: 0 0 14px; text-align: justify; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin: 6px 0; }
+  .formula {
+    background: var(--surface);
+    border-left: 4px solid var(--accent);
+    padding: 12px 16px;
+    margin: 14px 0 18px;
+    border-radius: 0 8px 8px 0;
+    overflow-x: auto;
+    font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    font-size: 16px;
+    text-align: center;
+  }
+  code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9em;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    margin: 16px 0 22px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  .callout {
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin: 18px 0;
+    font-size: 14.5px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; padding: 16px; }
+    aside.toc { position: static; max-height: none; }
+  }
+  @media print {
+    aside.toc { display: none; }
+    .layout { display: block; max-width: 100%; padding: 0; }
+    body { font-size: 11pt; color: #000; background: #fff; }
+    h2 { page-break-after: avoid; }
+    .table-wrap { border: 1px solid #999; page-break-inside: avoid; }
+    .formula { border-left-color: #333; background: #f5f5f5; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="toc">
+    <div class="toc-title">目录导航</div>
+    <ul>
+      <li><a href="#s1">一、规模定律的重构</a></li>
+      <li class="sub"><a href="#s1-1">1.1 推理最优过训练与容量下界</a></li>
+      <li class="sub"><a href="#s1-2">1.2 灾难性过训练与可塑性丧失</a></li>
+      <li class="sub"><a href="#s1-3">1.3 数据受限规模定律</a></li>
+      <li class="sub"><a href="#s1-4">1.4 MoE/词表/条件记忆分配律</a></li>
+      <li><a href="#s2">二、预训练数据工程</a></li>
+      <li class="sub"><a href="#s2-1">2.1 抽取、多级去重与软去重</a></li>
+      <li class="sub"><a href="#s2-2">2.2 过滤、自动配比与词元选择</a></li>
+      <li class="sub"><a href="#s2-3">2.3 合成数据与模型坍塌防控</a></li>
+      <li class="sub"><a href="#s2-4">2.4 原生多模态早融配比</a></li>
+      <li><a href="#s3">三、前沿模型架构与目标</a></li>
+      <li class="sub"><a href="#s3-1">3.1 超稀疏 MoE 与负载均衡</a></li>
+      <li class="sub"><a href="#s3-2">3.2 注意力破局：MLA/DSA/混合</a></li>
+      <li class="sub"><a href="#s3-3">3.3 残差稳定与条件记忆解耦</a></li>
+      <li class="sub"><a href="#s3-4">3.4 多词元预测（MTP）</a></li>
+      <li><a href="#s4">四、优化、稳定性与低精度</a></li>
+      <li class="sub"><a href="#s4-1">4.1 矩阵预处理优化器与 &mu;P</a></li>
+      <li class="sub"><a href="#s4-2">4.2 学习率调度：WSD 与 CMA</a></li>
+      <li class="sub"><a href="#s4-3">4.3 大规模训练稳定性防线</a></li>
+      <li class="sub"><a href="#s4-4">4.4 FP8 至 NVFP4 四比特预训练</a></li>
+      <li><a href="#s5">五、分布式系统与容错工程</a></li>
+      <li class="sub"><a href="#s5-1">5.1 五维并行与 MoE 通信墙</a></li>
+      <li class="sub"><a href="#s5-2">5.2 故障解剖、异步保存与 SDC</a></li>
+      <li><a href="#s6">六、中段训练（Mid-Training）</a></li>
+      <li class="sub"><a href="#s6-1">6.1 多阶段可分支流水线</a></li>
+      <li class="sub"><a href="#s6-2">6.2 质量退火与模型融合</a></li>
+      <li class="sub"><a href="#s6-3">6.3 RL 可扩展性塑形</a></li>
+      <li class="sub"><a href="#s6-4">6.4 长上下文扩展工程（LCCP）</a></li>
+      <li class="sub"><a href="#s6-5">6.5 架构在线演进与模态升级</a></li>
+      <li><a href="#s7">七、继续预训练（CPT）</a></li>
+      <li class="sub"><a href="#s7-1">7.1 定量规模定律与动态配比</a></li>
+      <li class="sub"><a href="#s7-2">7.2 灾难性遗忘缓解体系</a></li>
+      <li class="sub"><a href="#s7-3">7.3 跨语言 CPT 与词表扩展</a></li>
+      <li class="sub"><a href="#s7-4">7.4 知识注入边界与路线抉择</a></li>
+      <li class="sub"><a href="#s7-5">7.5 垂直领域工业标杆复盘</a></li>
+      <li><a href="#s8">八、评估、去污与前沿趋势</a></li>
+      <li class="sub"><a href="#s8-1">8.1 代理预测与规模定律局限</a></li>
+      <li class="sub"><a href="#s8-2">8.2 测试时持续学习新范式</a></li>
+      <li><a href="#s9">九、工程实践蓝图与选型建议</a></li>
+    </ul>
+  </aside>
+
+  <main>
+    <header class="report-header">
+      <h1>大模型预训练与继续预训练技术深度调研报告</h1>
+      <div class="meta">离线版技术报告 &middot; 覆盖 2024&ndash;2026 年前沿研究与工业实践</div>
+    </header>
+
+    <p>大语言模型（LLM）的训练范式在 2024 年至 2026 年底之间经历了结构性重构。传统意义上&ldquo;以 Chinchilla 算力最优配比从零预训练稠密模型，再经由短周期监督微调（SFT）对齐&rdquo;的两段式路线已经解体。在预训练（Pretraining）侧，推理成本主导全生命周期经济性的现实推动前沿模型全面转向<strong>推理最优过训练（Inference-Optimal Overtraining）</strong>、<strong>超稀疏细粒度混合专家（MoE）架构</strong>、<strong>低秩压缩/稀疏/线性混合注意力机制</strong>、<strong>矩阵预处理优化器</strong>以及 <strong>FP8 至 FP4 极低精度训练</strong>；在预训练与后训练之间，<strong>中段训练（Mid-Training）</strong>已独立演化为决定长上下文能力、领域深度与强化学习（RLVR）可扩展性的核心枢纽；而在存量基座的二次演进侧，<strong>继续预训练（Continual Pretraining, CPT）</strong>也从经验试错走向了定量规模定律、Fisher 几何防遗忘控制、合成知识图谱注入以及架构在线改造的工程化体系。</p>
+
+    <div class="callout">
+      <strong>核心实证修正（2025&ndash;2026）：</strong>极度过训练在压低推理成本的同时，已在中小规模受控实验中证实会诱发<strong>灾难性过训练与可塑性丧失（Loss of Plasticity）</strong>；新型矩阵优化器（如 Muon、SOAP）在稠密架构上对抗充分调优的 AdamW 基线时，真实加速比上限约为 1.4&times;，并在 1.2B 规模时衰减至约 1.1&times;；小规模代理实验的下游规模定律仅在 39% 的受测任务上呈可靠线性外推；面向高频变化或小规模新事实时，原始文档的无监督继续预训练往往效率低下甚至倒退，在 SFT 中强行拟合未知事实则会线性推高幻觉率，必须结合检索增强（RAG）或结构化合成改写才能实现可靠的知识内化。
+    </div>
+
+    <h2 id="s1">一、规模定律的重构：从算力最优迈向推理最优与数据受限范式</h2>
+
+    <h3 id="s1-1">1.1 推理经济学驱动的过训练定律与容量硬下界</h3>
+    <p>早期大模型训练遵循 Hoffmann 等人（2022）提出的 Chinchilla 算力最优规模定律，其参数化损失函数将交叉熵损失分解为不可约熵、参数容量项与数据规模项：</p>
+    <div class="formula"><i>L</i>(<i>N</i>, <i>D</i>) = <i>E</i> + <i>A</i> / <i>N</i><sup>&alpha;</sup> + <i>B</i> / <i>D</i><sup>&beta;</sup></div>
+    <p>在单次训练算力 <i>C</i> &approx; 6<i>ND</i> 约束下，Chinchilla 推导得出最佳词元参数比约为 <i>D</i> &approx; 20<i>N</i>。然而该框架忽略了模型上线后的长期推理成本。Sardana 等人（2024）将优化目标扩展为包含服务生命周期内总推理词元数 <i>D</i><sub>infer</sub> 的全周期算力：</p>
+    <div class="formula"><i>C</i><sub>total</sub> = 6<i>N</i><i>D</i><sub>train</sub> + 2<i>N</i><i>D</i><sub>infer</sub></div>
+    <p>基于 Besiroglu 等人（2024）对 Chinchilla MassiveText 曲线的重拟合参数（<i>E</i> = 1.8172、<i>A</i> = 482.01、&alpha; = 0.3478、<i>B</i> = 2085.43、&beta; = 0.3658）进行教学性量化估算：将一个 8B 稠密模型训练至 15T 词元（1,875 词元/参数，约 94 倍于 Chinchilla 最优比例），消耗训练算力 7.20 &times; 10<sup>23</sup> FLOPs，对应理论损失 2.0221 nats；同等损失下，Chinchilla 最优配置为 33.77B 参数训练 0.64T 词元，仅需 1.31 &times; 10<sup>23</sup> FLOPs（训练便宜 5.51 倍）。但 8B 模型每推理一个词元可节省约 51.53 GFLOPs，盈亏平衡服务量为 11.44T 服务词元。考虑到低批大小解码受限于 HBM 显存带宽而非算力峰值，真实生产中缩小参数量的收益往往高于纯 FLOPs 估算。</p>
+    <p>2025&ndash;2026 年的工业界呈现两大并行趋势：中小尺寸稠密模型普遍极端过训练（如 SmolLM3-3B 训练约 11.1T&ndash;11.2T 词元，约 185 倍 Chinchilla 比例）；前沿旗舰模型全面转向超稀疏 MoE，将单词元激活参数压低至总参数的 3.1%&ndash;5.5%，并将预训练语料推升至 22T&ndash;40T 词元量级。</p>
+    <p>参数化方程同样揭示了不可逾越的<strong>容量硬下界（Capacity Floor）</strong>：当 <i>D</i><sub>train</sub> &rarr; &infin; 时，损失收敛于 <i>E</i> + <i>A</i>/<i>N</i><sup>&alpha;</sup>。按上述 8B 模型拟合曲线，下界为 1.9905 nats：从 0.16T 增至 0.80T 时损失下降 0.0739 nats；但从 15T 增至 80T（追加 65T 词元、算力扩增 5.3 倍）时，损失仅微降 0.0145 nats（2.0221 降至 2.0076）。</p>
+
+    <h3 id="s1-2">1.2 过训练的隐性代价：灾难性过训练与可塑性丧失</h3>
+    <p>Springer 等人（2025）在 15M&ndash;90M 受控模型、OLMo-1B 检查点及线性理论模型上刻画了<strong>灾难性过训练（Catastrophic Overtraining）</strong>现象：随着预训练词元预算跨越特定拐点，模型对权重扰动呈现渐进敏感性，不仅在部分下游微调任务上精度倒退，微调过程还会诱发更剧烈的预训练通用能力衰退。其机理与参数容量饱和高度相关&mdash;&mdash;紧凑过训练模型逼近信息存储极限，新知识写入易伴随旧知识覆写。</p>
+    <p>针对持续学习的长期演化，2026 年自然语言跨语种实验（arXiv:2606.24752，5M&ndash;314M 非嵌入参数）观察到，扩大模型规模只能推迟、而不能根除<strong>可塑性丧失（Loss of Plasticity）</strong>。退化周期数仅随参数量呈亚线性增长，伴随层归一化下参数幅值膨胀导致有效学习率钝化。上述研究均验证于十亿级及以下模型，百亿至万亿级前沿模型的确切拐点仍有待检验。现阶段验证有效的预训练期干预手段包括：锐度感知最小化（SAM）、适度提高权重衰减（Weight Decay）抑制范数膨胀，以及过渡期目标损失平滑（Loss Smoothing）。</p>
+
+    <h3 id="s1-3">1.3 数据受限规模定律与多轮重复的边界</h3>
+    <p>Muennighoff 等人（2023/2025）将总训练词元 <i>D</i> 拆分为唯一词元 <i>U<sub>D</sub></i> = min{<i>D<sub>C</sub></i>, <i>D</i>} 与额外重复轮次 <i>R<sub>D</sub></i> = (<i>D</i>/<i>U<sub>D</sub></i>) &minus; 1，提出指数衰减公式（拟合常数 <i>R<sub>D</sub></i><sup>*</sup> &approx; 15.39，<i>R<sub>N</sub></i><sup>*</sup> &approx; 5.31）：</p>
+    <div class="formula"><i>D'</i> = <i>U<sub>D</sub></i> + <i>U<sub>D</sub></i><i>R<sub>D</sub></i><sup>*</sup>(1 &minus; <i>e</i><sup>&minus;<i>R<sub>D</sub></i>/<i>R<sub>D</sub></i><sup>*</sup></sup>), &nbsp;&nbsp; <i>N'</i> = <i>U<sub>N</sub></i> + <i>U<sub>N</sub></i><i>R<sub>N</sub></i><sup>*</sup>(1 &minus; <i>e</i><sup>&minus;<i>R<sub>N</sub></i>/<i>R<sub>N</sub></i><sup>*</sup></sup>)</div>
+    <p>在单源语料重复 4 轮（<i>R<sub>D</sub></i> = 3）以内，重复词元平均有效留存率达 93.1%（1.0T 唯一语料训练 4 轮等效 3.73T 新鲜词元，第 4 轮边际价值 82.3%）；增至 20 轮时边际价值跌至 29.1%，50 轮坍缩至 4.1%，等效上限约 16.39 倍唯一语料量。2026 年两项研究进一步修正了机械套用&ldquo;4 轮上限&rdquo;的做法：arXiv:2605.01640 引入<strong>加性过拟合惩罚项</strong>并证实强权重衰减（&lambda; = 1.0）可将重复过拟合削减约 70%；arXiv:2605.12715 发现在稀缺子集与海量新鲜通用语料混合的设定下，最优重复次数可放宽至 <strong>15&ndash;20 轮</strong>而不发生退化。</p>
+
+    <h3 id="s1-4">1.4 MoE 稀疏规模律、词表规模律与条件记忆分配律</h3>
+    <p><strong>MoE 维度：</strong>Krajewski 与 Ludziejewski 等人（ICML 2024）证明细粒度 MoE 相对稠密模型的算力优势随预算扩张而拉大（主要基于固定 64 专家拟合外推，未计硬件通信成本）。Ludziejewski 等人（2025）通过 280 余组实验（最高 2.7B 激活 / 5B 总参）构建联合 MoE 规模律，发现同等损失下 MoE 甚至更具显存效率；arXiv:2507.17702 指出同等算力下最优 MoE 倾向于更小激活规模与更多训练词元。</p>
+    <p><strong>词表维度：</strong>Tao 等人（NeurIPS 2024）推导得 <i>N<sub>nv</sub></i> = 0.08<i>C</i><sup>0.50</sup>、<i>N<sub>v</sub></i> = 0.20<i>C</i><sup>0.42</sup>、<i>H</i> = 6.42<i>C</i><sup>0.50</sup>，即最优词表参数满足 <i>N<sub>v</sub></i><sup>opt</sup> &prop; (<i>N<sub>nv</sub></i>)<sup>0.83&ndash;0.86</sup>，揭示早期模型词表明显偏小（如 Llama 2 70B 用 32K，理论最优约 216K），推动主流词表扩至 128K&ndash;262K。但 arXiv:2611.04215 提示每字节比特数（BPB）并非严格词表无关：200K 词表下未训练的 BPE 与 SuperBPE 仅因分词差异即可在相同英文语料产生 0.88 BPB 基线偏移。</p>
+    <p><strong>条件记忆维度：</strong>DeepSeek 提出的 <strong>Engram</strong>（arXiv:2601.07372）将总稀疏参数划分为动态 MoE 专家（占比 &rho;）与静态 N-gram 哈希查表（占比 1 &minus; &rho;），在 5.7B 与 9.9B 规模上发现稳健的 <strong>U 型分配曲线</strong>，跨尺度最优配比稳定落在 <strong>75%&ndash;80% MoE + 20%&ndash;25% Engram</strong>。</p>
+
+    <h2 id="s2">二、预训练数据工程：从规模爬取迈向模型驱动精炼与原生多模态</h2>
+    <p>RegMix 在 64 组 1B 参数模型上的受控实验表明，仅改变数据配比即可在 LAMBADA 上造成高达 14.6 个百分点的落差（跨任务平均 4.2%）。</p>
+
+    <h3 id="s2-1">2.1 高保真抽取、多级去重与软去重范式</h3>
+    <p>DCLM（2024）证明用 <code>Resiliparse</code> 从原始 WARC 解析正文显著优于预提取 WET；Qwen3 微调 Qwen2.5-VL 对海量 PDF 执行版面与公式识别，再经 Qwen2.5 精修去噪。在去重工程侧，Sailor2 的 SailCraft 构建了六层清洗管线（规则清洗 &rarr; 模型过滤 &rarr; 近重复 MinHashLSH &rarr; 精确去重 &rarr; URL 去重保留更长正文削减近 50% 网页词元 &rarr; 高频样板行剔除清除近 5% 无信息词元）。Tirumala 等人（2023）的 <strong>D4</strong> 在 MinHash 之上叠加 SemDeDup 与 K-Means 聚类 SSL Prototypes 采样，带来 18%&ndash;20% 困惑度效率提升与 16 项零样本任务平均 +2% 增益。He 等人（2024）的 <strong>SoftDedup</strong> 改为按文档常见度动态下调采样权重，在 RedPajama 上取得 12 项任务均分 +1.77%（优于硬去重的 +0.6%），提前近 30,000 步收敛，且可叠加在硬去重之上继续提效。</p>
+
+    <h3 id="s2-2">2.2 模型驱动过滤、自动化配比与词元级选择</h3>
+    <p>DCLM-Baseline 用 fastText 分类器保留前 10% 网页，支撑 7B 模型 2.6T 词元达 64% MMLU；FineWeb-Edu 蒸馏 Llama 3 70B-Instruct 教育打分精选 1.3T 词元。NVIDIA <strong>Nemotron-CC</strong>（6.3T 词元）集成多分类器并对高质量子集<strong>禁用非学习启发式过滤</strong>以提高有效产率：其 1.1T 高质子集 MMLU 领先 DCLM 5.6 分，完整语料拥有 4 倍唯一真实词元，令 8B 模型在 15T 词元（含 7.2T Nemotron-CC）上以 MMLU 70.3 超越 Llama 3.1 8B（65.3）。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>优化粒度</th><th>代表方法</th><th>核心机制与计算开销</th><th>实证效果与适用边界</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>离线域级回归</td><td>RegMix（ICLR 2025）</td><td>按 Dirichlet 采样训练 512 个 1M 代理模型（各 1B 词元），拟合 LightGBM 预测目标域损失并模拟百万组配比取 Top-100 均值</td><td>1M 到 1B 秩相关性 97.12%；仅增 2% FLOPs 使 HellaSwag +6.3%；主要利好呈单调正缩放任务</td></tr>
+          <tr><td>域交互定律</td><td>Data Mixing Laws（ICLR 2025）</td><td>建立指数混合律 <i>L<sub>i</sub></i>(<i>r</i>) = <i>c<sub>i</sub></i> + <i>k<sub>i</sub></i> exp(&Sigma;<sub><i>j</i></sub> <i>t<sub>ij</sub>r<sub>j</sub></i>)，嵌套步数与参数规模律</td><td>可事前观测域间促进/冲突；用 73% 步数追平默认配比，等效多训 48% 步数</td></tr>
+          <tr><td>实例级配比</td><td>Qwen3 实例级消融（2025）</td><td>打破粗粒度数据源划分，基于细粒度数据标签在小代理模型开展实例级配比消融</td><td>消除同源异质噪声，支撑 36T 多语种与多阶段推理语料构建</td></tr>
+          <tr><td>词元级选择</td><td>Rho-1 SLM（NeurIPS 2024 Oral）</td><td>仅约 26% 词元呈有益 H&rarr;L 损失下降；用参考模型算超额损失，仅对 Top-<i>k</i>% 词元反传梯度</td><td>15B 数学续训追平 500B DeepSeekMath-7B（数据降 97%，快 5&ndash;10&times;）；80B 通用续训 15 项任务均升 6.8%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="s2-3">2.3 合成预训练数据与模型坍塌防控</h3>
+    <p>Nemotron-CC 改写了约 2T 词元，Kimi K2 对知识与数学执行多风格忠实改写。COLM 2026 的 <strong>FinePhrase</strong>（arXiv:2604.13977）通过 21B 词元受控消融得出三项关键结论：（1）<strong>改写提示结构多样性是第一主导因子</strong>，将网页重构为 <code>math</code>、<code>table</code>、<code>faq</code>、<code>tutorial</code> 等教学式格式一致击败 DCLM 与既有改写；（2）<strong>生成器规模在 1B 量级即饱和</strong>，SmolLM2-1.7B 领先其他 1B 级家族 1.01&ndash;2.06 分（SQuAD v2 领先 &ge;5.12 分），据此生成的 486B 开源数据集 FINEPHRASE 将合成成本压缩高达 30 倍；（3）<strong>绝不可纯用合成数据训练</strong>，混合真实网页在所有提示模板下稳定击败纯合成（如 <code>table</code> 14.83 vs 13.74，<code>tutorial</code> 14.30 vs 12.32，DCLM 基线 13.77）。</p>
+    <p>针对<strong>模型坍塌（Model Collapse）</strong>，Shumailov 与 Dohmatob 等人（2024）证明&ldquo;完全替换&rdquo;真实数据的递归训练会截断长尾分布并诱发规模律断裂；而 Gerstgrasser 等人（2024）表明保留初始真实语料的<strong>数据累积（Accumulation）范式</strong>可将测试误差限制在有界范围内（线性模型中误差倍率收敛至 &pi;<sup>2</sup>/6）。工程防线包括控制解码截断以保全分布熵、校准机器文本检测器引导重采样，以及仅对高概率常规词元执行重采样的<strong>词元级编辑</strong>。</p>
+
+    <h3 id="s2-4">2.4 原生多模态早期融合的数据配比定律</h3>
+    <p>2025&ndash;2026 年前沿多模态全面转向早期融合（Chameleon、Llama 4、Qwen3.5、Kimi K2.5 以及无编码器的 Gemma 4-12B）。Kimi K2.5（arXiv:2602.02276）的固定预算受控消融显示：</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>视觉注入时机</th><th>注入起始点</th><th>视觉:文本配比</th><th>视觉知识</th><th>视觉推理</th><th>OCR</th><th>文本知识</th><th>文本推理</th><th>代码</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>早期融合（Early）</td><td>0%</td><td>10% : 90%</td><td><strong>25.8</strong></td><td><strong>43.8</strong></td><td><strong>65.7</strong></td><td><strong>45.5</strong></td><td>58.5</td><td><strong>24.8</strong></td></tr>
+          <tr><td>中期注入（Mid）</td><td>50%</td><td>20% : 80%</td><td>25.0</td><td>40.7</td><td>64.1</td><td>43.9</td><td><strong>58.6</strong></td><td>24.0</td></tr>
+          <tr><td>晚期突击（Late）</td><td>80%</td><td>50% : 50%</td><td>24.2</td><td>39.0</td><td>61.5</td><td>43.1</td><td>57.8</td><td>24.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>自训练起点即以低视觉占比（10%:90%）持续联合优化，在视觉与文本两端同步胜出；配合 QK-Norm 抑制跨模态范数漂移，已成为化解模态竞争的标准路径。</p>
+
+    <h2 id="s3">三、前沿模型架构与训练目标演进</h2>
+
+    <h3 id="s3-1">3.1 超稀疏细粒度 MoE 与路由负载均衡革新</h3>
+    <p>56B 总参（17B 激活）受控消融证实细粒度专家优势随词元数拉大，且路由器<strong>先 Top-<i>k</i> 选拔再做 Softmax 归一化</strong>稳定优于先全局 Softmax 再截断。代表性前沿架构对比如下：</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>模型（时间）</th><th>总参 / 激活（比例）</th><th>专家配置</th><th>注意力与长文策略</th><th>词表 / 上下文</th><th>标志性创新</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Llama 3.1 405B（2024.07）</td><td>405B / 405B（100%）</td><td>稠密 SwiGLU</td><td>GQA，RoPE 500K</td><td>128K / 128K</td><td>15.6T 词元，4D 并行，六阶段扩窗</td></tr>
+          <tr><td>DeepSeek-V3（2024.12）</td><td>671B / 37B（5.5%）</td><td>256 / 1 共享 / Top-8</td><td>MLA（56.9&times; 压缩），YaRN</td><td>128K / 128K</td><td>无辅助损失均衡、FP8 E4M3、DualPipe、MTP</td></tr>
+          <tr><td>MiniMax-01（2025.01）</td><td>456B / 45.9B（10.1%）</td><td>32 / 0 / Top-2</td><td>7:1 Lightning + Softmax</td><td>200K / 4M</td><td>大规模线性注意力混合，1M 训 4M 推</td></tr>
+          <tr><td>Llama 4 Maverick（2025.04）</td><td>400B / 17B（4.3%）</td><td>128 / 1 共享 / Top-1</td><td>GQA + iRoPE（3:1 RoPE/NoPE）</td><td>&mdash; / 1M（Scout 10M）</td><td>早融多模态、Behemoth 蒸馏、MetaP</td></tr>
+          <tr><td>Qwen3-235B-A22B（2025.05）</td><td>235B / 22B（9.4%）</td><td>128 / 无共享 / Top-8</td><td>GQA（64Q/4KV）+ 头级 QK-Norm</td><td>151.7K / 128K</td><td>36T 三阶段课表、全局批次均衡</td></tr>
+          <tr><td>Kimi K2（2025.07）</td><td>1.04T / 32B（3.1%）</td><td>384 / 1 共享 / Top-8</td><td>MLA（64 头）</td><td>160K / 128K</td><td>15.5T MuonClip 零尖峰、知识改写</td></tr>
+          <tr><td>Qwen3-Next / 3.5（2025.09&ndash;2026）</td><td>80B / 3B（3.7%，Next）</td><td>512 / 1 共享 / Top-10</td><td>3:1 Gated DeltaNet + 门控全注意力</td><td>&mdash; / &gt;32K</td><td>32K+ 提速超 10&times;，原生多模态（3.5）</td></tr>
+          <tr><td>Gemma 4-26B-A4B（2026.06）</td><td>26B / 3.8B（14.6%）</td><td>稀疏 MoE</td><td>5:1 SWA + 全局 p-RoPE（K 复用为 V）</td><td>262K / 256K</td><td>全局 KV 减 37.5%、聚类 MTP、切片弹性</td></tr>
+          <tr><td>DeepSeek-V4-Pro（2026，第三方解读）</td><td>1.6T / 49B（3.1%）</td><td>超稀疏 MoE</td><td>混合稀疏注意力（CSA/HCA）</td><td>&mdash; / 1M</td><td>&gt;32T 词元、mHC、MXFP4 感知训练</td></tr>
+          <tr><td>Kimi K3（2026）</td><td>2.8T / 104B（3.7%）</td><td>Stable LatentMoE</td><td>3:1 KDA 线性 + 门控 MLA</td><td>&mdash; / 1M</td><td>综合缩放效率较 K2 提升约 2.5&times;</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>负载均衡机制分化为两条主流路线：DeepSeek-V3 首创的<strong>无辅助损失负载均衡</strong>在 Sigmoid 亲和度得分上叠加不参与反传的动态偏置 <i>b<sub>i</sub></i>（步长 &gamma; = 0.001，末期归零），消除辅助梯度对主目标的干扰；Qwen3 采用的<strong>全局批次负载均衡</strong>放宽单微批次约束至全局批次，兼顾专家特化与硬件均衡。2026 年的专家阈值路由则探索以 EMA 追踪全局分位数实现因果零丢弃路由。</p>
+
+    <h3 id="s3-2">3.2 注意力机制破局：KV 压缩、细粒度稀疏与线性-全局混合</h3>
+    <ul>
+      <li><strong>低秩联合 KV 压缩（MLA）：</strong>将隐状态压缩为共享潜在向量 <i>c<sub>t</sub><sup>KV</sup></i> = <i>W<sup>DKV</sup>h<sub>t</sub></i> 并解耦出小维度位置键 <i>k<sub>t</sub><sup>R</sup></i> = RoPE(<i>W<sup>KR</sup>h<sub>t</sub></i>)。以 DeepSeek-V3 为例，每层每词元仅缓存 512 + 64 = 576 元素，较全量 MHA（32,768）压缩 <strong>56.9 倍</strong>。</li>
+      <li><strong>细粒度动态稀疏（DSA / LSA）：</strong>DeepSeek-V3.2 引入 FP8 闪电索引器 <i>I<sub>t,s</sub></i> = &Sigma;<sub><i>j</i></sub> <i>w<sub>t,j</sub><sup>I</sup></i> &middot; ReLU(<i>q<sub>t,j</sub><sup>I</sup></i> &middot; <i>k<sub>s</sub><sup>I</sup></i>)，主注意力仅计算 Top-<i>k</i>（<i>k</i> = 2048）条目，将核心复杂度从 <i>O</i>(<i>L</i><sup>2</sup>) 降至 <i>O</i>(<i>Lk</i>)，API 成本直降 50%+。2026 年 <strong>LSA</strong> 指出 10M 词元时高达 98% 稀疏预填充耗时在索引本身，改用潜空间层次聚类实现次二次方预填充，128K 下获 1.6&times; 单层训练加速。</li>
+      <li><strong>层间混合注意力：</strong>MiniMax-01 采用 7:1 Lightning 线性 + Softmax（RULER 从 4K 的 0.963 到 1M 仅微降至 0.910），但后续 M2 报告指出该高比例线性方案在<strong>复杂多跳推理</strong>上存在明显短板并回归全量 GQA。Qwen3-Next/3.5 与 Kimi K3 转采更稳健的 <strong>3:1 混合比例</strong>（Gated DeltaNet/KDA + 门控全注意力）；Gemma 3/4 采用 5:1 局部滑动窗口 + 全局（叠加 p-RoPE 与 K=V 复用再减 37.5% KV）；Llama 4 采用 iRoPE（3:1 8K 分块 RoPE + NoPE 全局层）支撑最高 10M 窗口。</li>
+    </ul>
+
+    <h3 id="s3-3">3.3 残差流稳定与条件记忆解耦</h3>
+    <p>DeepSeek 的<strong>流形约束超连接（mHC, arXiv:2512.24880）</strong>将多流（<i>M</i> = 4）残差混合矩阵投影至 Birkhoff 多面体（双随机矩阵流形）以保全恒等映射，第三方解读显示其在 3B&ndash;27B 模型上以约 6.27% 硬件开销提升多项基准并集成于 DeepSeek-V4。</p>
+    <p><strong>Engram 条件记忆模块</strong>（arXiv:2601.07372）通过规范化词表压缩（省 23% 槽位）与多头 N-gram 哈希查表，在浅层（如第 2、15 层）以 <i>O</i>(1) 复杂度提取静态记忆并施加上下文门控：</p>
+    <div class="formula">&alpha;<sub><i>t</i></sub> = &sigma;((RMSNorm(<i>h<sub>t</sub></i>)<sup>&top;</sup> RMSNorm(<i>W<sub>K</sub>e<sub>t</sub></i>)) / &radic;<i>d</i>), &nbsp;&nbsp; <i>v&#771;<sub>t</sub></i> = &alpha;<sub><i>t</i></sub>(<i>W<sub>V</sub>e<sub>t</sub></i>)</div>
+    <p>严格等参等算力对照下，Engram-27B 全面击败 MoE-27B：MMLU +3.4、CMMLU +4.0、BBH +5.0、ARC-C +3.7、HumanEval +3.0、MATH +2.4、MQ-NIAH 84.2 &rarr; 97.0、变量追踪 77.0 &rarr; 89.0。因其索引仅依赖输入词元 ID，可异步从主机 DRAM 经 PCIe 预取，将 <strong>100B 查表卸载至主机内存的开销压在 3% 以内</strong>。</p>
+
+    <h3 id="s3-4">3.4 训练目标升级：多词元预测（MTP）的一体化演进</h3>
+    <p>自 Gloeckle 等人（ICML 2024）验证 13B 模型 MBPP +17%、4-token 推理提速最高 3&times; 以来，MTP 已成主流预训练标配。DeepSeek-V3 将 MTP 串联为因果微模块兼作自投机草稿头（第 2 词元接受率 85%&ndash;90%，吞吐约 1.8&times;）；MiniMax-M2 主训练保留 1 个模块并在续训衰减期复制权重扩为 3 个；Nemotron 3.5 采用 100B 词元隐状态混合预热缓解多步起草分布失配；Gemma 4 以词元聚类 Top-<i>k</i> 投影（<i>d</i> &times; 262,000 &rarr; <i>d</i> &times; 4096）加速端侧起草。</p>
+
+    <h2 id="s4">四、优化算法、训练稳定性与极低精度预训练</h2>
+
+    <h3 id="s4-1">4.1 矩阵预处理优化器的兴起与实证祛魅</h3>
+    <p><strong>Muon</strong> 对二维隐藏权重动量执行 Newton-Schulz 多项式正交化（系数 3.4445、&minus;4.7750、2.0315），并经 Kimi K2 补充解耦权重衰减与 RMS 匹配因子 0.2&radic;max(<i>n</i>, <i>m</i>) 落地于 1T MoE / 15.5T 词元（仅存单动量缓存，状态显存减半）；2026 年 Muon-SW 将权重衰减按学习率平方缩放，932M MoE 减少约 30% 步数。<strong>SOAP</strong>（ICLR 2025）在左/右梯度协方差特征基 <i>G&#771;<sub>t</sub></i> = <i>Q<sub>L</sub></i><sup>&top;</sup><i>G<sub>t</sub>Q<sub>R</sub></i> 中运行 AdamW，刷新频率 10 时开销约 4%，660M 单卡测得较 AdamW 降步数超 40%。</p>
+    <p>但 Wen 等人（ICLR 2026, <em>&ldquo;Fantastic Pretraining Optimizers and Where to Find Them&rdquo;</em>）以充分调优的 AdamW 为强基线横评 11 种优化器（130M&ndash;1.2B，1&times;&ndash;16&times; Chinchilla），得出关键修正：（1）早期 2&times; 宣称多源于弱基线（130M AdamW 仅调学习率 6e-4 &rarr; 8e-3 即可自身提速 2&times;）；（2）对抗强基线时<strong>加速上限不超过 1.4&times;</strong>，且在 <strong>1.2B（8&times; Chinchilla）时 Muon/SOAP 加速比衰减至仅 1.1&times;</strong>；（3）<strong>1&times;&ndash;4&times; 区间 Muon 领先，&ge;8&times;&ndash;16&times; 深度过训练区间 SOAP 与 Kron 反超</strong>；（4）衰减期损失曲线频繁交叉，须以终点为准。</p>
+    <p>超参迁移方面，<strong>&mu;P</strong> 按宽度倍率 <i>m</i> = <i>n</i>/<i>n</i><sub>base</sub> 协调缩放初始化、学习率与注意力缩放因子（1/<i>d<sub>k</sub></i>），将 GPT-3 6.7B 调参成本压至 7%；演进形态包括单位缩放的 <strong>u-&mu;P</strong>（天然适配 FP8）与 Llama 4 的 <strong>MetaP</strong>。</p>
+
+    <h3 id="s4-2">4.2 学习率调度：WSD、河谷地形与课程衰减悖论</h3>
+    <p><strong>预热-稳定-衰减（WSD）</strong>调度器已成为行业主流。Wen 等人（2024）的<strong>河谷损失地形</strong>理论阐明：稳定期高学习率沿平坦河道高速前进并伴随正比于学习率的横壁震荡项 (<i>d</i> &minus; 1)&eta;&sigma;<sup>2</sup>/2，冷却期迅速降学习率消除震荡从而释放进展。Dremov 等人（TMLR 2025）证实冷却期占约 20% 步数稳健，<code>sqrt</code> 与 <code>lowered linear 0.7</code> 偏差-方差折中最优，且<strong>调高冷却期 AdamW 的 &beta;<sub>2</sub> 带来的收益可比肩形状优化</strong>。</p>
+    <p>Luo 等人（arXiv:2511.18903）揭示了上升式质量课表与传统衰减的悖论：末期低学习率恰好浪费了排在最后的最优质数据。其提出的<strong>课程模型平均（CMA）</strong>保持恒定高学习率（或适度衰减至峰值约 1/3）配合检查点权重平均（SMA/EMA/WMA），在 Qwen2.5-1.5B（30B DCLM）上提升平均基准 <strong>+1.64%</strong>，多阶段中段训练核心基准净赚 <strong>&gt;2%</strong>。</p>
+
+    <h3 id="s4-3">4.3 大规模训练稳定性防线</h3>
+    <p>现代预训练构建四道协同防线：（1）<strong>QK-Norm</strong>（OLMo 2/3、Qwen3、Gemma 3/4），阻断注意力 Logit 膨胀并可将学习率容忍度提至 3&times;；（2）<strong>QK-Clip（MuonClip）</strong>（Kimi K2），超阈值 &tau; = 100 时动态缩放对应头权重，前 30% 步数后自动休眠；（3）<strong>z-loss 与 &mu;-centering / &mu;-loss</strong>（arXiv:2601.02031），消除输出嵌入均值各向异性漂移；（4）<strong>归一化重排</strong>（OLMo 2 重排 Post-Norm、Gemma 3/4 Pre+Post 双 RMSNorm Peri-LN）。</p>
+
+    <h3 id="s4-4">4.4 从 FP8 标配迈向 NVFP4/MXFP4 四比特预训练</h3>
+    <p>DeepSeek-V3 验证了全线性层 GEMM 统一采用 <strong>E4M3 FP8</strong> + 在线细粒度缩放（激活 1&times;128、权重 128&times;128）+ 每 128 元素提升至 FP32 累加的工业标配。显存压缩方面，COAT 实现 1.54&times; 省显存与 1.43&times; 加速；FlashOptim 将 Adam 每参数静态显存压至 7 字节。面向 Blackwell 原生 FP4，三代方案演进如下：</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>维度</th><th>OCP MXFP4 基线</th><th>NVIDIA NVFP4（arXiv:2509.25149）</th><th>Quartet II NVFP4（arXiv:2601.22813）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>格式与微缩放块</td><td>E2M1；每 32 元素共享 UE8M0</td><td>E2M1；每 16 元素共享 E4M3 + 全局 FP32</td><td>同 NVFP4 两级微缩放</td></tr>
+          <tr><td>离群值平滑（RHT）</td><td>32&times;32 RHT + MSE 截断</td><td>16&times;16 RHT，仅施用于 Wgrad 输入</td><td><i>d</i> = 128 分组 RHT 沿反传内维旋转</td></tr>
+          <tr><td>一致性与舍入</td><td>1D 缩放 + 逐元素 FP4 SR</td><td>权重 16&times;16 2D 缩放；仅梯度用逐元素 SR</td><td>前向 4/6 启发式；反向 MS-EDEN（MSE 降 &gt;2&times;）</td></tr>
+          <tr><td>敏感层保护</td><td>敏感算子 BF16</td><td>约 15%&ndash;16% 线性层 BF16；8.2T 前向回切</td><td>大幅缩小相对 BF16/FP8 损失差</td></tr>
+          <tr><td>实测表现</td><td>8B@1T 需多耗 36% 词元追平 NVFP4</td><td>12B@10T 达 MMLU-Pro 62.58%（FP8 62.62%）</td><td>单层较 BF16 快 4.2&times;（B200 2.5&times;），端到端 &gt;1.8&times;</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="s5">五、大规模分布式训练系统与万卡集群容错工程</h2>
+
+    <h3 id="s5-1">5.1 五维并行拓扑、选择性重计算与 MoE 通信墙攻坚</h3>
+    <p>MFU 工业标杆：Llama 3.1 405B（16,384&times; H100）稳态 38%&ndash;43%（全周期等效约 35%）；MegaScale 175B（12,288 GPU）55.2%；SmolLM3-3B（384&times; H100）约 30%。按 Korthikanti 等人（MLSys 2023）推导，开启序列并行（SP）与选择性激活重计算后单层单微批激活显存为 34<i>B</i><sub>mb</sub><i>SH</i> / <i>T</i> 字节。代入 Llama-3-70B 规格（<i>L</i> = 80、<i>H</i> = 8192、<i>B</i><sub>mb</sub> = 1、<i>S</i> = 8192、<i>T</i> = 8），Stage 0 峰值激活从无 SP 的 <strong>65.00 GB</strong> 降至 <strong>21.25 GB</strong>（全量重计算加 SP 可压至 1.25 GB，但需付 30%&ndash;40% 额外算力）。</p>
+    <ul>
+      <li><strong>MoE 通信墙：</strong>MegaScale-MoE 测得通信占 Hopper MoE 前向时间 43.6%、总时间 32%。主流解法包括 ZeroBubble/<strong>DualPipe</strong> 双向流水线（支撑 DeepSeek-V3 在 TP = 1、EP = 64、PP = 16 下仅耗 2.664M H800 卡时完成 14.8T 预训练）、Megatron-Core <strong>MoE Parallel Folding</strong>、MegaScale-MoE 瓦片级算子内融合与 BF16/FP8 通信压缩（352B@1,440 H100 达 1.41M 词元/秒，较开源 Megatron-LM 提升 1.88&times; MFU），以及 <strong>DeepEP</strong>（IBGDA 绕过 CPU 代理，宽 EP 吞吐提升约 25%&ndash;65%）。</li>
+      <li><strong>长序列并行（USP）：</strong>机内 NVLink Ulysses（受限于 <i>P</i> &le; <i>G<sub>kv</sub></i>）与跨机 RDMA <strong>ZigZag Ring Attention</strong>（解决连续切分 42.86% 因果空转）组合形成统一序列并行（USP）；MLA 训练期禁用矩阵吸收防激活膨胀 20%&ndash;34%，新方案 Laga 潜向量直传可降通信 1.98&times;。</li>
+      <li><strong>框架生态双峰：</strong>Megatron-Core 统治超大规模细粒度 MoE 与 Blackwell 极限压榨；TorchTitan（FSDP2 + Loss Parallel + <code>torch.compile</code> + Flight Recorder）主导 PyTorch 原生敏捷研发。</li>
+    </ul>
+
+    <h3 id="s5-2">5.2 故障解剖、异步检查点与静默数据损坏防御</h3>
+    <p>Meta Llama 3 405B（16,384 H100）54 天快照共记录 <strong>419 次非计划意外中断</strong>（每 3.09 小时一次，等效单卡 MTBF 约 50,677 小时/5.8 年），约 78% 源于硬件（GPU 148 次占 35.3%、HBM3 72 次占 17.2%），自动化恢复将其有效训练时间率（ETTR）维持在 <strong>&gt;90%</strong>。MegaScale（12,288 GPU）自动修复逾 100 次故障（检测 &lt;10 分钟、追赶 &lt;15 分钟），用 CUDA Event 热力图捕获慢 10% 的隐性掉队节点挽回约 0.7% MFU。</p>
+    <p>按 Young/Daly 公式 <i>T</i><sub>opt</sub> = &radic;(2&delta; &middot; MTBF) 线性外推至十万卡集群（MTBF 30.4 分钟）：5 分钟阻塞落盘最优间隔缩至 17.4 分钟；3 秒级异步落盘可密化至 1.7 分钟且近乎零阻塞。ByteRobust 实现 &lt;0.9% 开销每步检查点（9,600 卡 ETTR 达 97%）；Gemma 4 在 TPU 上采用切片粒度弹性，中断延迟从分钟压至秒级。</p>
+    <p>针对最隐蔽的<strong>静默数据损坏（SDC）</strong>（Llama 3 54 天 6 起，Gemini 每 1&ndash;2 周 1 起），<strong>AEGIS</strong>（OSDI 2026，3,500 万 GPU-小时）证实多数 SDC 产出合法浮点数绕过 NaN 告警、呈非确定性与输入敏感性（错误率约 2&times;10<sup>&minus;9</sup>）且源于永久硬件缺陷。AEGIS 以 <code>cSensor-cVerifier</code> 双阶段架构（关键路径 ABFT 校验和与自等价指纹 + 流水线气泡期逐位重放验证），仅付 <strong>0.86% 开销</strong>即检出 18 起真实 SDC 并隔离 13 张故障卡。</p>
+
+    <h2 id="s6">六、中段训练（Mid-Training）：连接预训练与强化学习的新枢纽</h2>
+
+    <h3 id="s6-1">6.1 现代多阶段可分支训练流水线范式</h3>
+    <p>中段训练通常消耗总算力的 1%&ndash;10%，以 WSD 稳定期检查点为可分支枢纽，集中完成质量退火、RLVR 就绪化、长文扩窗与架构演进。六大代表性家族对比：</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>模型家族</th><th>主预训练</th><th>中段训练/退火配方</th><th>长上下文扩展方案</th><th>融合/特殊机制</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Llama 3.1 405B</td><td>15.6T @ 8K</td><td>末期 40M 线性退火至 0（8B GSM8K +24.0%）</td><td>六阶段 8K&rarr;128K，~800B 词元，RoPE 500K</td><td>退火期检查点平均</td></tr>
+          <tr><td>DeepSeek-V3</td><td>14.8T @ 4K</td><td>高质量语料融合于末期退火与长文续训</td><td>YaRN 4K&rarr;32K&rarr;128K，LR 7.3e-6，119K 卡时</td><td>V3.2 续训 945.8B 迁至 DSA</td></tr>
+          <tr><td>Qwen3 系列</td><td>S1 &gt;30T @ 4K</td><td>S2 推理 ~5T STEM/代码/合成推理 @ 4K</td><td>S3 数千亿 @ 32K，ABF 1M + YaRN + DCA 扩 4&times;</td><td>实例级配比消融</td></tr>
+          <tr><td>OLMo 2 / 3</td><td>3.9T / 5.9T @ 4K</td><td>Dolmino Mix（50B&ndash;300B / 100B）</td><td>OLMo 3 Longmino Mix：7B 训 50B，32B 训 100B</td><td>微观退火 + 3&ndash;4 路 Model Souping</td></tr>
+          <tr><td>SmolLM3 3B</td><td>0&ndash;10T 两阶段</td><td>衰减 10&ndash;11.1T（63/24/13）+ 140B 推理中段</td><td>4K&rarr;64K 训练 + YaRN 至 128K</td><td>APO Soup（0.9）合并长文点（0.1）</td></tr>
+          <tr><td>GLM-4.5</td><td>通用 @ 4K</td><td>~1.1T 三子阶段（代码/推理/长文+Agent）</td><td>渐进 4K&rarr;32K&rarr;128K</td><td>子阶段拆分与路由熵监控</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="s6-2">6.2 质量退火、微观退火与模型融合</h3>
+    <p>Blakeney 等人（2024）确立最后 10%&ndash;20% 退火窗上采样高质量数据的最优窗口（GSM8K 最高 +8.26 分）。OLMo 2 通过微观退火低成本单测数据源，并对多路不同随机序退火权重做 Model Souping 实现零推理开销涨点；字节跳动 Seed PMA 证实余弦退火连续检查点平均可稳定涨分。需留意退火红利在中小模型显著（OLMo 2 7B GSM8K 24.1 &rarr; 67.5，含同源训练集），但在 405B 级超大模型上极短退火增益微弱。</p>
+
+    <h3 id="s6-3">6.3 面向推理与智能体的 RL 可扩展性塑形</h3>
+    <p>Yue 等人（NeurIPS 2025 Runner-Up, arXiv:2504.13837）揭示当前开源单轮 <strong>RLVR 并未突破基座的 <code>pass@k</code> 推理边界</strong>：AIME24（<i>k</i> = 1024）上双方均解出 63.3%，仅基座解出 13.3%，<strong>仅 RL 解出 0.0%</strong>，RL 本质是提升采样效率的&ldquo;概率提纯器&rdquo;。<strong>OctoThinker</strong> 据此对 Llama-3 实施最多 100B 数学语料中段训练 + 20B 分支衰减，使其 RL 缩放追平 Qwen；COLM 2026 的 <strong>MidTool</strong> 则在中段训练合成工具轨迹以显著减轻后训练负担。</p>
+
+    <h3 id="s6-4">6.4 长上下文扩展工程（LCCP）</h3>
+    <p>位置编码侧，<strong>LongRoPE2</strong> 通过进化搜索非均匀缩放因子并在续训中短/长序列双轨 RoPE，仅用 <strong>10B 词元</strong>（Llama 3.1 预算的 1/80）将 Llama 3 8B 有效扩至 128K 并保全 &gt;98.5% 短文精度。数据配比与长度课表侧，<strong>ProLong</strong> 证实严禁 100% 纯长文续训（困惑度欺骗），实测最优为 <strong>63% 长文（30% 代码库 + 30% 书籍 + 3% 教材）+ 37% 高质量短文（ShortMix）</strong>，配合两阶段超eval长度课表（20B@64K &rarr; 20B@512K，仅耗 Llama 3.1 预算 5%）在 128K 击败 Llama-3.1-8B-Instruct，且须严格开启文档内注意力掩码。</p>
+
+    <h3 id="s6-5">6.5 基于继续预训练的架构在线演进与模态升级</h3>
+    <p><strong>DeepSeek-V3.2</strong>（arXiv:2512.02556）无需重训主干即把 V3.1-Terminus 迁至 DSA 稀疏注意力：第一阶段冻结主模型以 LR 1e-3 用 <strong>2.1B 词元</strong>预热闪电索引器（KL 对齐）；第二阶段解冻全模型以 LR 7.3e-6 联合训练 <strong>943.7B 词元</strong>并将索引器输入从主计算图 Detach 防梯度互扰。同理，<strong>Kimi K2.5</strong> 从 K2 文本检查点经 ~15T 图文混训无损跃迁至原生多模态与 256K 窗口。</p>
+
+    <h2 id="s7">七、继续预训练（CPT）：防遗忘机制、知识注入与垂直领域实践</h2>
+
+    <h3 id="s7-1">7.1 CPT 定量规模定律与动态数据配比</h3>
+    <p>Que 等人（NeurIPS 2024）的 <strong>D-CPT 定律</strong>刻画混合比 <i>r</i> 对损失的影响：</p>
+    <div class="formula"><i>L</i>(<i>N</i>, <i>D</i>, <i>r</i>) = <i>E</i> + <i>A</i>/<i>N</i><sup>&alpha;</sup> + <i>Br</i><sup>&eta;</sup>/<i>D</i><sup>&beta;</sup> + <i>C</i>/(<i>r</i> + &epsilon;)<sup>&gamma;</sup></div>
+    <p>Gu 等人（EMNLP 2024）的<strong>临界混合比定律（CMR）</strong>在通用损失退化容忍度 &epsilon; 下给出最大安全领域占比幂律 <i>R</i><sub>CMR</sub> = &alpha;<sub>4</sub><i>T</i><sup><i>s</i><sub>4</sub></sup> + &beta;<sub>3</sub>。Wang 等人（ICML 2025）实现了全训练轨迹动态预报。ACL 2026 的 <strong>Data Mixing Agent</strong> 采用离线 RL（CQL）按步动态调度 52 维域配比，均分超越 RegMix +3.02% 并省 2.14B 回放词元。</p>
+
+    <h3 id="s7-2">7.2 灾难性遗忘的机理与多维缓解体系</h3>
+    <ul>
+      <li><strong>学习率与经验回放（Ibrahim et al., TMLR 2024）：</strong>已余弦退火模型必须重热与再衰减，优选直接从 WSD 稳定检查点启动；<strong>弱偏移（英&rarr;英）仅需 5% 回放</strong>（10B 验证损失 1.99 &rarr; 1.89，逼近联合重训 1.87），<strong>强偏移（英&rarr;德）需 25% 回放</strong>（2.34 &rarr; 1.75，追平联合重训）。</li>
+      <li><strong>Fisher 几何与正则：</strong>无差别 CPT 遗忘源于侵蚀高 Fisher 信息坐标，Fisher 感知选样可降回放税；EWC 在大规模语言任务中防护弱于经验回放与功能 KL 蒸馏（LwF）。</li>
+      <li><strong>全参 vs LoRA：</strong>Biderman 等人（TMLR 2024）证实全参扰动秩为常规 LoRA 的 10&ndash;100 倍，高难领域 CPT 显著更强；LoRA 遗忘更少但须警惕多轮序列 LoRA 叠加累积&ldquo;侵入维度&rdquo;。</li>
+      <li><strong>模型合并边界：</strong>arXiv:2511.02451 证实合并单一 CPT 与基座可恢复通用力，合并<strong>两域互补 CPT</strong> 可涌现新能力，但静态合并<strong>三域及以上</strong>会因参数干扰一致退化。</li>
+    </ul>
+
+    <h3 id="s7-3">7.3 跨语言继续预训练与词表扩展工程</h3>
+    <p>词元过度切分严重放大算力账单（如 100 亿词阿拉伯语产出率 5.06 &rarr; 1.41 可将单轮 7B 续训从 8.9 天压至 2.5 天，<strong>提速 3.6&times;</strong>）。扩词表三步为：遴选（BPE/MATE/FragMend 激活反分词）&rarr; 嵌入初始化（FVT/WECHSEL/FOCUS/SALT）&rarr; 对齐续训。若基座原有词表已宽覆盖多语种（如 Qwen2.5 151K），<strong>Sailor2</strong> 示范了更优的<strong>模型深度扩容</strong>（0.5B&rarr;1B、7B&rarr;8B、14B&rarr;20B），使英语退化从 16.9 暴降至 1.2，SEA-WildBench 56% 胜率击败 GPT-4o。</p>
+
+    <h3 id="s7-4">7.4 知识注入的边界：原始 CPT、合成 CPT、SFT 与 RAG 的抉择</h3>
+    <p>Ovadia 等人（EMNLP 2024）证实原始新事实无监督 CPT 效率极低（Llama 2 7B 新闻精度 35.3% &rarr; 21.9%），远逊于无微调 <strong>RAG（87.5%）</strong>；Gekhman 等人（EMNLP 2024）证实 SFT 强行拟合 <code>Unknown</code> 事实会线性推高原有知识幻觉率；Kaplan 等人（2026）发现冻结 FFN 仅训注意力可解耦任务格式与事实稳定。离线小语料闭卷内化须依赖 <strong>EntiGraph</strong>（ICLR 2025 Oral）实体关系合成图谱 CPT（Llama 3 8B QuALITY 闭卷 +16.73% 且正向叠加 RAG），而拥抱检索的 <strong>RARE</strong>（2025）令 8B 检索推理模型在 PubMedQA/CoVERT 反超检索增强 GPT-4 与 DeepSeek-R1。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>业务诉求与数据特征</th><th>首选技术路线</th><th>辅助协同策略</th><th>核心风险与规避要点</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>高频变动事实、企业文档、合规溯源与即时删除</td><td><strong>RAG + 长上下文</strong></td><td>RARE 检索推理微调</td><td>严禁用原始 CPT 强塞高频变动事实</td></tr>
+          <tr><td>小规模专有库（百万至数亿词元）要求离线闭卷</td><td><strong>合成图谱 CPT（EntiGraph 类）</strong></td><td>通用回放 + SD-DPO + RAG 叠加</td><td>合成须锚定源文控幻觉，避免直接循环</td></tr>
+          <tr><td>深层领域分布重构（十亿至万亿词元）</td><td><strong>全参 CPT（优选 WSD 稳定点）</strong></td><td>D-CPT/CMR 定比回放（5%&ndash;25%）</td><td>LoRA 易欠拟合；通用回归设为硬门控</td></tr>
+          <tr><td>高度过度切分的低资源/非拉丁语种适配</td><td><strong>扩词表或深度扩容 + 跨语种 CPT</strong></td><td>20%&ndash;25% 源语回放 + 平行语料</td><td>原词表覆盖好时优先 Sailor2 深度扩容</td></tr>
+          <tr><td>仅调格式/工具协议/风格（无新知识需求）</td><td><strong>SFT / LoRA（或仅解冻注意力）</strong></td><td>剔除/重标 Unknown 样本 + 保留包</td><td>防止长轮次拟合未知事实诱发幻觉</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="s7-5">7.5 垂直领域继续预训练工业标杆复盘</h3>
+    <ul>
+      <li><strong>数学（DeepSeekMath 7B）：</strong>从代码基座（退火前）起步，四轮 fastText 召回 120B 数学网页续训 500B，经 GRPO 达 MATH 51.7% / GSM8K 88.2% 并同步拉升 MMLU/BBH。</li>
+      <li><strong>代码（Qwen2.5-Coder）：</strong>续训逾 5.5T 词元，消融证实纯代码（100:0:0）均分仅 31.3，而 <strong>70% 代码 + 20% 文本 + 10% 数学</strong>达 55.0（MMLU 62.9）。</li>
+      <li><strong>医疗（MEDITRON-70B）：</strong>48.1B 医疗语料 + 400M 通用回放续训，MedQA 达 70.2%，TruthfulQA 健康类从 69.1 升至 81.8。</li>
+      <li><strong>工业商业（IndustryLLM 35B/3B）：</strong>~100B 池（含 60B 通用回放）CPT + 任务过滤 SFT，生产在线 A/B 实测 <strong>+4.25% GMV、+8.3% 满意询盘率</strong>。</li>
+    </ul>
+
+    <h2 id="s8">八、科学评估、去污体系与测试时持续学习前沿</h2>
+
+    <h3 id="s8-1">8.1 小规模代理预测与下游规模定律的局限性</h3>
+    <p>AllenAI 的 <strong>DataDecide</strong>（1,050 模型）发现 1B 规模仅随机种子标准差即达 2 个百分点，且 8 种规模定律外推均未超越单尺度直接排序前沿。EMNLP 2025 Findings 重审 46 项下游任务表明，呈可预测线性缩放的仅占 <strong>39%（18/46）</strong>，其余 61% 为涌现、逆向、非单调或无趋势，且更换验证集可直接翻转语料排名。神经预测器 NEUNEU（2026）误差较 Logistic 降 44%。工程评估须落实四重门控：公开区分开发与留出集（OLMES）；叠加灰盒去污审计（Min-K% Prob / Min-K%++ 与 RL 熵序列检测）；CPT 同步追踪平均分、遗忘率、FWT 与 BWT；强制执行配对后训练接力评估。</p>
+
+    <h3 id="s8-2">8.2 突破静态权重：测试时持续学习新范式</h3>
+    <p><strong>架构侧：</strong><strong>TTT Layers</strong>（ICML 2025）将循环隐藏状态定义为可微权重在线执行自监督梯度更新；<strong>LaCT</strong> 通过超大块内环更新摆脱定制 CUDA 核并扩至 1M 上下文与 14B 视频模型；Google <strong>Titans</strong>（NeurIPS 2025）以&ldquo;惊喜度&rdquo;（关联记忆损失梯度）搭配动量与遗忘门控，在 BABILong 上有效扩展至 200 万词元以上。</p>
+    <p><strong>元学习自更新侧：</strong>MIT <strong>SEAL</strong>（2025）令 LLM 生成自然语言&ldquo;自我编辑&rdquo;与 LoRA 超参，通过内环梯度更新与外环 ReST-EM 强化学习进化自编辑策略，单篇闭卷 SQuAD 从 33.5% 升至 <strong>47.0%</strong>，ARC 少样本从 20% 跃至 <strong>72.5%</strong>（但在 200&ndash;2,067 篇大规模连续更新下仍略逊 GPT-4.1 合成且面临连续遗忘挑战）。</p>
+
+    <h2 id="s9">九、面向研发团队的工程实践蓝图与选型建议</h2>
+    <h3>前沿基座从零预训练团队（千卡至万卡级）</h3>
+    <ol>
+      <li><strong>架构与精度标配：</strong>超稀疏细粒度 MoE（3%&ndash;6% 激活比）配无辅助损失或全局批次均衡；长文主干优先 MLA/DSA 或 3:1 Gated DeltaNet 混合（重度多跳场景严测线性层比例）；默认 QK-Norm、串联 MTP 与 Peri-LN/mHC；Hopper 采用在线 E4M3 FP8，Blackwell 推进 NVFP4 四件套 / Quartet II MS-EDEN 与末期 BF16 回切。</li>
+      <li><strong>优化器与调度配方：</strong>1&times;&ndash;4&times; Chinchilla 优先带 QK-Clip 的 Muon，&ge;8&times; 深度过训练重点评估充分调优的 SOAP/Kron 或 AdamW + u-&mu;P；全面切至 WSD 可分支架构，上升式课表末期优先&ldquo;适度衰减 + 权重平均（CMA/Souping）&rdquo;并调高冷却期 &beta;<sub>2</sub>。</li>
+      <li><strong>数据与容错底座：</strong>多分类器集成（高质子集放宽启发式过滤）+ SoftDedup + 1B&ndash;2B 教学改写（FinePhrase），严守真实语料混入；原生多模态自 0% 起以约 10% 低视觉比持续早融；万卡集群必配秒级异步检查点、CUDA Event 掉队热力图与 AEGIS 级在线 SDC 检测。</li>
+    </ol>
+    <h3>中段训练与垂直领域 CPT 团队（八卡至百卡级）</h3>
+    <ol>
+      <li><strong>先检索后续训：</strong>高频变动与强溯源场景坚决选 RAG + 长文（辅 RARE）；深层分布迁移、推理外扩或离线闭卷内化再启动 CPT。</li>
+      <li><strong>检查点与回放定量设计：</strong>优选开源 WSD 退火前检查点；弱偏移回放 5%&ndash;10%，强偏移 20%&ndash;30% 起步，高保真生产系统配 50%&ndash;60%；小语料闭卷内化必走 EntiGraph 合成扩增。</li>
+      <li><strong>长文扩窗与能力扩展：</strong>采用 ProLong 配比（63% 代码/书籍长文 + 37% 短文）与文档内掩码，配 LongRoPE2 或两阶段 YaRN；面向 RL 目标基座必设推理中段训练外扩 <code>pass@k</code>；两域互补 CPT 可合并涌现，三域以上转联合续训。</li>
+      <li><strong>配对评估与去污门控：</strong>建立数据桶来源与 Min-K%++ 去污清单，以固定协议配对后训练（SFT/RL）结果与私有通用回归集作为放量、回滚或终止的唯一仲裁标准。</li>
+    </ol>
+  </main>
+</div>
+</body>
+</html>

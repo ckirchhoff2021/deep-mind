@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent 系统架构演进与主流 Harness Agent 技术方案调研报告（2026 年 12 月）</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --surface-3: #e8eef6;
+    --text: #0f172a;
+    --text-2: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --accent-border: #bfdbfe;
+    --teal: #0d9488;
+    --teal-soft: #f0fdfa;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --amber-border: #fde68a;
+    --rose: #be123c;
+    --rose-soft: #fff1f2;
+    --green: #15803d;
+    --green-soft: #f0fdf4;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+    --sidebar-w: 272px;
+    --font-base: 15px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --surface-3: #273549;
+    --text: #f1f5f9;
+    --text-2: #cbd5e1;
+    --muted: #94a3b8;
+    --border: #1f2937;
+    --border-strong: #334155;
+    --accent: #60a5fa;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --accent-border: rgba(96, 165, 250, 0.35);
+    --teal: #2dd4bf;
+    --teal-soft: rgba(45, 212, 191, 0.12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(245, 158, 11, 0.12);
+    --amber-border: rgba(251, 191, 36, 0.3);
+    --rose: #fb7185;
+    --rose-soft: rgba(244, 63, 94, 0.12);
+    --green: #4ade80;
+    --green-soft: rgba(34, 197, 94, 0.12);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; font-size: var(--font-base); }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.72;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Progress Bar */
+  #progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--teal));
+    z-index: 1000;
+    transition: width 0.08s linear;
+  }
+
+  /* Top Header Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .topbar-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+  .offline-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--teal-soft);
+    color: var(--teal);
+    border: 1px solid color-mix(in srgb, var(--teal) 30%, transparent);
+    white-space: nowrap;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btn {
+    appearance: none;
+    background: var(--surface-2);
+    color: var(--text-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover {
+    filter: brightness(0.92);
+    color: #ffffff;
+  }
+  #toc-toggle { display: none; }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    max-width: 1420px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: sticky;
+    top: 54px;
+    height: calc(100vh - 54px);
+    overflow-y: auto;
+    padding: 20px 16px 32px;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .search-box {
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 5px;
+    min-height: 18px;
+  }
+  .search-clear {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 0.72rem;
+    cursor: pointer;
+    padding: 0;
+  }
+  .toc-heading {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 8px 8px;
+  }
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .toc-list li { margin: 2px 0; }
+  .toc-link {
+    display: block;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    color: var(--text-2);
+    text-decoration: none;
+    line-height: 1.4;
+    border-left: 2px solid transparent;
+    transition: all 0.14s ease;
+  }
+  .toc-link.sub {
+    padding-left: 20px;
+    font-size: 0.77rem;
+    color: var(--muted);
+  }
+  .toc-link:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .toc-link.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-left-color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Main Article */
+  .main {
+    padding: 28px 36px 64px;
+    min-width: 0;
+  }
+  .article {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 40px 48px 52px;
+    max-width: 1060px;
+    margin: 0 auto;
+  }
+
+  /* Hero Header */
+  .hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 1.95rem;
+    line-height: 1.3;
+    margin: 0 0 14px;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* Typography */
+  h2 {
+    font-size: 1.38rem;
+    line-height: 1.35;
+    margin: 42px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+    color: var(--text);
+    scroll-margin-top: 72px;
+  }
+  h3 {
+    font-size: 1.08rem;
+    line-height: 1.4;
+    margin: 26px 0 10px;
+    color: var(--text);
+    scroll-margin-top: 72px;
+  }
+  p {
+    margin: 0 0 14px;
+    color: var(--text-2);
+    text-align: justify;
+  }
+  strong { color: var(--text); font-weight: 700; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    word-break: break-word;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Callout */
+  .callout {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+    margin: 18px 0 24px;
+  }
+  .callout.warn {
+    background: var(--amber-soft);
+    border-left-color: var(--amber);
+  }
+  .callout-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Diagrams */
+  .diagram-card {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 18px 18px 14px;
+    margin: 20px 0 22px;
+    overflow-x: auto;
+  }
+  .diagram-caption {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 8px;
+  }
+  .diagram-card svg {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Tables */
+  .table-wrap {
+    margin: 18px 0 24px;
+    overflow-x: auto;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    min-width: 680px;
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    background: var(--surface-3);
+    color: var(--text);
+    font-weight: 700;
+    text-align: left;
+    padding: 11px 13px;
+    border-bottom: 2px solid var(--border-strong);
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 10px 13px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-2);
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+  tbody tr:hover td { background: var(--accent-soft); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.dimmed { opacity: 0.25; }
+  p.dimmed, li.dimmed { opacity: 0.28; }
+  .search-hit {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+    background: var(--accent-soft) !important;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .badge-mit { background: var(--green-soft); color: var(--green); border: 1px solid color-mix(in srgb, var(--green) 28%, transparent); }
+  .badge-apache { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+  .badge-warn { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+  .badge-danger { background: var(--rose-soft); color: var(--rose); border: 1px solid color-mix(in srgb, var(--rose) 28%, transparent); }
+
+  /* Ordered Action Checklist */
+  .checklist {
+    list-style: none;
+    counter-reset: step;
+    padding: 0;
+    margin: 18px 0 8px;
+    display: grid;
+    gap: 12px;
+  }
+  .checklist li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--text-2);
+  }
+  .checklist li::before {
+    content: counter(step);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+
+  /* References */
+  .ref-group { margin: 16px 0 20px; }
+  .ref-group h4 {
+    font-size: 0.88rem;
+    color: var(--text);
+    margin: 0 0 8px;
+    padding-left: 10px;
+    border-left: 3px solid var(--teal);
+  }
+  .ref-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.8rem;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+  .ref-list li { margin: 3px 0; word-break: break-all; }
+  .ref-list a { color: var(--text-2); }
+  .ref-list a:hover { color: var(--accent); }
+
+  .doc-footer {
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Back to Top */
+  #back-top {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    font-size: 1rem;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 800;
+  }
+  #back-top.show { display: flex; }
+  #back-top:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .layout { grid-template-columns: 1fr; }
+    #toc-toggle { display: inline-flex; }
+    .sidebar {
+      position: fixed;
+      top: 54px;
+      left: 0;
+      width: min(300px, 85vw);
+      z-index: 950;
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main { padding: 18px 14px 48px; }
+    .article { padding: 26px 20px 36px; }
+    h1 { font-size: 1.52rem; }
+  }
+
+  /* Print Styles */
+  @media print {
+    :root, [data-theme="dark"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --text: #0f172a;
+      --text-2: #1e293b;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #92400e;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+    }
+    #progress-bar, .topbar, .sidebar, #back-top { display: none !important; }
+    .layout { display: block; max-width: none; }
+    .main { padding: 0; }
+    .article {
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      max-width: none;
+    }
+    .table-wrap { overflow: visible; border-radius: 0; }
+    table { min-width: 0; font-size: 9.5pt; }
+    thead { display: table-header-group; }
+    tr, .checklist li, .diagram-card, .callout { break-inside: avoid; page-break-inside: avoid; }
+    h2, h3 { break-after: avoid; page-break-after: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="btn" id="toc-toggle" type="button" aria-label="展开目录">目录</button>
+    <span class="topbar-title">Agent 系统架构演进与主流 Harness Agent 技术方案调研报告</span>
+    <span class="offline-badge">离线单文件版</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn" id="font-dec" type="button" title="缩小字号">A-</button>
+    <button class="btn" id="font-inc" type="button" title="放大字号">A+</button>
+    <button class="btn" id="theme-toggle" type="button" title="切换深浅色模式">深色</button>
+    <button class="btn btn-primary" id="print-btn" type="button">打印 / 另存 PDF</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="文档目录">
+    <div class="search-box">
+      <input type="search" id="search-input" class="search-input" placeholder="检索正文或表格关键词…">
+      <div class="search-meta">
+        <span id="search-count"></span>
+        <button type="button" class="search-clear" id="search-clear" hidden>清除</button>
+      </div>
+    </div>
+    <p class="toc-heading">目录导航</p>
+    <ul class="toc-list" id="toc-list">
+      <li><a class="toc-link" href="#summary">核心摘要与证据边界</a></li>
+      <li><a class="toc-link" href="#sec-1">一、范式跃迁：走向 Harness 工程</a></li>
+      <li><a class="toc-link" href="#sec-2">二、ETCLOVG 七层架构与核心机制</a></li>
+      <li><a class="toc-link sub" href="#sec-2-1">2.1 脑、手与会话解耦</a></li>
+      <li><a class="toc-link sub" href="#sec-2-2">2.2 上下文工程与 KV-Cache</a></li>
+      <li><a class="toc-link sub" href="#sec-2-3">2.3 确定性护栏与验证闭环</a></li>
+      <li><a class="toc-link sub" href="#sec-2-4">2.4 四级隔离阶梯与凭据隔离</a></li>
+      <li><a class="toc-link sub" href="#sec-2-5">2.5 自动化优化：Meta-Harness</a></li>
+      <li><a class="toc-link" href="#sec-3">三、主流技术方案全景横评</a></li>
+      <li><a class="toc-link sub" href="#sec-3-1">3.1 国际商业与框架厂商</a></li>
+      <li><a class="toc-link sub" href="#sec-3-2">3.2 国际主流开源方案</a></li>
+      <li><a class="toc-link sub" href="#sec-3-3">3.3 国内主流方案</a></li>
+      <li><a class="toc-link" href="#sec-4">四、开放标准收敛：AAIF 十项目生态</a></li>
+      <li><a class="toc-link" href="#sec-5">五、企业级生产落地案例与口径辨析</a></li>
+      <li><a class="toc-link" href="#sec-6">六、实证消融与基准测试危机</a></li>
+      <li><a class="toc-link" href="#sec-7">七、技术选型框架与落地建议</a></li>
+      <li><a class="toc-link" href="#references">附录：参考来源索引</a></li>
+    </ul>
+  </aside>
+
+  <main class="main">
+    <article class="article" id="article">
+      <div class="hero">
+        <span class="hero-kicker">技术调研报告 · 2026 年 12 月</span>
+        <h1>Agent 系统架构演进与主流 Harness Agent 技术方案调研报告</h1>
+        <div class="hero-meta">
+          <span>资料截点：2026 年 12 月</span>
+          <span>覆盖范围：范式演进 · ETCLOVG 架构 · 国内外方案 · AAIF 标准 · 生产案例 · 基准审计</span>
+          <span>离线特性：纯本地 HTML/CSS/SVG/JS，无需联网即可完整查阅</span>
+        </div>
+      </div>
+
+      <section id="summary">
+        <p>截至 2026 年 12 月，AI Agent 系统架构已完成从早期单轮提示词调优（Prompt Engineering）、上下文编排（Context Engineering）向 <strong>Harness Engineering（运行时支架/外骨骼工程）</strong> 的范式跃迁。LangChain 于 2026 年 3 月提出的“Agent = Model + Harness”已成为业界通用界定：基座模型承担概率性推理，<strong>Harness</strong> 则涵盖模型之外的全部运行时软件代码、配置与控制逻辑——包括执行循环、工具协议、上下文与记忆管理、隔离沙箱、权限边界、可观测性与闭环验证——其核心职能是将概率推理转化为有界、可验证、可恢复且可审计的确定性工程动作。在主流技术方案上，生态已清晰分化为商业托管与云/框架厂商栈（Anthropic Managed Agents、OpenAI Codex Harness、LangChain Deep Agents、Microsoft Agent Framework、Google ADK/Gemini CLI）、国际开源生态（OpenCode、Cline、OpenHands、Goose、mini-SWE-agent、Aider）以及国内双轨并行的开源与产品化阵营（DeepSeek Harness、字节跳动 DeerFlow 2.0、阿里 Qwen Code 与 OpenSandbox、月之暗面 Kimi Code 等），并正通过 Linux 基金会旗下 <strong>Agentic AI Foundation（AAIF）</strong> 的 10 个托管项目向开放标准收敛。</p>
+
+        <div class="callout warn">
+          <div class="callout-title">三项核心证据边界提示</div>
+          <p>评估 Harness 技术路线时必须同时看清三项证据边界：其一，支架收益与模型能力层级高度耦合——根据开发者博客对微软极简支架 Freehand 论文的汇总评测，重型支架在中弱模型上能挽回 5–7 个百分点，但在前沿强模型上反而可能膨胀 Token 并拉低得分；其二，社区星标热度与生产成熟度并不等同，例如 DeepSeek Harness 在仅发布开发者预览版、尚无稳定发行版时已积累逾 24 万星标，且多家头部企业的 PR 吞吐统计口径互不可比；其三，2026 年主流公共基准接连暴露污染与测试缺陷（SWE-bench Verified 与 Pro 均被审计出高比例问题），工程决策正从追逐公开榜单全面转向受控消融与企业私有评测集。</p>
+        </div>
+      </section>
+
+      <section id="sec-1">
+        <h2>一、范式跃迁：Agent 系统架构从单环提示走向 Harness 工程</h2>
+
+        <p>2022 至 2026 年间，Agent 架构的演进本质上是确定性工程控制面持续外扩的过程。在 2022–2023 年以 ReAct、AutoGPT 与 BabyAGI 为代表的早期阶段，系统仅围绕单次推理-行动循环挂载任务队列与基础工具，迅速暴露了失控死循环、上下文膨胀以及缺失终止条件、状态恢复和监控机制的结构性短板。2024 年进入界面与工作流探索期：普林斯顿 SWE-agent 提出面向模型的代理-计算机接口（ACI），据相关论文解读报道，其在 SWE-bench Lite 上以 18.0% 的解决率较纯 Shell 基线（11.0%）实现 64% 的相对提升；同年固定流水线代表 Agentless 以 GPT-4o 在 SWE-bench Lite 上取得 32.00%（平均成本 0.70 美元），Anthropic 则于 11 月开源模型上下文协议（MCP），并在 12 月发布《Building Effective Agents》，将复杂度划分为 <strong>增强型 LLM（Augmented LLM）→ 预定义工作流（Workflows）→ 自主智能体（Agents）</strong> 三层，确立了“从最低可行复杂度起步”的工程原则。</p>
+
+        <p>2025 年被系统综述预印本《LLM-Harness》界定为“Harness 转向年（The Harness Turn）”。这一年，Manus 公开上下文工程实践将 KV-Cache 命中率推向核心位置；Anthropic 于 9 月发布上下文工程指南并将 Claude Code SDK 更名为 Claude Agent SDK，又在 11 月提出跨上下文窗口交接的长周期双角色模式；LangChain 于 10 月发布 1.0 中间件钩子并由 Harrison Chase 确立三层架构分工——<strong>框架（Framework，提供抽象，如 LangChain）→ 运行时（Runtime，负责执行与状态保持，如 LangGraph）→ Harness（预置默认提示、规划、文件系统与工具策略的成品代理，如 Deep Agents、Claude Agent SDK）</strong>。2026 年 2 月 5 日，HashiCorp 联合创始人 Mitchell Hashimoto 正式命名“Harness Engineering”；随后 OpenAI、Stripe、Anthropic 与斯坦福等机构密集发布生产级工程案例与自动优化研究，使 Harness 从胶水代码正式升格为可独立度量、可消融验证的生产控制平面。</p>
+
+        <div class="diagram-card">
+          <svg viewBox="0 0 820 170" width="820" height="170" role="img" aria-label="Agent 工程范式三阶段外扩演进示意图">
+            <rect x="8" y="14" width="804" height="142" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+            <text x="28" y="42" fill="var(--accent)" font-size="14" font-weight="700">2026 · Harness Engineering（运行时支架工程）</text>
+            <text x="28" y="62" fill="var(--text-2)" font-size="12">隔离沙箱 · 确定性护栏 · 循环控制 · 状态恢复 · 权限治理 · 闭环验证 · 可观测性</text>
+
+            <rect x="28" y="76" width="560" height="66" rx="10" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.8"/>
+            <text x="44" y="99" fill="var(--teal)" font-size="13" font-weight="700">2025 · Context Engineering（上下文工程）</text>
+            <text x="44" y="119" fill="var(--text-2)" font-size="11.5">KV-Cache 稳定性 · 动态检索与裁剪 · 文件外置 · Compaction · 子代理隔离</text>
+
+            <rect x="606" y="76" width="186" height="66" rx="10" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="699" y="100" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700">2022–2023</text>
+            <text x="699" y="118" text-anchor="middle" fill="var(--text-2)" font-size="11.5">Prompt Engineering</text>
+            <text x="699" y="133" text-anchor="middle" fill="var(--muted)" font-size="10.5">调优单次输入与指令措辞</text>
+          </svg>
+          <div class="diagram-caption">图 1：Agent 工程范式的包含式外扩——Harness 不取代提示词与上下文工程，而是将其纳入可观测、有界、可恢复的运行时控制平面</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>演进阶段与时间窗口</th>
+                <th>核心工程范式与控制范围</th>
+                <th>代表架构 / 里程碑事件</th>
+                <th>解决的核心痛点</th>
+                <th>遗留的典型瓶颈</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2022 年：单环萌芽期</td>
+                <td><strong>Prompt Engineering</strong>（调优单次模型输入措辞）</td>
+                <td>ReAct 推理-行动循环</td>
+                <td>让静态 LLM 具备交错推理与工具调用雏形</td>
+                <td>缺乏记忆、终止边界、异常恢复与观测能力</td>
+              </tr>
+              <tr>
+                <td>2023 年：自主原型期</td>
+                <td>任务队列 + 粗粒度工具循环</td>
+                <td>AutoGPT、BabyAGI、OpenAI Code Interpreter</td>
+                <td>探索多步端到端自主执行与代码运行</td>
+                <td>易陷入死循环、上下文爆炸、缺乏权限与隔离</td>
+              </tr>
+              <tr>
+                <td>2024 年：界面与工作流期</td>
+                <td>专用工具接口（ACI）与编排工作流</td>
+                <td>SWE-agent、Agentless、Anthropic MCP（11 月）、<em>Building Effective Agents</em>（12 月）</td>
+                <td>规范模型与环境交互边界，区分固定工作流与自主 Agent</td>
+                <td>长周期状态断裂、MCP 工具定义挤占上下文</td>
+              </tr>
+              <tr>
+                <td>2025 年：Harness 转向期</td>
+                <td><strong>Context Engineering</strong> 向早期 Harness 过渡</td>
+                <td>Block Goose（年初）、Manus 实践、LangChain Deep Agents（7 月）与 1.0 中间件（10 月）、Claude Agent SDK（9 月）、Anthropic 长周期 Harness（11 月）、AAIF 成立（12 月）</td>
+                <td>跨窗口状态外置、KV-Cache 成本控制、循环钩子扩展、协议去碎片化</td>
+                <td>手工维护昂贵、自我评审过于宽容、凭据与沙箱未标准化</td>
+              </tr>
+              <tr>
+                <td>2026 年：工业化与元优化期</td>
+                <td><strong>Harness Engineering</strong>（有界、可观测、可验证、可恢复运行时）</td>
+                <td>OpenAI Codex Harness（2 月）、Stripe Minions（2 月）、DeerFlow 2.0（2 月）、Meta-Harness（3 月）、Anthropic Managed Agents（4 月）、DeepSeek Harness（8 月）、AAIF 扩容至 10 项（10 月）</td>
+                <td>脑手分离、微虚拟机隔离、后台 PR 工厂、自动搜索 Harness、跨厂商互操作</td>
+                <td>人类代码审查积压、强弱模型支架失配、基准污染与元搜索高成本</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>驱动企业从“换模型”转向“建 Harness”的核心动因在于结构性运行时故障。一篇行业分析博客（Medium）曾声称高达 88% 的企业 AI Agent 项目未能进入生产，且 65% 的失败源自上下文漂移、Schema 错位与状态退化等 Harness 缺陷；由于该文未披露原始样本与统计方法，此类数字仅宜作定性警示。更具学术可追溯性的证据来自《LLM-Harness》综述转引的多项研究：Mulian 等（2026）指出 <strong>38% 的任务失败直接源自确定性解析错误与 Schema 违规</strong>（如畸形工具调用），可通过确定性校验完全消除；Vinay（2025）归纳了 15 类隐性生产故障，包括模型静默版本漂移、激进降本引发的性能塌缩与多步推理漂移；QSAF（Atta 等，2025）则揭示了 6 阶段认知退化循环——幻觉结论写入持久记忆后被新会话复用，引发<strong>跨会话自我强化的退化闭环</strong>。此外，该综述引述的行业调研还指出存在突出的“观测-评估断层”：89% 的团队部署了可观测工具，但仅 52.4% 运行离线评估，导致线上异常轨迹难以沉淀为回归防线。</p>
+      </section>
+
+      <section id="sec-2">
+        <h2>二、Harness Agent 的核心架构：ETCLOVG 七层模型与关键技术机制</h2>
+
+        <p>为横向解构不同厂商的运行时设计，《LLM-Harness》综述提出了 <strong>ETCLOVG 七层分类体系</strong>，将状态管理归入生命周期层（L），将生命周期钩子归入治理层（G），将可观测性与安全治理提升为独立工程平面。</p>
+
+        <div class="diagram-card">
+          <svg viewBox="0 0 820 264" width="820" height="264" role="img" aria-label="ETCLOVG 七层 Harness 架构图">
+            <rect x="14" y="10" width="792" height="32" rx="6" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="1.3"/>
+            <text x="30" y="31" fill="var(--rose)" font-size="12.5" font-weight="700">G · Governance &amp; Security</text>
+            <text x="270" y="31" fill="var(--text-2)" font-size="11.5">身份认证 · 最小权限 · 生命周期钩子 · Vault/MITM 凭据代理 · 审计与人机审批</text>
+
+            <rect x="14" y="48" width="390" height="36" rx="6" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.3"/>
+            <text x="30" y="70" fill="var(--teal)" font-size="12.5" font-weight="700">O · Observability &amp; Operations</text>
+            <text x="255" y="70" fill="var(--text-2)" font-size="11">OTel · 轨迹追踪 · 成本监控</text>
+
+            <rect x="416" y="48" width="390" height="36" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.3"/>
+            <text x="432" y="70" fill="var(--amber)" font-size="12.5" font-weight="700">V · Verification &amp; Evaluation</text>
+            <text x="640" y="70" fill="var(--text-2)" font-size="11">5 阶段评测 · 独立评审 · 回归</text>
+
+            <rect x="14" y="92" width="792" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="30" y="119" fill="var(--accent)" font-size="13" font-weight="700">L · Lifecycle &amp; Orchestration</text>
+            <text x="270" y="119" fill="var(--text-2)" font-size="11.5">单代理内环 · 多代理拓扑 · 状态创建/更新/恢复 · Blueprint 混合节点 · 重试上限</text>
+
+            <rect x="14" y="144" width="792" height="34" rx="6" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.3"/>
+            <text x="30" y="166" fill="var(--text)" font-size="12.5" font-weight="700">C · Context &amp; Memory</text>
+            <text x="270" y="166" fill="var(--text-2)" font-size="11.5">活动窗口管理 · 文件系统外置记忆 · 前缀缓存锁定 · Compaction · 跨会话交接</text>
+
+            <rect x="14" y="184" width="792" height="34" rx="6" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.3"/>
+            <text x="30" y="206" fill="var(--text)" font-size="12.5" font-weight="700">T · Tool Interface &amp; Protocol</text>
+            <text x="270" y="206" fill="var(--text-2)" font-size="11.5">MCP / MCP Apps · ACI 接口 · 工具预取与按需发现 · 会话伸缩</text>
+
+            <rect x="14" y="224" width="792" height="32" rx="6" fill="var(--surface-3)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="30" y="245" fill="var(--text)" font-size="12.5" font-weight="700">E · Execution Environment &amp; Sandbox</text>
+            <text x="295" y="245" fill="var(--text-2)" font-size="11.5">Docker / Landlock / gVisor / Kata / Firecracker 微虚拟机 · 网络出站隔离</text>
+          </svg>
+          <div class="diagram-caption">图 2：ETCLOVG 七层 Harness 架构参考栈（底层执行隔离向上支撑协议、上下文与编排，顶层由治理与观测/验证平面横切保障）</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>层级代码与名称</th>
+                <th>核心职责与设计机制</th>
+                <th>典型组件、协议与行业实现</th>
+                <th>核心工程权衡 / 常见故障面</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>E</strong> — Execution Environment &amp; Sandbox（执行环境与沙箱）</td>
+                <td>提供隔离的计算、文件系统与网络边界，防范沙箱逃逸与横向移动</td>
+                <td>Firecracker 微虚拟机、gVisor/Kata、E2B、Modal、OpenSandbox、Claude Code <code>sandbox-runtime</code></td>
+                <td>冷启动延迟与隔离强度博弈；依赖缺失导致环境不稳定</td>
+              </tr>
+              <tr>
+                <td><strong>T</strong> — Tool Interface &amp; Protocol（工具接口与协议层）</td>
+                <td>统一工具描述、发现、选择、会话伸缩与外部服务连接规范</td>
+                <td>MCP（含 <code>2026-07-28</code> 无状态规范与 MCP Apps）、ACI、Stripe Toolshed 预取机制</td>
+                <td>工具定义膨胀挤占上下文；错误注解引发大规模误路由</td>
+              </tr>
+              <tr>
+                <td><strong>C</strong> — Context &amp; Memory（上下文与记忆管理）</td>
+                <td>统筹短期活动窗口、中期跨轮次状态与长期持久记忆，维系 100+ 轮任务一致性</td>
+                <td>文件系统卸载、<code>AGENTS.md</code>/<code>SKILL.md</code>、前缀缓存锁定、压缩（Compaction）与子代理隔离</td>
+                <td>激进压缩不可逆丢失关键细节；脏记忆造成跨会话幻觉传染</td>
+              </tr>
+              <tr>
+                <td><strong>L</strong> — Lifecycle &amp; Orchestration（生命周期与编排）</td>
+                <td>管理单代理内环、多代理拓扑、状态创建/恢复/消费及端到端任务管线</td>
+                <td>LangGraph、Anthropic 脑手分离运行时、Blueprint 混合节点、Initializer/Coding 分工</td>
+                <td>死循环重试烧毁预算；过度编排增加延迟与耦合度</td>
+              </tr>
+              <tr>
+                <td><strong>O</strong> — Observability &amp; Operations（可观测性与运维）</td>
+                <td>作为独立工程平面追踪轨迹、延迟、Token 成本与可靠性漂移</td>
+                <td>OpenTelemetry、LogQL/PromQL 本地堆栈、<code>opencode stats</code>、轨迹存储与回放</td>
+                <td>“只看日志不做评测”的观测-评估断层</td>
+              </tr>
+              <tr>
+                <td><strong>V</strong> — Verification &amp; Evaluation（验证与评估）</td>
+                <td>覆盖任务锚定、执行前就绪检查、轨迹捕获、多层归因与持续回归的 5 阶段闭环</td>
+                <td>Playwright 独立 Evaluator、自定义 Linter、完成前自检清单、Promptfoo/DeepEval</td>
+                <td>自我评审过于宽容；LLM-as-a-Judge 自身不可靠与输出噪声</td>
+              </tr>
+              <tr>
+                <td><strong>G</strong> — Governance &amp; Security（治理与安全）</td>
+                <td>负责身份认证、最小权限、声明式规则、生命周期钩子、凭据代理与审计</td>
+                <td>OAuth/注册表信任、MITM/Vault 凭据注入、Cedar 策略引擎、人机审批检查点</td>
+                <td>审批疲劳（Permission Fatigue）vs 越权破坏风险</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>贯穿七层架构的是三项底层系统权衡：<strong>成本-质量-速度三难悖论</strong>、<strong>能力-控制权衡</strong>（护栏过紧可能限制强模型的自主规划）以及 <strong>Harness 耦合问题</strong>（把特定一代模型的临时补丁固化进架构会在模型升级后沦为负担）。在此框架下，2026 年主流方案沉淀出五项关键技术机制。</p>
+
+        <h3 id="sec-2-1">2.1 大脑、手与会话解耦及虚拟化接口</h3>
+        <p>早期 Agent 常将推理循环、会话历史与执行容器紧耦合于同一进程，导致长任务因容器崩溃或模型切换而状态尽失。Anthropic 在 2026 年 4 月 8 日发布的《Scaling Managed Agents》中确立了新一代解耦范式，将系统拆分为三个可独立替换的组件：<strong>Session（仅追加的事件日志，承载全部历史）</strong>、<strong>Harness / Brain（无状态、可替换的推理调用与工具路由循环）</strong> 以及 <strong>Sandbox / Hands（一次性临时容器，执行代码与读写文件）</strong>。三者通过极简接口通信（《LLM-Harness》综述将其抽象为 <code>execute()</code>、<code>emitEvent()</code>、<code>getEvents()</code> 等虚拟化契约）。实测显示，仅“延迟启动容器（Lazy Start，仅在真正需要执行工具时拉起沙箱）”即令中位首字延迟（TTFT）下降约 60%。这一托管架构的代价在于平台锁定与规模成本——第三方开发者博客引述 Claude Managed Agents 按 0.08 美元/会话小时计费，大规模长驻运行需审慎核算，从而催生了 <code>deepagents deploy</code> 等可暴露 MCP、A2A 与 Agent Protocol 端点的开放自托管替代路径。</p>
+
+        <h3 id="sec-2-2">2.2 上下文工程、KV-Cache 经济学与长周期状态外置</h3>
+        <p>在多步工具调用场景下，<strong>KV-Cache 命中率已成为决定 Agent 单位经济性的核心指标</strong>。Manus 公开的工程经验表明，生产级 Agent 的平均输入与输出 Token 比高达约 <strong>100:1</strong>（部分二手博客将其误写为“压缩比”，原意实为输入/输出流量比）。在此不对称下，未命中缓存的输入成本可达 <strong>3.00 美元/MTok</strong>，而命中前缀缓存后可降至 <strong>0.30 美元/MTok</strong>（10 倍价差；一篇行业分析博客进一步称配合语义路由可带来 4 倍延迟下降，但未披露公开基准）。为此，Manus 总结了将文件系统视作无限外部记忆、对暂不适用工具采取 <strong>“屏蔽（Mask）而非移除”</strong> 以及将错误日志留在视野中以防重复踩坑等核心纪律；行业实践文章则进一步强调应剔除系统提示词顶部的秒级动态时间戳等破坏前缀缓存的易变字段。</p>
+
+        <p>当工具规模扩张时，Schema 膨胀同样会吞噬上下文。Anthropic 公开的自有环境示例显示，连接 5 个 MCP 服务器（58 个工具）在对话开始前即耗去约 <strong>55,000 Tokens</strong>，内部极端案例甚至高达 <strong>134,000 Tokens</strong>。业界演化出两类解法：一类是 Anthropic 倡导的工具按需检索与 MCP 代码执行模式（其在自有环境下报告可节省最高 98.7% Token，但也明确提示迁入自身项目前须重新实测，且工具较少时收益有限并伴随沙箱运维成本）；另一类是 Stripe Toolshed 的<strong>确定性预取（Deterministic Prefetching）</strong>——在代理启动前扫描任务链接与关键词，从约 400–500 个内部 MCP 工具中筛选出约 15 个注入当前会话。</p>
+
+        <p>面向跨上下文窗口的长周期任务，主流实现呈现四种记忆与交接机制：第一是<strong>阈值自动压缩（Compaction）</strong>，由 Harness 策略摘要历史，但存在不可逆丢弃关键排查细节的风险；第二是<strong>干净会话重置与外部工件接力</strong>（Anthropic 2025 年 11 月方案），首轮由 Initializer Agent 创建启动脚本 <code>init.sh</code>、进度日志、Git 仓库以及<strong>以 JSON 而非 Markdown 存储的 200+ 项功能清单</strong>（测试表明模型更不易误改或覆写 JSON，初始全为 <code>passes: false</code>，仅测试通过后翻转），后续 Coding Agent 每会话严格只推进<strong>一个功能</strong>并在收尾时端到端测试与提交 Git，防止耗尽上下文留下半成品；第三是<strong>子代理窗口隔离</strong>（LangChain Deep Agents），子代理在独立干净窗口内试错后仅将精炼结果交回主代理；第四是<strong>模型自管理上下文</strong>（如 <code>Self-Context</code> 预印本 arXiv:2612.01681 与微软 Freehand）。据开发者博客汇总的 Freehand 消融结果，将自管理上下文替换为 90% 阈值自动压缩后，准确率无统计显著差异（ALE：67.7% vs 67.5%；Terminal-Bench 4：56.8% vs 57.1%），但成本分别上升 <strong>19% 和 7%</strong>，显示该机制的主要价值在于降本而非提分。</p>
+
+        <h3 id="sec-2-3">2.3 确定性护栏、中间件流水线与分离式验证闭环</h3>
+        <p>由于 LLM 在缺乏约束时容易出于概率捷径跳过测试、遗漏静态检查或过早宣告完成，成熟 Harness 普遍采用确定性基础设施包裹推理循环，即 Martin Fowler 站点所概括的“事前引导（Guides）与事后传感（Sensors）”。在编排结构上，自 LangChain 1.0（2025 年 10 月）普及循环级中间件钩子后，字节 DeerFlow 2.0 的社区技术文章称其构建了 18 层中间件流水线，DeepSeek Harness 推行“万物皆插件”架构，而 Stripe Minions 则采用 Blueprint 混合模式，将确定性代码节点与有界代理循环串联，避免由模型自行决定合规步骤。在边界控制上，LangChain 利用编辑频次统计中间件在单文件被反复修改时触发重审提示，并注入启动目录地图与时间预算警告；Stripe Minions 将完整 CI 重试严格限制在 <strong>2 轮以内</strong>，Spotify Honk 早期循环限制在 10 轮与 3 次重试，以遏制无界重试消耗算力。</p>
+
+        <p>在结果验收环节，Anthropic 在 2026 年 3 月 24 日《Harness design for long-running application development》中指出，同一代理“既当生成者又当评审者”会产生系统性宽容，在前端审美与边缘交互等缺乏单元测试的维度尤为突出。其解法是拆分为 <strong>Planner（需求规格化）→ Generator（增量实现）→ Evaluator（借助 Playwright 模拟真实用户操作并按设计质量、原创性、工艺细节、功能完成度四维打分）</strong> 的三角色架构，任一关键维度低于硬阈值即打回重修；Spotify Honk 亦报告其 LLM 评审员拦截了约 25% 的候选修改，其中约一半随后得以修正。与此同时，验证信号本身也必须面向有限上下文优化：OpenAI Codex 在定制 Linter 与结构测试的报错文本中直接内嵌修复建议；Anthropic 在 2026 年 2 月“16 个并行 Claude 耗时约 20,000 美元构建约 10 万行可编译 Linux 6.9 的 C 编译器”实验中，特意将测试输出压缩为少量单行标签以便 <code>grep</code> 检索，按代理固定抽取 1% 或 10% 测试子集加速反馈，并在全员卡死于内核 Bug 时引入 GCC 作为差分预言机定位出错文件。</p>
+
+        <h3 id="sec-2-4">2.4 执行沙箱的四级隔离阶梯与凭据隔离</h3>
+        <p>无人值守代理的安全防线正从“信任提示词”转向“架构强制隔离”。综合 PandaStack（2026 年 9 月）提出的四级隔离阶梯与 Ona（2026 年 3 月）白皮书，执行层可分为四个层级：</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>隔离层级 / 架构模式</th>
+                <th>核心隔离技术机制</th>
+                <th>启动与运维特性</th>
+                <th>典型代表方案</th>
+                <th>适用场景与安全警示</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Rung 0</strong>：宿主机直跑</td>
+                <td>直接以当前用户权限在宿主机执行命令</td>
+                <td>零额外开销，可直接复用本地工具链</td>
+                <td>Aider、Cline（默认）、Goose（默认）、OpenCode（未套容器时）</td>
+                <td>仅适合人类实时盯防的结对编程；爆炸半径等于启用扩展/权限之并集</td>
+              </tr>
+              <tr>
+                <td><strong>Rung 1</strong>：本地容器</td>
+                <td>Docker / Podman 挂载项目仓库</td>
+                <td>秒级启动，成本低，易复现依赖</td>
+                <td>OpenHands（默认）、自建容器化 CLI</td>
+                <td>适合批处理评估与本地隔离；须关注共享宿主机内核的逃逸面</td>
+              </tr>
+              <tr>
+                <td><strong>Rung 2</strong>：OS 级原生沙箱</td>
+                <td>Landlock、Bubblewrap、Seatbelt 等内核机制限定文件、网络与系统调用</td>
+                <td>极低延迟，无需常驻虚拟机</td>
+                <td>Anthropic <code>sandbox-runtime</code>（Claude Code 沙箱）、MXC</td>
+                <td>适合开发者本地终端 CLI 的轻量防误删与防外泄</td>
+              </tr>
+              <tr>
+                <td><strong>Rung 3</strong>：远程 VM / 微虚拟机</td>
+                <td>Firecracker KVM 微虚拟机、Kata、gVisor、写时复制（CoW）快照</td>
+                <td>硬件级强隔离；部分方案如 Zeroboot 可亚毫秒 Fork（无网络，仅串口 I/O），Fly.io 约 300 ms 恢复检查点</td>
+                <td>E2B、Modal、Fly.io、Alibaba OpenSandbox、K8s Agent Sandbox、forkd</td>
+                <td>适合多租户云端执行、大规模并行评估与无人值守后台代理</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>在企业架构选型中，Ona 白皮书强调了“完整开发环境 VM”与“仅代码执行 API 沙箱”的分野：已公开架构的 Stripe、Ramp 与 Spotify 无一例外选择了前者——为代理分配预装仓库、测试集与数据库且仅开放受限内网的完整云端开发机（如 Stripe 约 10 秒热启动、完全禁绝公网与生产访问的 Devbox）。在凭据保护方面，业界主流已收敛至 <strong>“凭据永不进入沙箱”</strong>，通过宿主机边界代理网关（如 Buildkite Cleanroom、Perplexity SPACE、matchlock 的 MITM 代理及 Anthropic Managed Agents 的 Vault 代理）动态注入短期、最小权限且绑定单次任务的凭据。正如 Stripe 总结的“隔离本身就是权限系统”，锁死网络与生产边界后即可省去运行中的人工审批弹窗，释放多代理并行度。面对新兴攻击面，<code>SandboxEscapeBench</code>（Marchand 等，2026）亦已将沙箱逃逸纳入专门评测。</p>
+
+        <h3 id="sec-2-5">2.5 自动化 Harness 优化：从手工调优到 Meta-Harness</h3>
+        <p>手工分析失败轨迹并反复迭代规则高度耗费人力。2026 年 3 月 30 日，斯坦福、MIT 与 KRAFTON 团队发表 <strong>Meta-Harness</strong>（arXiv:2603.28052），让拥有完整文件系统权限的编码代理（Proposer）直接搜索并改写被测模型的 Harness 代码。与此前仅接收数值分数或 LLM 摘要的文本优化器（如 OpenEvolve、TTT-Discover）不同，Meta-Harness 将历次候选的代码、得分与<strong>完整原始执行轨迹</strong>持久化于文件目录中，展现出显著的非马尔可夫探索行为（中位每轮查阅 <strong>82 个历史文件</strong>）。</p>
+
+        <p>实验凸显了保留原始轨迹的决定性意义：在在线文本分类搜索集消融中，仅提供“分数”或“分数+摘要”时中位准确率仅 34.6% 与 34.9%（最佳 41.3% 与 38.7%），而开放完整原始轨迹后升至 <strong>50.0% 中位 / 56.7% 最佳准确率</strong>。在 USPTO-50k、Symptom2Disease 与 LawBench 三个测试集上（GPT-OSS-120B），选出的 Meta-Harness 达到 <strong>48.6%</strong> 平均准确率，较手工设计的顶尖方案 ACE（40.9%）提升 <strong>+7.7 个百分点</strong>、较 MCE（40.0%）提升 <strong>+8.6 个百分点</strong>，且额外上下文输入从 ACE 的 50.8K 降至 <strong>11.4K Tokens</strong>（缩减约 4.5 倍），并仅以 4 次评估便追平 OpenEvolve / TTT-Discover 约 40 次评估的终点；在 9 个分布外（OOD）在线文本分类数据集上亦取得 73.1% 的最高均值（ACE 为 70.2%），同时观察到盲目堆加超过 32 个少样本示例反而在 9 项任务中的 7 项里拉低表现。在 200 道 IMO 级数学检索增强推理任务上，其发现的四路 BM25 路由策略（按组合、几何、数论与默认分流重排）在 5 个模型（其中 4 个未参与搜索）上平均提升 <strong>+4.7 个百分点</strong>（38.8% vs 无检索 34.1%）。</p>
+
+        <p>不过，Meta-Harness 仍存在五项明确局限：（1）全系实验仅测试单一 Proposer（Claude Code + Opus 4.6），弱 Proposer 的泛化效果未知；（2）<strong>搜索算力极高</strong>，每轮迭代消耗约 <strong>10 MTok</strong>（对比现有文本优化器的 0.002–0.026 MTok/轮），且论文未报告 Proposer 自身 API 账单，因此仅适合月调用量数百万级的高价值任务摊销；（3）TerminalBench-2 实验将全部 89 题同时用于搜索与终评，虽做正则与人工防泄漏审计，但并非独立留出集，且其 Opus 4.6 得分（76.4%）低于榜单报告的 ForgeCode（81.8%，作者无法凭公开代码复现）；（4）被测模型权重冻结，未解决与模型 RL 训练的协同演化；（5）搜索质量对初始 Skill 描述文本高度敏感。另有二级博客引述后续工作 Self-Harness（arXiv:2606.09498）称冻结模型在 Terminal-Bench 2.0 留出集上可自改进 14–21 分，因缺乏独立全文验证，此处仅作研究动向提示。</p>
+      </section>
+
+      <section id="sec-3">
+        <h2>三、主流 Harness Agent 技术方案全景横评</h2>
+
+        <p>当前的 Harness 生态按商业托管形态与开源归属可划分为三大阵营。横评时应同时审视开源许可证边界、模型绑定度、默认隔离层级与版本成熟度，避免被单一星标或自报榜单误导。</p>
+
+        <h3 id="sec-3-1">3.1 国际商业、云与框架厂商参考方案</h3>
+        <p>五家代表性国际商业、云与框架厂商均已明确自身的 Harness 定位，主要差异集中在托管深度与模型中立性。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>厂商 / 方案名称</th>
+                <th>架构定位与关键能力</th>
+                <th>模型生态与托管形态</th>
+                <th>隔离、验证与可观测特征</th>
+                <th>核心局限与锁定风险</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Anthropic</strong>：Claude Code / Agent SDK / Managed Agents</td>
+                <td>参考闭环“收集上下文→行动→验证→重复”；Managed Agents 实现 Session/Brain/Hands 物理分离</td>
+                <td>强绑定 Claude 平台；支持本地 CLI、SDK 及云端托管（二手资料称 0.08 美元/会话小时）</td>
+                <td>OS 级 <code>sandbox-runtime</code>、Auto Mode 缓解审批疲劳、Vault 代理凭据隔离、原生 MCP Tasks 与 Agent Skills</td>
+                <td>明确绑定 Claude 基础设施，切换其他模型难以复刻等价托管能力</td>
+              </tr>
+              <tr>
+                <td><strong>OpenAI</strong>：Codex Harness / Codex CLI</td>
+                <td>支撑全系 Codex 产品的执行循环；倡导 ~100 行短 <code>AGENTS.md</code> 索引规范</td>
+                <td>主打 OpenAI Codex/GPT 体系；CLI 默认引导 ChatGPT 登录（API Key 需额外配置）</td>
+                <td>Codex CLI <strong>默认关闭网络</strong>；配合定制 Linter、结构测试与工作树级 LogQL/PromQL 栈</td>
+                <td>模型选择灵活性远不如 Goose、OpenCode 或 Cline</td>
+              </tr>
+              <tr>
+                <td><strong>LangChain</strong>：LangChain + LangGraph + Deep Agents（+ <code>dcode</code>）</td>
+                <td>经典三层解耦示范：框架 / 状态运行时 / 开箱即用 Harness；<code>deepagents deploy</code> 对标开源替代 Managed Agents</td>
+                <td>模型无关；可自托管并暴露 MCP、A2A 与 Agent Protocol 端点</td>
+                <td>内置规划、文件记忆、子代理隔离窗口、完成前自检清单与编辑频次循环检测</td>
+                <td>全栈组件层数多，需团队具备图运行时与运维能力</td>
+              </tr>
+              <tr>
+                <td><strong>Microsoft</strong>：Agent Framework Harness / Freehand</td>
+                <td>企业框架默认集成 todo、文件记忆、规划/执行双模式；另开源极简研究型 Harness <strong>Freehand</strong>（MIT，单 Bash 工具）</td>
+                <td>支持多模型与 Azure 生态；Freehand 面向前沿模型对照评测</td>
+                <td>Agent Framework 默认开启 OpenTelemetry 追踪、工具审批、压缩与循环上限</td>
+                <td>Freehand 属极简范式，在中弱模型上显著弱于重型官方支架</td>
+              </tr>
+              <tr>
+                <td><strong>Google</strong>：Cloud / ADK（v2.10.0+）/ Gemini CLI / Antigravity</td>
+                <td>官方定义控制层；Gemini CLI 为开源终端代理；Antigravity 支持通过 <code>AGENTS.md</code>、Skills 与 Hooks 扩展</td>
+                <td>深度集成 Gemini 与 Google Cloud，提供较强免费额度</td>
+                <td>与 Gemini Enterprise Agent Platform 协同；Hooks 可定制校验流程</td>
+                <td>公开资料对 Antigravity 底层沙箱隔离细节披露有限</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-3-2">3.2 国际主流开源 Harness 与编码 Agent</h3>
+        <p>2026 年国际开源生态已完成明显洗牌：传统 SWE-agent 已被官方继任者 <code>mini-SWE-agent</code> 取代，新项目 rollout 亦普遍建议避开停滞或分叉混乱的 Roo Code 与旧版 SWE-agent，转向 <strong>OpenCode、Cline、OpenHands、Goose</strong> 等活跃主力。社区同时提醒核查许可证时须直接查阅仓库 <code>LICENSE</code> 文件而非轻信 GitHub 自动识别字段（例如曾出现 <code>NOASSERTION</code> 或将文档协议 <code>CC-BY-4.0</code> 误示为代码协议的情况）。下表星标源自 2026 年 7–11 月不同日期的公开快照，仅作社区活跃度参考。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>项目名称</th>
+                <th>开源协议与许可边界</th>
+                <th>参考星标（2026 快照）</th>
+                <th>产品形态与架构特色</th>
+                <th>模型与无人值守能力</th>
+                <th>默认隔离层级与关键风险</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>OpenCode</strong> (<code>anomalyco/opencode</code>)</td>
+                <td><span class="badge badge-mit">MIT</span></td>
+                <td>~210K–229.5K</td>
+                <td>终端 TUI、桌面、IDE 与 SDK；内置 <code>build</code>（全权限）与 <code>plan</code>（只读）双代理；<strong>内置 <code>opencode stats</code> 会话成本统计</strong></td>
+                <td>75+ 至 200+ 提供商及本地 Ollama/LM Studio；支持 <code>run</code> / 无头 HTTP <code>serve</code> / GitHub Actions</td>
+                <td><strong>Rung 0</strong>：文档未描述内置执行沙箱，直接跑在宿主机，需自行套容器；按工具配置 allow/ask/deny</td>
+              </tr>
+              <tr>
+                <td><strong>Cline</strong></td>
+                <td><span class="badge badge-apache">Apache-2.0</span><br>（注意：JetBrains 插件闭源且归属企业版）</td>
+                <td>~69K–72K</td>
+                <td>VS Code 等 IDE 插件、CLI、桌面端与 Node SDK；Plan/Act 模式、逐步审批、工作区检查点与 <code>.clinerules</code></td>
+                <td>OpenRouter、自有推理、Ollama/LM Studio 及 OpenAI 兼容接口；支持无头 JSON CLI 与定时任务</td>
+                <td><strong>Rung 0</strong>：无沙箱；<strong>CLI 的 <code>--auto-approve</code> 默认值为 <code>true</code></strong>；不配 <code>.clineignore</code> 初始上下文可达 200K+ Tokens</td>
+              </tr>
+              <tr>
+                <td><strong>OpenHands</strong>（原 OpenDevin）</td>
+                <td><span class="badge badge-mit">MIT</span><br>（核心、Agent Canvas、agent-server 及核心镜像；托管控制项需核查边界）</td>
+                <td>各追踪源统计口径不一，未列统一值</td>
+                <td>自托管多代理控制中心；完整沙箱内含 Shell、浏览器与文件编辑器；可通过 ACP 托管运行 OpenCode</td>
+                <td>模型无关；Software Agent SDK 支持本地单机扩至云端千级代理并发队列</td>
+                <td><strong>Rung 1（容器默认）</strong>，易切远程 VM；部署门槛高、自主探索消耗 Token 最多</td>
+              </tr>
+              <tr>
+                <td><strong>Goose</strong> (<code>aaif-goose/goose</code>)</td>
+                <td><span class="badge badge-apache">Apache-2.0</span><br>（已捐赠 <strong>Linux 基金会 AAIF</strong>，厂商中立治理）</td>
+                <td>~55K</td>
+                <td>桌面应用、CLI 与嵌入式 API；通用本机代理，主打 MCP 扩展生态（70+ 扩展）；Stripe Minions 的底座原型</td>
+                <td>15+ 提供商及本地模型，可经 ACP 复用 Claude/ChatGPT/Gemini 订阅；支持 <code>schedule</code> 配方与 <code>serve</code></td>
+                <td><strong>Rung 0</strong>：<strong>自主模式为默认</strong>，需挂载 Container Use 或 Docker 实现隔离；爆炸半径等于启用扩展并集</td>
+              </tr>
+              <tr>
+                <td><strong>mini-SWE-agent</strong></td>
+                <td>开源科研项目（SWE-agent 官方继任，具体协议条款以仓库为准）</td>
+                <td>面向评估群体，未列统一快照值</td>
+                <td><strong>极简透明循环</strong>：Bash 为唯一工具，独立 <code>subprocess.run</code> 执行，线性消息历史，极易审计与复现</td>
+                <td>模型无关，被 swebench.com bash-only 标准赛道广泛采用</td>
+                <td>专为每任务一容器的批处理评估设计；不面向日常 IDE 交互体验</td>
+              </tr>
+              <tr>
+                <td><strong>Aider</strong></td>
+                <td>开源（具体协议条款以官方仓库为准）</td>
+                <td>未列统一最新快照值</td>
+                <td>终端结对编程标杆，极致 Git 纪律（每次改动自动提交），低开销</td>
+                <td>模型无关，支持主流 API 与本地模型</td>
+                <td><strong>Rung 0</strong>：仅需 Shell 与 Git，适合人类实时监督下的小步变更</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>此外，2026 年下半年还涌现出面向多代理组织治理与元控制的新兴开源 Harness，如 Y Combinator 开源的企业多人协作 Harness <strong>QM</strong>（MIT，TypeScript，区分个人与共享作用域并集成 Slack 与持久沙箱）、单开发者元支架 <strong>Omnigent</strong>（Apache-2.0，Alpha 阶段）以及 Databricks 开源的带 Cedar 审批策略沙箱支架 <strong>Isorun</strong>。</p>
+
+        <h3 id="sec-3-3">3.3 国内主流 Harness Agent 技术方案</h3>
+        <p>国内生态在 2026 年呈现“底层开源底座爆发”与“大厂商业成品办公化”双轨并进的特征。其中，阿里巴巴向 AAIF 捐赠 OpenSandbox 标志着中国团队在执行隔离层（E 层）获得了国际中立标准席位。需要特别指出的是，<strong>目前公开渠道尚未出现将全部国内主流 Harness 置于统一模型、统一容器环境与同一验证器下进行的独立第三方横向基准评测</strong>，部分中文社区源码对比甚至未标注项目版本号，选型务必以源码、许可与私有实测为准。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>厂商 / 项目</th>
+                <th>开源协议与版本成熟度</th>
+                <th>社区热度参考（2026 快照）</th>
+                <th>架构定位与核心技术特色</th>
+                <th>局限、风险与辨析</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>DeepSeek Harness（DSH）</strong></td>
+                <td><span class="badge badge-mit">MIT</span> <span class="badge badge-warn">开发者预览版</span><br>（无稳定发行版，仅 RC 版如 <code>dsh-v0.2.1-rc.2</code>）</td>
+                <td>8 月 13 日上线 10 天达 186K；9–11 月不同快照约 242K–279K 星标</td>
+                <td>monorepo + 独立 npm 包的 <strong>“万物皆插件”</strong> 架构：推理、工具、会话、循环、沙箱与 Web UI 均可插拔替换；兼容 DeepSeek/Anthropic/OpenAI/Bedrock/Vertex/Azure；配套主动式仓库原型 <code>dsh-superagent</code></td>
+                <td>README 明确提示后续含<strong>破坏性变更</strong>；第三方测评提醒“适合实验学习，切勿直接押注生产底层”，典型反映星标与成熟度倒挂</td>
+              </tr>
+              <tr>
+                <td><strong>字节跳动 DeerFlow 2.0</strong></td>
+                <td><span class="badge badge-mit">MIT</span></td>
+                <td>2026 年 2 月登顶 GitHub Trending #1</td>
+                <td>较早在产品定位中使用 <strong>“Super Agent Harness”</strong> 的中国开源项目；面向分钟至小时级长任务，集成沙箱执行、并行子代理、Markdown 技能系统与记忆（社区博客称含 18 层中间件流水线）</td>
+                <td>长周期编排带来较高 Token 与运维开销；中间件层数出自社区技术文章，引入前须核查对应版本源码</td>
+              </tr>
+              <tr>
+                <td><strong>阿里巴巴 Qwen Code</strong></td>
+                <td><span class="badge badge-apache">Apache-2.0</span></td>
+                <td>~25K–31K 星标</td>
+                <td>终端原生编码 Agent，底层源自 Gemini CLI 分叉定制，原生支持 MCP，深度适配 Qwen 开源/商用模型矩阵</td>
+                <td>与阿里商业端 Qoder / 百炼形成开源与企业双线分工</td>
+              </tr>
+              <tr>
+                <td><strong>阿里巴巴 OpenSandbox</strong></td>
+                <td>开源并已捐赠 <strong>Linux 基金会 AAIF</strong>（2026-10-22）</td>
+                <td>云原生 AI 基础设施代表</td>
+                <td>通用 AI 应用沙箱平台：多语言 SDK、统一生命周期/执行协议，底层支持 Docker/K8s 及 <strong>gVisor、Kata、Firecracker</strong>，内置每沙箱出入站网关与策略控制</td>
+                <td>定位是底层隔离底座而非端到端交互 Agent，需与上层编排引擎配合使用</td>
+              </tr>
+              <tr>
+                <td><strong>月之暗面 Kimi Code CLI</strong></td>
+                <td><span class="badge badge-mit">MIT</span><br>（CLI 开源 + Freemium 服务）</td>
+                <td>~8.5K 星标</td>
+                <td>单二进制轻量 CLI 形态，面向 Kimi 等国产/开源模型优化；同期发布个人桌面产品 Kimi Work（2026 年 6 月）</td>
+                <td>生态与扩展规模较 OpenCode/Cline 仍处早期</td>
+              </tr>
+              <tr>
+                <td><strong>Manus（范式标杆）</strong></td>
+                <td>闭源商业产品（公开工程博客）</td>
+                <td>全球上下文工程方法论标杆</td>
+                <td>未开源 Harness 代码，但其 KV-Cache 优先、文件系统外置上下文、工具屏蔽与错误可见原则深刻影响了 2025–2026 全球设计</td>
+                <td>属工程经验输出，不能作为可自托管组件直接部署</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>在商业化成品与搭建平台侧，国内厂商密集推出了腾讯 WorkBuddy 与 Marvis、字节 Coze 与 TRAE / TRAE Work（swebench.com 榜留有 TRAE 于 2025 年 6 月的 75.20% 记录）、智谱 AutoClaw（2026 年 3 月）与 ZCode，以及偏重 RAG 与可视化工作流编排的 Dify 与 FastGPT（社区案例文章引述某零售客服接入 Dify 后准确率提升 42%、人工介入下降 28%，但属非独立厂商/社区引用口径）。科技媒体（36 氪）评论指出，部分国产“办公 Agent”成品当前仍更接近个人桌面封装形态，距离企业级可审计控制平面尚有距离。</p>
+      </section>
+
+      <section id="sec-4">
+        <h2>四、开放标准收敛：AAIF 十项目生态与互操作栈</h2>
+
+        <p>2025 年 12 月 9 日，Linux 基金会联合 AWS、Anthropic、Block、Bloomberg、Cloudflare、Google、Microsoft 与 OpenAI 等 8 家白金成员设立 <strong>Agentic AI Foundation（AAIF）</strong>，初始托管 MCP、Goose 与 AGENTS.md 三项开源项目，并于 2026 年 3 月 3 日采纳技术委员会章程，设立身份信任、准确性与可靠性、工作流集成、智能体商务、安全隐私、可观测溯源以及治理合规 7 个工作组。<strong>2026 年 10 月 22 日（圣何塞 AGNTCon + MCPCon 北美大会）</strong>，AAIF 成员总数升至 <strong>305 家</strong>（NIST 与 Mozilla 成为准成员，标志着联邦标准机构与浏览器厂商已直接介入智能体身份规则制定），托管项目由 3 项扩容至 <strong>10 项</strong>（下表将路由与网关两项合并为 1 行展示，共 9 行），历史性地将原本竞争的四大厂商基础设施纳入同一中立治理框架。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>AAIF 托管项目</th>
+                <th>覆盖的 Harness 架构层级</th>
+                <th>贡献方与加入时间</th>
+                <th>关键采用指标 / 生态地位</th>
+                <th>治理与安全注意点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>MCP</strong>（Model Context Protocol）</td>
+                <td>工具与数据连接层（T）</td>
+                <td>Anthropic（2025-12 创始）</td>
+                <td>10,000+ 公开服务器、1.1 亿+/月 SDK 下载（2026 年 4 月）；2026-01 推出 MCP Apps，2026-10 新增 Tasks</td>
+                <td>2026-07-28 无状态规范后 OpenAI MCP 调用量 1→8 月激增 <strong>98 倍</strong>，错误注解会放大为系统性误路由；AAIF <strong>并不审计</strong>第三方服务器安全</td>
+              </tr>
+              <tr>
+                <td><strong>AGENTS.md</strong></td>
+                <td>仓库级上下文规范（C）</td>
+                <td>OpenAI（2025-12 创始）</td>
+                <td>成立时报告获 60,000+ 开源项目采用（另有报道称初始超 2 万、年末增至 4–6 万），作为“给 Agent 看的 README”</td>
+                <td>代理会执行其中写明的测试/构建命令，PR 变更<strong>须视同构建脚本审查</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Goose</strong></td>
+                <td>参考本机执行代理框架（L）</td>
+                <td>Block（2025-12 创始）</td>
+                <td>~55K 星标，70+ MCP 扩展</td>
+                <td>治理中立，但本机默认无强隔离，需额外挂载容器</td>
+              </tr>
+              <tr>
+                <td><strong>A2A</strong>（Agent2Agent）</td>
+                <td>跨智能体通信协议</td>
+                <td>多方社区（2026-08 加入）</td>
+                <td>独立智能体之间的发现、协作与任务委派标准</td>
+                <td>治理结构与 MCP 不同：A2A 为 9 家公司席位制 TSC，MCP 为个人维护者模式，依赖方需分别核查破坏性变更机制</td>
+              </tr>
+              <tr>
+                <td><strong>Agent Router、agentgateway</strong>（共 2 项）</td>
+                <td>流量控制与路由网关层</td>
+                <td>AAIF 2026 年纳入托管</td>
+                <td>补齐独立智能体之间的流量控制、路由与网关治理拼图</td>
+                <td>具体实现规范待官方持续披露，落地前须核查版本兼容性</td>
+              </tr>
+              <tr>
+                <td><strong>Agent Skills</strong> (<code>SKILL.md</code>)</td>
+                <td>能力与领域知识打包层（C/T）</td>
+                <td>Anthropic（2026-10 捐赠）</td>
+                <td>按需加载指令/脚本/资源；自 2025 年 12 月起获 <strong>70+ 平台</strong>集成（ChatGPT、Cursor、Copilot、VS Code 等）</td>
+                <td>可通过认证 MCP 服务器按登录用户下发定制技能，使其演变为每用户配置通道</td>
+              </tr>
+              <tr>
+                <td><strong>Open Responses</strong></td>
+                <td>多厂商统一模型接口层</td>
+                <td>OpenAI（2026-10 捐赠）</td>
+                <td>基于 Responses API 统一 Schema 与流式事件；AWS Bedrock、Vercel、Databricks 为早期实现方</td>
+                <td>意在将切换模型提供商降级为运维变更而非应用重写</td>
+              </tr>
+              <tr>
+                <td><strong>OpenEnv</strong></td>
+                <td>训练与评估环境层（V）</td>
+                <td>Hugging Face（2026-10 捐赠）</td>
+                <td>容器化服务同时暴露 <strong>MCP 与 Gym</strong> 接口，统一 RL 训练与测评环境</td>
+                <td>新近捐赠项目，成熟度与验证器覆盖仍在建设中</td>
+              </tr>
+              <tr>
+                <td><strong>OpenSandbox</strong></td>
+                <td>安全隔离执行层（E）</td>
+                <td>阿里巴巴（2026-10 捐赠）</td>
+                <td>统一沙箱生命周期/执行 API，支持 Docker/K8s 多运行时</td>
+                <td>新近捐赠项目，企业仍需结合自身安全基线验收</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>AAIF 的迅速扩容意味着互操作性正由“加分项”演变为企业采购的准入条件。但技术负责人须保持清醒：基金会托管仅转移商标与规范治理权，并不提供供应链安全认证；动态 MCP 授权、注册表信任机制以及将意图、约束、权限、工件、血缘、预算状态、轨迹与风险等级一并跨 MCP/A2A/OpenTelemetry 传递的跨层交接契约，截至 2026 年底仍是尚未闭合的开放课题。</p>
+      </section>
+
+      <section id="sec-5">
+        <h2>五、企业级生产落地案例与量化指标辨析</h2>
+
+        <p>2025 年末至 2026 年，五家海外头部工程组织先后公开了生产级无人值守后台代理（Background Agent / Software Factory）的运行数据。需特别强调两项背景限制：其一，<strong>国内大厂目前尚未公开可与下列周度/累计 PR 吞吐量及底座架构同口径对标的审计级后台代理生产案例</strong>；其二，正如工程师 Siddhant Khare 所指出，<strong>各家对外公布的 PR 指标口径高度异质（区分“发起的”“主要撰写的”与“零人工修改合入的”，横跨周度快照与累计总量），绝不可直接做数字排名</strong>。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>组织与系统名称</th>
+                <th>披露时间与规模数据（保留原口径）</th>
+                <th>底层 Harness 与执行环境</th>
+                <th>核心控制与验证机制</th>
+                <th>暴露的真实瓶颈或代价</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>OpenAI</strong> 内部 Codex 产品</td>
+                <td>2026-02：5 个月约 <strong>100 万行代码、1,500 个已合入 PR</strong>，团队 3→7 名工程师，零手写代码</td>
+                <td>Codex Harness + 按 Git Worktree 组织的本地可观测栈</td>
+                <td>~100 行短 <code>AGENTS.md</code> 索引 <code>docs/</code>、Codex 生成定制 Linter 与结构测试、Worktree 级 LogQL/PromQL 栈</td>
+                <td>人类工程师需转向制定验收标准，并将每次代理受阻转化为护栏与文档补缺</td>
+              </tr>
+              <tr>
+                <td><strong>Stripe Minions</strong></td>
+                <td>2026-02：从 1,000 升至 <strong>1,300+ PR/周</strong>（人类审查合入，执行中零手写代码）</td>
+                <td>Fork 自 <strong>Goose</strong>；预热 Devbox 虚拟机（~10 秒启动，<strong>无公网、无生产访问</strong>）</td>
+                <td><strong>Blueprint</strong>（确定性代码节点 + 有界循环）；Toolshed 约 400–500 个 MCP 工具预取至 ~15 个（不同资料口径略有差异）；<strong>最多 2 轮 CI 重试上限</strong></td>
+                <td>依托 Stripe 多年云端开发基建沉淀，中小团队难以短期照搬</td>
+              </tr>
+              <tr>
+                <td><strong>Ramp Inspect</strong></td>
+                <td>2026-01：前后端约 <strong>30%</strong> 合并 PR“由 Inspect 撰写”；Modal 案例（2026-02）：约<strong>一半</strong>“由 Inspect 发起”，且 Inspect 自身 &gt;80% 由自己编写</td>
+                <td><strong>OpenCode</strong> + <strong>Modal Sandboxes</strong>（受限出站：仅放行内网服务）</td>
+                <td>打通 GitHub、Buildkite、Sentry、Datadog、LaunchDarkly、Braintrust 与 Slack 全链上下文</td>
+                <td>未自研底座而是复用开源组合，说明“集成深度优于自造轮子”</td>
+              </tr>
+              <tr>
+                <td><strong>Spotify Honk &amp; Fleetshift</strong></td>
+                <td>2025-11：累计 <strong>1,500+ 生产 PR</strong>（区别于 Fleet Management 约占一半、累计 250 万个主要为确定性维护 PR）；240 个迁移 PR 省约 10 工程周</td>
+                <td>早期自研→2026-06 迁移至 <strong>Claude Agent SDK（Kubernetes Pod）</strong></td>
+                <td>工具白名单、自动验证器；LLM 评审员否决 ~25% 候选改动（其中约一半随后修正）</td>
+                <td>部分老旧仓库缺乏单测仍须人工验证；<strong>需审查 PR 量暴增 76%</strong>，组织吸收成为新瓶颈</td>
+              </tr>
+              <tr>
+                <td><strong>Shopify River</strong></td>
+                <td>2026-10-22：合并的移动端 PR 占比从 <strong>6% 升至 61%</strong>（单一官方披露口径）</td>
+                <td>内部集成移动端工程管线（公开架构细节有限）</td>
+                <td>公开细节有限</td>
+                <td>单一口径缺乏返工率与长期缺陷率辅证</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>纵向提炼这些案例，可得出三项关键规律：首先，<strong>成功组织均建立在多年云开发环境与自动化测试基建之上</strong>，“Agent 平台继承其周围工程系统的质量”，测试薄弱的仓库难以收获无人值守收益；其次，<strong>“代码生成速度”不再是瓶颈，“人类审查与组织吸收能力”成为新的二阶约束</strong>（Spotify 审查积压激增 76%），促使行业在“无人工审查自动合入”（如 StrongDM 模式）与“保留审查但前置自动/LLM 拦截”之间重新权衡；第三，从 Ramp 组合 OpenCode + Modal、Spotify 切回 Claude Agent SDK 可见，绝大多数企业的务实路径是在成熟开源或商业 Harness 上深耕企业工具集成与沙箱治理，而非从零手写循环引擎。</p>
+      </section>
+
+      <section id="sec-6">
+        <h2>六、实证消融、反直觉证据与基准测试危机</h2>
+
+        <p>严谨的架构决策须同时权衡正向消融增益与推翻“盲目堆料”假设的反例证据。以下汇总了 2024–2026 年最具代表性的受控研究与行业解读数据。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>研究 / 实验</th>
+                <th>固定变量与评测基准</th>
+                <th>核心量化结果</th>
+                <th>关键洞察与局限边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SWE-agent</strong>（Yang 等，2024，据论文解读）</td>
+                <td>GPT-4 Turbo；SWE-bench Lite</td>
+                <td>专用 ACI 达 <strong>18.0%</strong> vs 纯 Shell <strong>11.0%</strong>（相对 +64%）</td>
+                <td>工具界面设计本身即强杠杆，跨模型切换仍可迁移</td>
+              </tr>
+              <tr>
+                <td><strong>编辑工具 Harness 消融</strong>（Bölük，2026，据综述转引）</td>
+                <td>15 个模型；代码编辑基准</td>
+                <td>调整编辑工具格式与外围支架，单模型最高提升达 <strong>10×</strong></td>
+                <td>格式摩擦可吞噬大量模型潜力</td>
+              </tr>
+              <tr>
+                <td><strong>LangChain Deep Agents</strong>（Trivedy，2026）</td>
+                <td>固定 GPT-5.2-Codex；Terminal-Bench 2.0（89 题）</td>
+                <td><strong>52.8% → 66.5%（+13.7 pp）</strong>，排名从 Top 30 外跃入 Top 5</td>
+                <td>增益主要来自完成前自检清单、循环检测、启动环境地图与预算提示</td>
+              </tr>
+              <tr>
+                <td><strong>AgentFixer</strong>（Mulian 等，2026，据综述转引）</td>
+                <td>IBM CUGA 系统</td>
+                <td>部署 15 项根因验证工具，任务成功率<strong>相对 +26%</strong></td>
+                <td>38% 失败源自可确定性拦截的解析/Schema 错误</td>
+              </tr>
+              <tr>
+                <td><strong>Meta-Harness 轨迹消融</strong>（2026-03）</td>
+                <td>文本分类搜索集（固定 Proposer）</td>
+                <td>仅分数 34.6% / 分数+摘要 34.9% vs <strong>完整原始轨迹 50.0%</strong>（中位）</td>
+                <td>压缩摘要丢失因果信号；但搜索本身耗费 ~10 MTok/轮</td>
+              </tr>
+              <tr>
+                <td><strong>Evaluating AGENTS.md</strong>（ETH Zurich，2026-02/06）</td>
+                <td>仓库级上下文文件；Lite 与 AGENTbench</td>
+                <td>8 组配置中 5 组性能下降（有摘要称整体成功率降约 3%），平均推理成本 <strong>+20% / +23%</strong>；人工编写文件平均约 <strong>+4%</strong> 但成本最高 <strong>+19%</strong></td>
+                <td>反证：“堆砌说明文档”往往引发冗余与步骤通胀</td>
+              </tr>
+              <tr>
+                <td><strong>Lulla 等观察性研究</strong>（2026）</td>
+                <td><code>gpt-5.2-codex</code>；10 仓库 / 124 个 PR</td>
+                <td>含 <code>AGENTS.md</code> 组中位运行时间 <strong>−28.64%</strong>、输出 Token <strong>−16.58%</strong>，完成率相当</td>
+                <td>与 ETH 形成张力：核心在于<strong>是否仅保留无法自行推断的精简约定</strong></td>
+              </tr>
+              <tr>
+                <td><strong>METR 时间跨度评估</strong>（2026-02）</td>
+                <td>Claude Code / Codex 长任务</td>
+                <td>知名复杂 Harness 未能击败 METR 朴素默认支架</td>
+                <td>提示过度脚手架在部分前沿模型任务上并无净收益</td>
+              </tr>
+              <tr>
+                <td><strong>Microsoft Freehand</strong>（极简单 Bash 支架，据博客解读）</td>
+                <td>11 组配置共 191 轮；同容器同验证器</td>
+                <td><strong>前沿模型</strong>：均分 <strong>+5.1 pp</strong>（+2.4 至 +7.9），成本 <strong>−49%</strong>（3.73 美元 vs 7.34 美元，输入降 44%–91%，其中 OSWorld 2.1/GPT-6-astra 从 12.66M 降至 1.11M 即 −91.2%）；<strong>中弱模型（Terminal-Bench 4）</strong>：官方重型支架<strong>反超 +5.1 至 +6.7 pp</strong>（Codex 34.9% vs 29.2%；Claude Code 41.6% vs 34.9%；DSH 28.9% vs 23.8%）</td>
+                <td>支持<strong>“模型能力-支架复杂度耦合”假设</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>这些正反证据共同指向 <strong>“Harness 即假设（Harness-as-Assumption）”原则</strong>：每新增一条提示清单、硬约束节点或专用工具，本质上都在编码一个“模型当前无法独立做好某事”的假设。面向中低层级或开源小模型时，官方重型 Harness 提供的步骤脚手架与纠偏护栏可挽回 5–7 个百分点的核心表现；但当底层模型迈入前沿代际后，冗余规则反而压缩规划空间并剧烈推高输入成本。同时，Harness 只能<strong>放大</strong>模型能力而不能凭空<strong>替代</strong>模型缺失的知识——正如 Anthropic 总结所示，随着模型迭代变强，正确的动作往往是<strong>简化和剪枝旧组件</strong>而非持续堆叠补丁。</p>
+
+        <p>与此同时，<strong>2026 年公共基准测试正遭遇严重信任危机</strong>，榜单高分绝不可等同于生产就绪：</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>基准名称</th>
+                <th>评测范围与机制</th>
+                <th>2026 年状态与审计结论</th>
+                <th>代表性公开读数（标注日期与口径）</th>
+                <th>对选型评估的约束警示</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SWE-bench Verified</strong></td>
+                <td>500 个筛选后的 Python GitHub Issue</td>
+                <td><span class="badge badge-danger">已退役/严重污染</span><br>OpenAI 2026-02-23 停报；在其审计的 138 道难题中发现 <strong>59.4% 测试存缺陷</strong>，且 &gt;94% 题目早于模型知识截止日</td>
+                <td>停更于 2026 年 2 月：Claude 4.5 Opus（bash-only）76.80%；Sonar/live-SWE-agent 79.2%</td>
+                <td>仅宜作粗略门槛（&lt;20% 基本不可用），不可用于前沿排名</td>
+              </tr>
+              <tr>
+                <td><strong>SWE-bench Pro</strong></td>
+                <td>Scale AI 1,865 题 / 41 仓库，统一 250 轮支架</td>
+                <td><span class="badge badge-warn">高缺陷警告</span><br>OpenAI 2026-07-08 在其审计子集中由自动化标记 <strong>27.4%（200 题）</strong>、人工标记 <strong>34.1%（249 题）</strong>破损（估算总体约 30%），并撤回切换建议</td>
+                <td>2026-12-10 读数（与 10 月一致）：Muse Spark 1.1 <strong>61.50% ±3.10</strong>、gpt-5.4 (xHigh) 59.10%、claude-opus-4-6 (thinking) 51.90%</td>
+                <td>误差条达 ±3 分，2 分差距属统计噪声</td>
+              </tr>
+              <tr>
+                <td><strong>Terminal-Bench 4.1</strong></td>
+                <td>终端与系统工程任务（4.1 用更严校验器重评 4.0）</td>
+                <td><span class="badge badge-mit">当前活跃核心榜</span><br>（泄露题目已由 4.0 剔除）</td>
+                <td>2026-12-10 读数：Copilot Fusion (max) <strong>71.2%</strong>（标称 <strong>2.0k 美元</strong>）；GPT-6.2 Sol (max) 61.5%（标称 <strong>0.3k 美元</strong>）</td>
+                <td>跨版本不可比（3.0 最高仅 34.4%）；须同看成本效率（6.7 倍成本差仅换 +9.7 pp）</td>
+              </tr>
+              <tr>
+                <td><strong>OSWorld 2.0 (v2.1)</strong></td>
+                <td>真实桌面虚拟机计算机操作</td>
+                <td>OSWorld-Verified 已饱和（90.19% 远超人类 72.36%）；<strong>2.0 为现行活跃榜</strong></td>
+                <td>2026-12-10 读数：Claude Opus 5 <strong>44.33%</strong></td>
+                <td>分拆多版本，务必核对版本号与“自报（self-reported）”标签</td>
+              </tr>
+              <tr>
+                <td><strong>GAIA</strong></td>
+                <td>466 道多步搜索与综合推理题</td>
+                <td><span class="badge badge-warn">已趋饱和</span>（人类基线约 92%）</td>
+                <td>2026-09/10 测试榜多模型系统 93.69%–94.0%；同一 Claude 家族在 HAL 验证集通用支架仅 <strong>74.55%</strong></td>
+                <td>差距包含验证/测试集及系统差异，印证榜单测的是“系统”而非纯“模型”</td>
+              </tr>
+              <tr>
+                <td><strong>tau-bench / τ²-bench</strong></td>
+                <td>客服与多轮工具策略合规</td>
+                <td><strong>稳定性试金石</strong></td>
+                <td>2026-12-10 银行场景 Qwen 3.8 Max <strong>55.2%</strong>；零售场景同一条目 <strong>pass@1 为 84.4%，pass^4 跌至 59.6%</strong></td>
+                <td>生产须看 <code>pass^k</code> 而非单次幸运通过率</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>综合数据污染、统计噪声与真实工作流落差，业内评估指南估算公共榜单与生产实效之间通常存在 <strong>20–40 个百分点的落差</strong>，进一步印证了自建私有评估集的不可替代性。</p>
+      </section>
+
+      <section id="sec-7">
+        <h2>七、技术选型框架与工程落地建议</h2>
+
+        <p>脱离工作入口、隔离边界、底层模型层级与交付验收方式，不存在绝对“最强”的 Harness 方案。技术决策者可按下列场景矩阵选择起步架构：</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>核心业务场景与诉求</th>
+                <th>推荐技术方案 / 组合范式</th>
+                <th>建议隔离层级</th>
+                <th>关键避坑与配置要点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>开发者终端高频日常结对</td>
+                <td><strong>OpenCode</strong>（多模型与成本可视）或 <strong>Aider</strong>（极致 Git 纪律）；或 <strong>Claude Code / Codex CLI / Qwen Code</strong></td>
+                <td>Rung 0（仅限人类盯防）或 Rung 2（OS 原生沙箱）</td>
+                <td>OpenCode 无默认沙箱，处理非受信仓库须套容器；从只读 <code>plan</code> 模式启动</td>
+              </tr>
+              <tr>
+                <td>IDE 内强审批、逐步可控修改</td>
+                <td><strong>Cline</strong>（VS Code/桌面/SDK）</td>
+                <td>Rung 0（默认逐步确认）</td>
+                <td>JetBrains 插件闭源；配置 <code>.clineignore</code> 控初始上下文，警惕 CLI 默认 <code>--auto-approve</code></td>
+              </tr>
+              <tr>
+                <td>无人值守 Backlog / PR 工厂</td>
+                <td><strong>OpenHands</strong> 自托管队列、<strong>Ramp 式组合</strong>（OpenCode + Modal），或 <strong>LangGraph + Deep Agents</strong> 定制 Blueprint</td>
+                <td><strong>Rung 3</strong> 完整开发环境微虚拟机（无生产访问 + 受控出站）</td>
+                <td>强制设置 CI 重试上限（如 2 轮）、独立 Evaluator 与代理凭据注入</td>
+              </tr>
+              <tr>
+                <td>跨研发与非研发的本地工具编排</td>
+                <td><strong>Goose</strong>（AAIF 中立治理、70+ MCP 扩展）</td>
+                <td>Rung 1（挂载 Container Use/Docker）</td>
+                <td>勿在宿主机无隔离状态下默认运行高权限自治模式</td>
+              </tr>
+              <tr>
+                <td>平台团队自研 Harness 或科研复现</td>
+                <td><strong>mini-SWE-agent</strong>（最透明审计基线）；跟踪 <strong>DeepSeek Harness</strong> 理念但暂勿直接上生产</td>
+                <td>Rung 1/3（每任务独立容器）+ <strong>OpenSandbox</strong> 统一 API</td>
+                <td>关注插件与协议解耦，隔离 <code>DSH</code> 等开发者预览版的破坏性变更风险</td>
+              </tr>
+              <tr>
+                <td>高价值规模化生产任务优化</td>
+                <td><strong>前沿模型</strong>配精简支架（参考 Freehand）；<strong>中弱/开源模型</strong>配结构化护栏；达数百万月调用后评估 <strong>Meta-Harness</strong> 离线搜索</td>
+                <td>同生产环境全量回归沙箱</td>
+                <td>先做消融再投入昂贵元搜索；严控 <code>pass^k</code> 与单任务总成本</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>对于计划从零建设或升级企业级 Harness 控制平面的工程团队，建议按以下六步清单落地推进：</p>
+
+        <ol class="checklist">
+          <li><div><strong>严守最小复杂度起点与定期剪枝机制</strong>：参照 Anthropic 三层框架，先用增强型 LLM 或确定性工作流验证收益，仅在量化指标确实提升时再引入自主多代理循环；每次基座模型跨代升级后，主动清理不再必要的历史提示补丁与冗余约束。</div></li>
+          <li><div><strong>编写目录化短指令文件并纳管供应链安全</strong>：将 <code>AGENTS.md</code> 或 <code>CLAUDE.md</code> 控制在约 100 行以内，仅记录代理无法从代码库推断的构建、测试与架构约定并链向 <code>docs/</code>；在 PR 评审中将指令文件与 MCP 工具注解视同可执行构建脚本做安全审计，消除“写操作标为查询”的误导性描述。</div></li>
+          <li><div><strong>实施“隔离即权限”与凭据不出沙箱</strong>：面向无人值守代理默认采用 Rung 1/3 隔离环境，禁绝生产网络直连，将全部 API Key 与数据库凭据留在宿主机边界代理网关并按单次任务签发短期最小权限令牌；外部接口优先对齐 AAIF 标准（MCP、Open Responses、Agent Skills、OpenSandbox）以降低长期锁定。</div></li>
+          <li><div><strong>建立确定性护栏与分离式验证闭环</strong>：锁定前缀稳定性保护 KV-Cache，对高维工具集采用预取或按需加载；将重复出错两次以上的模式固化为定制 Linter、结构测试或 Schema 校验钩子（报错内嵌修复指引），配置编辑循环检测与 2 轮级 CI 重试上限，并对关键交付启用独立于生成器的 Playwright 或环境终态 Evaluator。</div></li>
+          <li><div><strong>用私有评估集弥合“观测-评估断层”</strong>：行业评估指南建议选取近期 <strong>50 个已合并 PR 或至少 100 项代表性私有任务</strong>建立基线回归集（辅以 OWASP Top 10 安全样例），同时跟踪 <code>pass^k</code> 稳定性、审查误报率（厂商经验阈值建议低于 15%）、单任务 Token 成本及 30 天 DORA 交付指标，打通“线上异常轨迹自动转回离线测试”的闭环。</div></li>
+          <li><div><strong>前置规划人类审查与组织吸收能力</strong>：在后台代理放量前明确 PR 归属口径（区分发起、撰写与零修改合入），以自动验证器与 LLM 预审过滤低质候选变更，将人类工程师精力聚焦于验收标准定义、高风险决策以及 Harness 缺陷的持续修补。</div></li>
+        </ol>
+      </section>
+
+      <section id="references">
+        <h2>附录：核心参考来源索引（联网时可点击访问）</h2>
+
+        <div class="ref-group">
+          <h4>一、范式定义、系统综述与文献年表</h4>
+          <ol class="ref-list">
+            <li>LLM-Harness 系统综述（ETCLOVG 分类体系与消融综述）：<a href="https://picrew.github.io/LLM-Harness/main.pdf" target="_blank" rel="noopener">https://picrew.github.io/LLM-Harness/main.pdf</a></li>
+            <li>AcruxCore — Agent Harness 定义与实践：<a href="https://acruxcore.com/blog/agent-harness" target="_blank" rel="noopener">https://acruxcore.com/blog/agent-harness</a></li>
+            <li>NxCode — What Is Harness Engineering Complete Guide 2026：<a href="https://www.nxcode.io/resources/news/what-is-harness-engineering-complete-guide-2026" target="_blank" rel="noopener">https://www.nxcode.io/resources/news/what-is-harness-engineering-complete-guide-2026</a></li>
+            <li>SaifCodes — Agent Harness Engineering：<a href="https://www.saifcodes.com/blog/agent-harness-engineering" target="_blank" rel="noopener">https://www.saifcodes.com/blog/agent-harness-engineering</a></li>
+            <li>Medium（Adnan Masood）— Agent Harness Engineering: The Rise of the AI Control Plane：<a href="https://medium.com/@adnanmasood/agent-harness-engineering-the-rise-of-the-ai-control-plane-938ead884b1d" target="_blank" rel="noopener">https://medium.com/@adnanmasood/agent-harness-engineering-the-rise-of-the-ai-control-plane-938ead884b1d</a></li>
+            <li>Taskade — What Is an AI Agent Harness (2026 Guide)：<a href="https://www.taskade.com/blog/agent-harness-explained" target="_blank" rel="noopener">https://www.taskade.com/blog/agent-harness-explained</a></li>
+            <li>learn-harness-engineering 核心参考文章索引：<a href="https://github.com/walkinglabs/learn-harness-engineering/blob/main/docs/zh/resources/reference/index.md" target="_blank" rel="noopener">https://github.com/walkinglabs/learn-harness-engineering/blob/main/docs/zh/resources/reference/index.md</a></li>
+          </ol>
+        </div>
+
+        <div class="ref-group">
+          <h4>二、头部厂商工程实践、上下文工程与 Meta-Harness</h4>
+          <ol class="ref-list">
+            <li>Anthropic 长周期 Harness 设计总结（aitraining2u）：<a href="https://www.aitraining2u.com/agent-harness-design.html" target="_blank" rel="noopener">https://www.aitraining2u.com/agent-harness-design.html</a></li>
+            <li>Anthropic 长周期应用开发 Harness 深度解析：<a href="https://jinyansu1.github.io/blog/2026/07/agent-context-engineering-long-running-harness/" target="_blank" rel="noopener">https://jinyansu1.github.io/blog/2026/07/agent-context-engineering-long-running-harness/</a></li>
+            <li>Anthropic 工程博客必读导览：<a href="https://www.aiposthub.com/en/anthropic-engineering-blog-essential-reading-guide-16-claude-agents-writing-a-compiler-mcp-saves-98-7-tokens-en-448e4e/" target="_blank" rel="noopener">https://www.aiposthub.com/en/anthropic-engineering-blog-essential-reading-guide-16-claude-agents-writing-a-compiler-mcp-saves-98-7-tokens-en-448e4e/</a></li>
+            <li>The Agent Stack in 2026（Anthropic 三层框架与 Managed Agents）：<a href="https://dev.to/hieu_tran_80c388add84c060/the-agent-stack-in-2026-layers-harnesses-and-where-you-actually-build-2e5g" target="_blank" rel="noopener">https://dev.to/hieu_tran_80c388add84c060/the-agent-stack-in-2026-layers-harnesses-and-where-you-actually-build-2e5g</a></li>
+            <li>Anthropic — Effective harnesses for long-running agents：<a href="https://www.scribd.com/document/1066137888/Effective-harnesses-for-long-running-agents-Anthropic" target="_blank" rel="noopener">https://www.scribd.com/document/1066137888/Effective-harnesses-for-long-running-agents-Anthropic</a></li>
+            <li>Manus — Context Engineering for AI Agents：<a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus" target="_blank" rel="noopener">https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus</a></li>
+            <li>AI Coding Patterns — Context Engineering（KV-Cache 指标）：<a href="https://aicodingpatterns.com/en/patterns/context-engineering/" target="_blank" rel="noopener">https://aicodingpatterns.com/en/patterns/context-engineering/</a></li>
+            <li>Self-Context（arXiv:2612.01681）：<a href="https://arxiv.org/html/2612.01681v1" target="_blank" rel="noopener">https://arxiv.org/html/2612.01681v1</a></li>
+            <li>Google Codelabs — Harness Engineering Antigravity：<a href="https://codelabs.developers.google.com/harness-engineering-antigravity" target="_blank" rel="noopener">https://codelabs.developers.google.com/harness-engineering-antigravity</a></li>
+            <li>Google Cloud Gemini Enterprise Agent Platform Release Notes：<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes</a></li>
+            <li>Meta-Harness（arXiv:2603.28052）：<a href="https://arxiv.org/html/2603.28052v1" target="_blank" rel="noopener">https://arxiv.org/html/2603.28052v1</a></li>
+            <li>Labo LLM — Meta-Harness 局限与算力分析：<a href="https://labo-llm.fr/en/techniques/meta-harness-optimisation/" target="_blank" rel="noopener">https://labo-llm.fr/en/techniques/meta-harness-optimisation/</a></li>
+            <li>InstaXiv — Meta-Harness 实验摘要：<a href="https://instaxiv.com/p/2603.28052" target="_blank" rel="noopener">https://instaxiv.com/p/2603.28052</a></li>
+            <li>Maxim — Meta-Harness 解读：<a href="https://www.getmaxim.ai/blog/meta-harness-what-if-we-let-an-agent-optimize-the-code-around-an-llm/" target="_blank" rel="noopener">https://www.getmaxim.ai/blog/meta-harness-what-if-we-let-an-agent-optimize-the-code-around-an-llm/</a></li>
+            <li>Self-Harness 二级引用博客：<a href="https://medium.com/@Micheal-Lanham/prompt-engineering-is-dead-welcome-to-harness-engineering-8d3ea80a61d1" target="_blank" rel="noopener">https://medium.com/@Micheal-Lanham/prompt-engineering-is-dead-welcome-to-harness-engineering-8d3ea80a61d1</a></li>
+          </ol>
+        </div>
+
+        <div class="ref-group">
+          <h4>三、国内外开源方案、运行时安全与隔离沙箱</h4>
+          <ol class="ref-list">
+            <li>Omid Saffari — Open-Source AI Coding Agents Guide：<a href="https://omidsaffari.com/blog/open-source-ai-coding-agents-guide" target="_blank" rel="noopener">https://omidsaffari.com/blog/open-source-ai-coding-agents-guide</a></li>
+            <li>TestMu AI — OpenHands Alternatives：<a href="https://www.testmuai.com/blog/openhands-alternatives/" target="_blank" rel="noopener">https://www.testmuai.com/blog/openhands-alternatives/</a></li>
+            <li>AYAutomate — Best Open-Source AI Agents 2026：<a href="https://www.ayautomate.com/blog/best-open-source-ai-agents-2026" target="_blank" rel="noopener">https://www.ayautomate.com/blog/best-open-source-ai-agents-2026</a></li>
+            <li>Tokenade — Best Open-Source AI Coding Agents：<a href="https://tokenade.net/en/articles/best-open-source-ai-coding-agents" target="_blank" rel="noopener">https://tokenade.net/en/articles/best-open-source-ai-coding-agents</a></li>
+            <li>ML.ai — Open-Source AI Coding Agents：<a href="https://ml.ai/blog/open-source-ai-coding-agents" target="_blank" rel="noopener">https://ml.ai/blog/open-source-ai-coding-agents</a></li>
+            <li>PandaStack — Best Open-Source Coding Agents（四级隔离阶梯）：<a href="https://www.pandastack.ai/blog/best-open-source-coding-agents-2026/" target="_blank" rel="noopener">https://www.pandastack.ai/blog/best-open-source-coding-agents-2026/</a></li>
+            <li>Octomind — Open-Source AI Agents（许可与成熟度核查）：<a href="https://octomind.run/blog/open-source-ai-agents" target="_blank" rel="noopener">https://octomind.run/blog/open-source-ai-agents</a></li>
+            <li>Awesome AI Agents：<a href="https://github.com/aloth/awesome-ai-agents" target="_blank" rel="noopener">https://github.com/aloth/awesome-ai-agents</a></li>
+            <li>AI Agent Map（星标追踪与新兴项目）：<a href="https://github.com/weijt606/ai-agent-map/blob/main/agents/README.md" target="_blank" rel="noopener">https://github.com/weijt606/ai-agent-map/blob/main/agents/README.md</a></li>
+            <li>Awesome Agent Runtime Security（微虚拟机与凭据隔离）：<a href="https://github.com/bureado/awesome-agent-runtime-security/blob/main/README.md" target="_blank" rel="noopener">https://github.com/bureado/awesome-agent-runtime-security/blob/main/README.md</a></li>
+            <li>DataCamp — DeepSeek Harness 介绍：<a href="https://www.datacamp.com/zh/blog/top-open-source-ai-agent-harnesses" target="_blank" rel="noopener">https://www.datacamp.com/zh/blog/top-open-source-ai-agent-harnesses</a></li>
+            <li>掘金 — DeepSeek Harness 插件架构：<a href="https://juejin.cn/post/7673390412729155638" target="_blank" rel="noopener">https://juejin.cn/post/7673390412729155638</a></li>
+            <li>阿里云开发者 — DeepSeek Harness monorepo 与 MIT 协议：<a href="https://developer.aliyun.com/article/1768162" target="_blank" rel="noopener">https://developer.aliyun.com/article/1768162</a></li>
+            <li>腾讯云开发者 — DeerFlow 2.0 架构文章：<a href="https://cloud.tencent.com/developer/article/2699825" target="_blank" rel="noopener">https://cloud.tencent.com/developer/article/2699825</a></li>
+            <li>Smashing Tools — Qwen Code 与 Kimi Code 协议快照：<a href="https://smashing.tools/use-cases/code-with-agents" target="_blank" rel="noopener">https://smashing.tools/use-cases/code-with-agents</a></li>
+            <li>Agent Harness Landscape（Qwen Code 源自 Gemini CLI 分叉）：<a href="https://github.com/FlorianBruniaux/claude-code-ultimate-guide/blob/main/guide/ecosystem/agent-harness-landscape.md" target="_blank" rel="noopener">https://github.com/FlorianBruniaux/claude-code-ultimate-guide/blob/main/guide/ecosystem/agent-harness-landscape.md</a></li>
+            <li>36 氪 — DeerFlow 2.0 相关报道：<a href="https://m.36kr.com/p/3760661823505154" target="_blank" rel="noopener">https://m.36kr.com/p/3760661823505154</a></li>
+            <li>36 氪 — 国产办公 Agent 观察：<a href="https://m.36kr.com/p/3958688934083714" target="_blank" rel="noopener">https://m.36kr.com/p/3958688934083714</a></li>
+            <li>SegmentFault — Coding Agent Harness 场景选型与 Dify 案例：<a href="https://segmentfault.com/a/1190000048297339" target="_blank" rel="noopener">https://segmentfault.com/a/1190000048297339</a> / <a href="https://segmentfault.com/a/1190000047994964" target="_blank" rel="noopener">https://segmentfault.com/a/1190000047994964</a></li>
+            <li>百度智能云 — 国内开源项目对比与口径局限：<a href="https://cloud.baidu.com/article/11052922" target="_blank" rel="noopener">https://cloud.baidu.com/article/11052922</a></li>
+          </ol>
+        </div>
+
+        <div class="ref-group">
+          <h4>四、开放标准（AAIF）与企业生产案例</h4>
+          <ol class="ref-list">
+            <li>Linux Foundation — 宣布成立 Agentic AI Foundation：<a href="https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation" target="_blank" rel="noopener">https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation</a></li>
+            <li>Safeguard — AAIF 治理与安全边界解析：<a href="https://safeguard.sh/resources/blog/agentic-ai-foundation-explained-linux-foundation-governance-for-mcp-and-agent-standards" target="_blank" rel="noopener">https://safeguard.sh/resources/blog/agentic-ai-foundation-explained-linux-foundation-governance-for-mcp-and-agent-standards</a></li>
+            <li>IntuitionLabs — AAIF Open Standards：<a href="https://intuitionlabs.ai/articles/agentic-ai-foundation-open-standards" target="_blank" rel="noopener">https://intuitionlabs.ai/articles/agentic-ai-foundation-open-standards</a></li>
+            <li>Latent Space Wiki — AAIF：<a href="https://latent.space/wiki/aaif/" target="_blank" rel="noopener">https://latent.space/wiki/aaif/</a></li>
+            <li>AAIF — 四个新项目官方公告（2026-10-22）：<a href="https://aaif.io/news/agentic-ai-foundation-announces-four-new-projects" target="_blank" rel="noopener">https://aaif.io/news/agentic-ai-foundation-announces-four-new-projects</a></li>
+            <li>TechForward — AGNTCon + MCPCon NA 2026 现场纪要：<a href="https://techforward.io/agntcon-mcpcon-na-2026-aaif-agent-skills-open-responses/" target="_blank" rel="noopener">https://techforward.io/agntcon-mcpcon-na-2026-aaif-agent-skills-open-responses/</a></li>
+            <li>PR Newswire — AAIF 扩容至十项公告：<a href="https://www.prnewswire.com/news-releases/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox-302916689.html" target="_blank" rel="noopener">https://www.prnewswire.com/news-releases/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox-302916689.html</a></li>
+            <li>AgenticExpo — AAIF 互操作性与企业采购：<a href="https://agenticexpo.ai/news/agentic-ai-foundation-open-standards-october-2026" target="_blank" rel="noopener">https://agenticexpo.ai/news/agentic-ai-foundation-open-standards-october-2026</a></li>
+            <li>DutchStartup — AAIF 四项目概况：<a href="https://www.dutchstartup.ai/en/news/agentic-ai-foundation-reaches-ten-projects-after-contributions-from-anthropic" target="_blank" rel="noopener">https://www.dutchstartup.ai/en/news/agentic-ai-foundation-reaches-ten-projects-after-contributions-from-anthropic</a></li>
+            <li>Stripe Engineering — Minions Part 2：<a href="https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2" target="_blank" rel="noopener">https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2</a></li>
+            <li>Medium — Stripe Minions 六层架构解读：<a href="https://medium.com/@oracle_43885/how-stripe-built-secure-unattended-ai-agents-merging-1-000-pull-requests-weekly-1ff42f3fe550" target="_blank" rel="noopener">https://medium.com/@oracle_43885/how-stripe-built-secure-unattended-ai-agents-merging-1-000-pull-requests-weekly-1ff42f3fe550</a></li>
+            <li>Siddhant Khare — 内部 AI Agent 平台与 PR 口径辨析：<a href="https://siddhantkhare.com/writing/building-an-internal-platform-for-ai-agents" target="_blank" rel="noopener">https://siddhantkhare.com/writing/building-an-internal-platform-for-ai-agents</a></li>
+            <li>Ona — Self-Driving Codebases 白皮书：<a href="https://ona.com/files/background_agents_white_paper.pdf" target="_blank" rel="noopener">https://ona.com/files/background_agents_white_paper.pdf</a></li>
+            <li>Revyl — AI Software Factory 汇总：<a href="https://revyl.com/blog/ai-software-factory/" target="_blank" rel="noopener">https://revyl.com/blog/ai-software-factory/</a></li>
+            <li>Incrypted — OpenAI 百万行代码与 PR 数据：<a href="https://incrypted.com/en/what-harness-and-harness-engineering/" target="_blank" rel="noopener">https://incrypted.com/en/what-harness-and-harness-engineering/</a></li>
+          </ol>
+        </div>
+
+        <div class="ref-group">
+          <h4>五、受控消融研究与基准测试审计</h4>
+          <ol class="ref-list">
+            <li>iT邦幫忙 / Qiita — LangChain Terminal-Bench 2.0 得分提升：<a href="https://ithelp.ithome.com.tw/articles/10425870?sc=rss.qu" target="_blank" rel="noopener">https://ithelp.ithome.com.tw/articles/10425870?sc=rss.qu</a> / <a href="https://qiita.com/ohe009528/items/aaa1f8b8644f62054aa4" target="_blank" rel="noopener">https://qiita.com/ohe009528/items/aaa1f8b8644f62054aa4</a></li>
+            <li>DEV — Freehand 与 Evaluating AGENTS.md 等多源对比汇总：<a href="https://dev.to/moruku36/do-agents-still-need-a-harness-reading-freehand-and-five-contrasting-sources-on-agent-design-67n" target="_blank" rel="noopener">https://dev.to/moruku36/do-agents-still-need-a-harness-reading-freehand-and-five-contrasting-sources-on-agent-design-67n</a></li>
+            <li>TryBrain — ETH Zurich 与 Lulla 等研究对比：<a href="https://trybrain.com/blog/the-ai-software-factory-context-driven/" target="_blank" rel="noopener">https://trybrain.com/blog/the-ai-software-factory-context-driven/</a></li>
+            <li>jyoung.dev — Evaluating AGENTS.md 研究摘要：<a href="https://jyoung.dev/research/" target="_blank" rel="noopener">https://jyoung.dev/research/</a></li>
+            <li>Gravity — AI Agent Benchmarks 2026（12 月读数）：<a href="https://gravity.fast/blog/ai-agent-benchmarks-explained/" target="_blank" rel="noopener">https://gravity.fast/blog/ai-agent-benchmarks-explained/</a></li>
+            <li>OpenLegion — AI Agent Benchmarks 与生产落差：<a href="https://www.openlegion.ai/en/learn/ai-agent-benchmarks" target="_blank" rel="noopener">https://www.openlegion.ai/en/learn/ai-agent-benchmarks</a></li>
+            <li>CodeAnt — SWE-bench Pro 与 5 步评估框架：<a href="https://codeant.ai/blogs/swe-bench-scores" target="_blank" rel="noopener">https://codeant.ai/blogs/swe-bench-scores</a></li>
+            <li>DecodeTheFuture — 2026 基准审计与饱和分析：<a href="https://decodethefuture.org/en/ai-agent-benchmarks-2026/" target="_blank" rel="noopener">https://decodethefuture.org/en/ai-agent-benchmarks-2026/</a></li>
+            <li>SWE-bench 官方榜单：<a href="https://www.swebench.com/" target="_blank" rel="noopener">https://www.swebench.com/</a></li>
+          </ol>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        <span>Agent 系统架构演进与主流 Harness Agent 技术方案调研报告（离线单文件 HTML）</span>
+        <span>文档生成：2026 年 12 月 · 无外部 CDN/字体依赖</span>
+      </footer>
+    </article>
+  </main>
+</div>
+
+<button id="back-top" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('theme-toggle');
+  var printBtn = document.getElementById('print-btn');
+  var fontInc = document.getElementById('font-inc');
+  var fontDec = document.getElementById('font-dec');
+  var tocToggle = document.getElementById('toc-toggle');
+  var sidebar = document.getElementById('sidebar');
+  var progressBar = document.getElementById('progress-bar');
+  var backTop = document.getElementById('back-top');
+  var searchInput = document.getElementById('search-input');
+  var searchCount = document.getElementById('search-count');
+  var searchClear = document.getElementById('search-clear');
+
+  function safeGet(k) {
+    try { return localStorage.getItem(k); } catch (e) { return null; }
+  }
+  function safeSet(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) {}
+  }
+
+  // Theme
+  function applyTheme(t) {
+    root.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '浅色' : '深色';
+  }
+  var savedTheme = safeGet('harness-report-theme');
+  if (savedTheme === 'dark' || savedTheme === 'light') {
+    applyTheme(savedTheme);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  }
+  themeBtn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    safeSet('harness-report-theme', next);
+  });
+
+  // Font size
+  var fontSize = parseFloat(safeGet('harness-report-font')) || 15;
+  function applyFont(sz) {
+    fontSize = Math.max(12, Math.min(20, sz));
+    root.style.setProperty('--font-base', fontSize + 'px');
+    safeSet('harness-report-font', String(fontSize));
+  }
+  applyFont(fontSize);
+  fontInc.addEventListener('click', function () { applyFont(fontSize + 1); });
+  fontDec.addEventListener('click', function () { applyFont(fontSize - 1); });
+
+  // Print
+  printBtn.addEventListener('click', function () { window.print(); });
+
+  // Mobile sidebar toggle
+  tocToggle.addEventListener('click', function () {
+    sidebar.classList.toggle('open');
+  });
+  document.querySelectorAll('.toc-link').forEach(function (link) {
+    link.addEventListener('click', function () {
+      sidebar.classList.remove('open');
+    });
+  });
+
+  // Progress bar & back to top
+  function onScroll() {
+    var doc = document.documentElement;
+    var scrollTop = window.pageYOffset || doc.scrollTop;
+    var height = doc.scrollHeight - doc.clientHeight;
+    var pct = height > 0 ? Math.min(100, (scrollTop / height) * 100) : 0;
+    progressBar.style.width = pct.toFixed(1) + '%';
+    if (scrollTop > 360) backTop.classList.add('show');
+    else backTop.classList.remove('show');
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  backTop.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // Active TOC scrollspy
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+  var targets = tocLinks.map(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    return document.getElementById(id);
+  }).filter(Boolean);
+
+  if ('IntersectionObserver' in window && targets.length) {
+    var activeId = targets[0].id;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) activeId = entry.target.id;
+      });
+      tocLinks.forEach(function (link) {
+        var match = link.getAttribute('href') === '#' + activeId;
+        link.classList.toggle('active', match);
+      });
+    }, { rootMargin: '-64px 0px -70% 0px', threshold: 0 });
+    targets.forEach(function (el) { observer.observe(el); });
+  }
+
+  // Client-side search & highlight (safe DOM class toggling)
+  var article = document.getElementById('article');
+  var searchable = Array.prototype.slice.call(
+    article.querySelectorAll('tbody tr, p, .checklist li, .ref-list li')
+  );
+  function clearSearch() {
+    searchable.forEach(function (el) {
+      el.classList.remove('dimmed', 'search-hit');
+    });
+    searchCount.textContent = '';
+    searchClear.hidden = true;
+  }
+  function runSearch(query) {
+    var q = query.trim().toLowerCase();
+    if (!q) { clearSearch(); return; }
+    searchClear.hidden = false;
+    var hits = 0;
+    var first = null;
+    searchable.forEach(function (el) {
+      var text = (el.textContent || '').toLowerCase();
+      if (text.indexOf(q) !== -1) {
+        el.classList.remove('dimmed');
+        el.classList.add('search-hit');
+        hits++;
+        if (!first) first = el;
+      } else {
+        el.classList.remove('search-hit');
+        el.classList.add('dimmed');
+      }
+    });
+    searchCount.textContent = hits > 0 ? ('找到 ' + hits + ' 处匹配') : '未找到匹配内容';
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  var timer = null;
+  searchInput.addEventListener('input', function () {
+    clearTimeout(timer);
+    var v = searchInput.value;
+    timer = setTimeout(function () { runSearch(v); }, 180);
+  });
+  searchClear.addEventListener('click', function () {
+    searchInput.value = '';
+    clearSearch();
+    searchInput.focus();
+  });
+})();
+</script>
+</body>
+</html>

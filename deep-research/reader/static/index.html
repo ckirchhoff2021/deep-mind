@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Research AI 阅读器</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="home-btn" class="btn subtle home-nav-btn hidden" title="返回文档与阅读进度主页">← 主页</button>
+      <button id="toggle-toc-btn" class="icon-btn hidden" title="折叠/展开章节目录" aria-label="切换目录">☰</button>
+      <div id="brand-link" class="brand" title="回到主页">
+        <span class="brand-dot"></span>
+        <span>Deep Research Reader</span>
+      </div>
+      <span id="topbar-divider" class="topbar-divider hidden"></span>
+      <div id="active-doc-title" class="active-doc-title hidden"></div>
+      <span id="topbar-progress-pill" class="progress-pill hidden" title="当前文档阅读进度">0%</span>
+    </div>
+    <div class="topbar-right">
+      <label class="model-picker" title="选择复用自 research-cli/.env 的模型档位">
+        <span>模型</span>
+        <select id="model-select"></select>
+      </label>
+      <button id="all-notes-btn" class="btn subtle" title="跨文档查看全部笔记与标记">全部笔记</button>
+      <button id="toggle-native-toc-btn" class="btn subtle hidden" title="隐藏或显示报告原 HTML 自带的目录栏">隐藏原目录</button>
+      <button id="export-md-btn" class="btn subtle hidden" title="导出当前文档的摘要、标记、笔记与问答为 Markdown">导出 MD</button>
+      <button id="theme-toggle-btn" class="icon-btn" title="切换浅色/深色主题" aria-label="切换主题">🌙</button>
+      <button id="toggle-panel-btn" class="btn subtle hidden" title="折叠/展开 AI 与笔记面板">
+        AI / 笔记 <span id="panel-toggle-count" class="tab-badge"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 主页：文档展示与阅读进度 ==================== -->
+  <main id="home-view" class="home-view">
+    <div class="home-container">
+      <section class="home-hero">
+        <div>
+          <h1>深度调研图书馆</h1>
+          <p class="home-subtitle">统一浏览 <code>docs/*.html</code> 调研报告，实时记录阅读进度，一键进入精读、划词标记与 AI 笔记沉淀。</p>
+        </div>
+        <div class="home-hero-actions">
+          <button id="home-refresh-btn" class="btn subtle">↻ 刷新目录</button>
+          <button id="home-all-notes-btn" class="btn primary">全部笔记与标记</button>
+        </div>
+      </section>
+
+      <section id="home-stats" class="stats-grid"></section>
+
+      <section class="home-toolbar">
+        <div class="home-search-wrap">
+          <input id="home-search" type="search" placeholder="搜索报告标题或文件名…" />
+        </div>
+        <div class="home-filters" id="home-filters">
+          <button class="filter-pill active" data-status="all">全部</button>
+          <button class="filter-pill" data-status="reading">阅读中</button>
+          <button class="filter-pill" data-status="done">已读完</button>
+          <button class="filter-pill" data-status="unread">未开始</button>
+          <button class="filter-pill" data-status="annotated">有笔记/标记</button>
+        </div>
+        <select id="home-sort" class="sort-select" title="排序方式">
+          <option value="recent">最近阅读优先</option>
+          <option value="progress">按阅读进度</option>
+          <option value="title">按标题排序</option>
+          <option value="length">按字数排序</option>
+        </select>
+      </section>
+
+      <section id="home-grid" class="docs-grid"></section>
+    </div>
+  </main>
+
+  <!-- ==================== 阅读器工作台：最左目录 + 中间文档 + 右侧 AI/笔记 ==================== -->
+  <main id="reader-view" class="workspace hidden">
+    <!-- 最左栏：文档目录（TOC） -->
+    <aside id="toc-sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">章节目录</span>
+        <span id="toc-count" class="sidebar-count"></span>
+      </div>
+      <div id="toc-list" class="toc-list">
+        <div class="hint-empty">正在提取文档目录…</div>
+      </div>
+      <div class="toc-footer">
+        <div class="toc-progress-row">
+          <span>阅读进度</span>
+          <strong id="toc-progress-text">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div id="toc-progress-bar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="toc-footer-actions">
+          <button id="scroll-top-btn" class="link-btn">↑ 回到顶部</button>
+          <button id="mark-done-btn" class="link-btn accent">标记读完</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中栏：原始报告 iframe -->
+    <section class="reader-pane">
+      <iframe id="doc-frame" class="doc-frame visible" title="报告阅读器" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+    </section>
+
+    <div id="panel-resizer" class="panel-resizer" title="拖拽调整右侧面板宽度"></div>
+
+    <!-- 右栏：4-Tab AI 与笔记面板 -->
+    <aside id="right-panel" class="right-panel">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="summary">摘要</button>
+        <button class="tab-btn" data-tab="chat">问答 <span id="badge-chat" class="tab-badge"></span></button>
+        <button class="tab-btn" data-tab="highlights">标记 <span id="badge-highlights" class="tab-badge"></span></button>
+        <button class="tab-btn" data-tab="notes">笔记 <span id="badge-notes" class="tab-badge"></span></button>
+      </nav>
+
+      <!-- Tab 1: 摘要 -->
+      <div id="tab-summary" class="tab-pane active">
+        <div class="pane-toolbar">
+          <div class="pane-meta" id="summary-meta">尚未生成摘要</div>
+          <div class="pane-actions">
+            <label class="think-toggle" title="关闭深度思考可秒级出摘要（~3s）；开启后推理更深但耗时更长">
+              <input type="checkbox" id="summary-thinking-toggle" />
+              <span>深度思考</span>
+            </label>
+            <button id="save-summary-note-btn" class="btn small subtle" disabled>存为笔记</button>
+            <button id="stop-summary-btn" class="btn small danger hidden">停止</button>
+            <button id="gen-summary-btn" class="btn small primary">生成摘要</button>
+          </div>
+        </div>
+        <div id="summary-body" class="pane-scroll">
+          <div id="summary-thinking-box" class="thinking-box hidden">
+            <details open>
+              <summary id="summary-thinking-title">思考过程中…</summary>
+              <pre id="summary-thinking-text"></pre>
+            </details>
+          </div>
+          <div id="summary-content" class="md-content"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: 问答 -->
+      <div id="tab-chat" class="tab-pane">
+        <div class="pane-toolbar">
+          <div class="pane-meta" id="chat-meta">支持多轮追问与划词解释</div>
+          <div class="pane-actions">
+            <label class="think-toggle" title="开启深度思考（较慢但推理更细）">
+              <input type="checkbox" id="chat-thinking-toggle" />
+              <span>深度思考</span>
+            </label>
+            <button id="clear-chat-btn" class="btn small subtle">清空</button>
+          </div>
+        </div>
+        <div id="chat-messages" class="pane-scroll chat-messages"></div>
+        <div class="quick-prompts">
+          <button class="chip" data-prompt="这篇报告最核心的 3 个创新点或结论是什么？">核心结论</button>
+          <button class="chip" data-prompt="报告中提到了哪些关键局限、风险或未解难题？">局限与风险</button>
+          <button class="chip" data-prompt="请用表格梳理文中不同方案的关键对比与适用场景。">方案对比</button>
+        </div>
+        <div class="chat-composer">
+          <div id="chat-quote-box" class="quote-chip hidden">
+            <span id="chat-quote-text"></span>
+            <button id="clear-quote-btn" class="icon-btn tiny" title="移除引用">✕</button>
+          </div>
+          <textarea id="chat-input" rows="2" placeholder="围绕这篇报告提问…（Enter 发送，Shift+Enter 换行）"></textarea>
+          <div class="composer-footer">
+            <span class="composer-tip">默认快速响应，答案可一键「存为笔记」</span>
+            <div class="pane-actions">
+              <button id="stop-chat-btn" class="btn small danger hidden">停止</button>
+              <button id="send-chat-btn" class="btn small primary">发送</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 标记 -->
+      <div id="tab-highlights" class="tab-pane">
+        <div class="pane-toolbar">
+          <div class="color-filters" id="highlight-filters">
+            <button class="filter-pill active" data-color="all">全部</button>
+            <button class="filter-pill" data-color="yellow"><i class="dot yellow"></i>重点</button>
+            <button class="filter-pill" data-color="green"><i class="dot green"></i>启发</button>
+            <button class="filter-pill" data-color="blue"><i class="dot blue"></i>待查</button>
+            <button class="filter-pill" data-color="pink"><i class="dot pink"></i>存疑</button>
+          </div>
+        </div>
+        <div id="highlights-list" class="pane-scroll card-list"></div>
+      </div>
+
+      <!-- Tab 4: 笔记 -->
+      <div id="tab-notes" class="tab-pane">
+        <div class="pane-toolbar">
+          <button id="new-note-btn" class="btn small subtle">+ 新建笔记</button>
+          <div class="pane-actions">
+            <button id="stop-note-btn" class="btn small danger hidden">停止</button>
+            <button id="ai-gen-note-btn" class="btn small primary">AI 生成笔记</button>
+          </div>
+        </div>
+        <div class="ai-note-focus">
+          <input id="ai-note-focus-input" type="text" placeholder="可选：指定笔记关注重点（默认融合摘要、标记与问答）" />
+        </div>
+        <div id="notes-list-view" class="pane-scroll card-list"></div>
+        <div id="note-editor-view" class="note-editor hidden">
+          <div class="editor-topbar">
+            <button id="note-back-btn" class="btn small subtle">← 返回列表</button>
+            <div class="editor-actions">
+              <button id="note-preview-toggle" class="btn small subtle">预览</button>
+              <button id="note-delete-btn" class="btn small danger">删除</button>
+              <button id="note-save-btn" class="btn small primary">保存</button>
+            </div>
+          </div>
+          <input id="note-title-input" class="note-title-input" type="text" placeholder="笔记标题..." />
+          <input id="note-tags-input" class="note-tags-input" type="text" placeholder="标签（逗号分隔，如：架构, 待深读）" />
+          <textarea id="note-content-input" class="note-content-input" placeholder="支持 Markdown 格式编写笔记…（Cmd/Ctrl + S 保存）"></textarea>
+          <div id="note-content-preview" class="note-content-preview md-content hidden"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 全部笔记跨文档弹窗 -->
+  <div id="all-notes-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="all-notes-title">
+    <div class="modal-backdrop" id="all-notes-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="all-notes-title">全部笔记与标记</h3>
+          <p class="modal-sub">跨文档检索你的知识沉淀，点击任意条目可直接跳转回对应报告</p>
+        </div>
+        <button id="close-all-notes-btn" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-search-bar">
+        <input id="all-notes-search" type="search" placeholder="搜索笔记标题、正文、标记引文、批注或标签..." />
+        <div class="modal-segment">
+          <button class="seg-btn active" data-view="notes">笔记</button>
+          <button class="seg-btn" data-view="highlights">标记</button>
+        </div>
+      </div>
+      <div id="all-notes-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
