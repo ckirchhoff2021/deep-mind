@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from multi_agents.api.routes_agents import router as agents_router
+from multi_agents.api.routes_mlx import router as mlx_router
 from multi_agents.api.routes_sessions import router as sessions_router
 from multi_agents.api.routes_skills import router as skills_router
 from multi_agents.container import AppContainer
@@ -43,6 +44,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             "default_runtime": c.settings.default_runtime,
             "agents_count": len(c.store.list_agents()),
             "skills_count": len(c.skill_registry.list_skills()),
+            "knowledge_bases_count": len(c.kb_manager.list_kbs()),
             "sessions_count": len(c.store.list_sessions()),
         }
 
@@ -53,11 +55,14 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
             "storage_backend": c.store.backend_name,
             "default_runtime": c.settings.default_runtime,
             "research_cli_root": str(c.settings.research_cli_root),
+            "deep_research_root": str(c.settings.deep_research_root),
+            "capabilities_catalog_file": str(c.catalog_mgr.catalog_path),
             "default_python_executable": c.settings.default_python_executable,
             "model_tiers": c.settings.list_model_tiers(),
             "python_envs": c.settings.list_available_python_envs(),
             "team_presets": [t.model_dump() for t in c.team_presets],
             "builtin_tools": BUILTIN_TOOL_METADATA,
+            "knowledge_bases": [kb.model_dump() for kb in c.kb_manager.list_kbs()],
             "supported_runtimes": [
                 {
                     "id": "native_openai",
@@ -80,6 +85,7 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
 
     app.include_router(agents_router, prefix="/api/agents", tags=["agents"])
     app.include_router(skills_router, prefix="/api", tags=["skills"])
+    app.include_router(mlx_router, prefix="/api/mlx", tags=["mlx"])
     app.include_router(sessions_router, prefix="/api/sessions", tags=["sessions"])
 
     web_dir = ctx.settings.web_dir

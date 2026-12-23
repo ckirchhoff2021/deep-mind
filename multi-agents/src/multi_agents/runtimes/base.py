@@ -43,6 +43,7 @@ class TurnContext:
     shared_board: SharedBoard
     tools: list[ToolSpec]
     mounted_skills: list[SkillInfo] = field(default_factory=list)
+    kb_context_hits: list[dict[str, Any]] = field(default_factory=list)
     max_tool_steps: int = 8
 
 
@@ -92,6 +93,12 @@ def build_system_prompt(agent: AgentProfile, context: TurnContext) -> str:
         f"- 隔离工作区：`{context.sandbox.workspace_dir}`（只能访问该沙箱内路径，严禁越界）\n"
         f"- 权限级别：`{agent.permission_mode}`\n"
         f"- 绑定 Python 解释器：`{context.sandbox.python_executable}`\n"
+        + (
+            f"- 已挂载只读目标工作区：`{context.session.workdir}`（可用 `project_list`/`project_read`/`project_grep` 检索项目上下文，切勿假设能直接改写目标目录）\n"
+            if context.session.workdir
+            else ""
+        )
+        + "- 如需查阅外接知识库（如 `deep_research`），可调用 `kb_list` / `kb_search` / `kb_read` 获取一手资料。\n"
         "- 如需与其他 Agent 交换大段材料或待验证代码，请使用 `shared_board_write` / `publish_artifact` / `copy_artifact`。",
         "# 参会团队成员（可用 @agent_id 点名互动或质询）\n" + "\n".join(roster_lines),
     ]
@@ -121,6 +128,19 @@ def format_transcript_for_agent(
     if board_entries:
         board_str = ", ".join(f"{e['kind']}:{e['name']}(by {e['author']})" for e in board_entries[:20])
         lines.append(f"## 共享黑板与待验证产物\n{board_str}")
+
+    if context.kb_context_hits:
+        kb_lines = []
+        for hit in context.kb_context_hits[:3]:
+            snip = (hit.get("snippets") or [""])[0][:240]
+            kb_lines.append(
+                f"- `[{hit['kb_id']}] {hit['rel_path']}` — **{hit['title']}** (相关度 {hit['score']})\n"
+                f"  摘录：{snip}"
+            )
+        lines.append(
+            "## 外接知识库自动预检索参考（可直接调用 `kb_read` 深读全文或 `kb_search` 扩展检索）\n"
+            + "\n".join(kb_lines)
+        )
 
     if context.transcript:
         recent = context.transcript[-max_messages:]

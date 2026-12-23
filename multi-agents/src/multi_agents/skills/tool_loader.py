@@ -13,9 +13,11 @@ from langchain_core.tools import StructuredTool
 from markdownify import markdownify
 from pydantic import BaseModel, Field, create_model
 
+from multi_agents.knowledge.manager import KnowledgeBaseManager
 from multi_agents.models import AgentProfile
 from multi_agents.sandbox.board import SharedBoard
 from multi_agents.sandbox.environment import AgentSandbox
+from multi_agents.sandbox.project_mount import ProjectMount
 from multi_agents.skills.external_sources import ExternalSourceManager
 from multi_agents.skills.registry import SkillRegistry
 
@@ -32,6 +34,12 @@ BUILTIN_TOOL_METADATA: list[dict[str, str]] = [
     {"name": "copy_artifact", "category": "collaboration", "permission": "readonly", "description": "将共享验证区的产物复制到自己的独立沙箱进行独立验证"},
     {"name": "read_skill", "category": "skills", "permission": "readonly", "description": "按需加载指定公共技能的 SKILL.md 完整指令与文件列表"},
     {"name": "read_skill_file", "category": "skills", "permission": "readonly", "description": "读取公共技能目录下的脚本或参考文件"},
+    {"name": "kb_list", "category": "knowledge", "permission": "readonly", "description": "列出已挂载外部知识库（如 deep-research）中的文档目录与标题"},
+    {"name": "kb_search", "category": "knowledge", "permission": "readonly", "description": "在外部知识库中按关键词检索最相关报告与摘录片段"},
+    {"name": "kb_read", "category": "knowledge", "permission": "readonly", "description": "按偏移量分页阅读外部知识库中清洗后的正文内容"},
+    {"name": "project_list", "category": "project", "permission": "readonly", "description": "只读列出挂载的目标工作区（--workdir）文件结构"},
+    {"name": "project_read", "category": "project", "permission": "readonly", "description": "只读读取目标工作区（--workdir）中的源码或文档"},
+    {"name": "project_grep", "category": "project", "permission": "readonly", "description": "在目标工作区（--workdir）中按正则检索代码或文本"},
     {"name": "web_search", "category": "research", "permission": "readonly", "description": "使用 Tavily API（复用 research-cli/.env）联网检索事实与出处"},
 ]
 
@@ -132,6 +140,12 @@ def _default_tools_for_permission(permission_mode: str) -> set[str]:
         "shared_board_write",
         "read_skill",
         "read_skill_file",
+        "kb_list",
+        "kb_search",
+        "kb_read",
+        "project_list",
+        "project_read",
+        "project_grep",
         "web_search",
     }
     if permission_mode in {"workspace_rw", "shell_exec"}:
@@ -148,6 +162,8 @@ def build_agent_toolset(
     shared_board: SharedBoard,
     skill_registry: SkillRegistry,
     external_source_mgr: ExternalSourceManager,
+    kb_manager: KnowledgeBaseManager | None = None,
+    project_mount: ProjectMount | None = None,
 ) -> list[ToolSpec]:
     """Construct the permission-enforced toolset for a specific Agent in a session."""
     requested = set(agent.tools) if agent.tools else _default_tools_for_permission(agent.permission_mode)
@@ -408,6 +424,128 @@ def build_agent_toolset(
             },
             lambda a: _web_search_sync(a["query"], int(a.get("max_results") or 3)),
         )
+
+    # External Knowledge Base tools (e.g. deep-research)
+    if kb_manager is not None:
+        allowed_kbs = agent.knowledge_bases or None
+        if "kb_list" in requested:
+            add_sync_tool(
+                "kb_list",
+                "List documents available in the connected external knowledge bases (e.g. deep-research).",
+                {
+                    "type": "object",
+                    "properties": {
+                        "kb_id": {"type": "string", "description": "Optional knowledge base ID filter"}
+                    },
+                },
+                lambda a: json.dumps(
+                    [
+                        d.model_dump()
+                        for d in kb_manager.list_docs(
+                            kb_id=a.get("kb_id"), allowed_kb_ids=allowed_kbs
+                        )
+                    ],
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+            )
+        if "kb_search" in requested:
+            add_sync_tool(
+                "kb_search",
+                "Search connected external knowledge bases for relevant research reports and excerpts.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Keywords or technical topic to search"},
+                        "kb_id": {"type": "string", "description": "Optional knowledge base ID filter"},
+                        "top_k": {"type": "integer", "description": "Max documents to return (default 5)"},
+                    },
+                    "required": ["query"],
+                },
+                lambda a: json.dumps(
+                    kb_manager.search(
+                        a["query"],
+                        kb_id=a.get("kb_id"),
+                        allowed_kb_ids=allowed_kbs,
+                        top_k=int(a.get("top_k") or 5),
+                    ),
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+            )
+        if "kb_read" in requested:
+            add_sync_tool(
+                "kb_read",
+                "Read clean text content from an external knowledge base document with pagination.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "kb_id": {"type": "string", "description": "Knowledge base ID (e.g. 'deep_research')"},
+                        "rel_path": {"type": "string", "description": "Document relative path (e.g. 'docs/AgentFramework.html')"},
+                        "offset": {"type": "integer", "description": "Character offset (default 0)"},
+                        "max_chars": {"type": "integer", "description": "Max characters to read (default 8000)"},
+                    },
+                    "required": ["kb_id", "rel_path"],
+                },
+                lambda a: json.dumps(
+                    kb_manager.read_doc(
+                        a["kb_id"],
+                        a["rel_path"],
+                        allowed_kb_ids=allowed_kbs,
+                        offset=int(a.get("offset") or 0),
+                        max_chars=int(a.get("max_chars") or 8000),
+                    ),
+                    ensure_ascii=False,
+                ),
+            )
+
+    # Read-only target project tools when --workdir is mounted
+    if project_mount is not None:
+        if "project_list" in requested or not agent.tools:
+            add_sync_tool(
+                "project_list",
+                f"Read-only list of files inside the mounted target workdir ({project_mount.root_dir}).",
+                {
+                    "type": "object",
+                    "properties": {
+                        "rel_path": {"type": "string", "description": "Relative directory path (default '.')"}
+                    },
+                },
+                lambda a: json.dumps(
+                    project_mount.list_files(a.get("rel_path", ".")), ensure_ascii=False, indent=2
+                ),
+            )
+        if "project_read" in requested or not agent.tools:
+            add_sync_tool(
+                "project_read",
+                "Read a source or document file from the mounted target workdir (read-only).",
+                {
+                    "type": "object",
+                    "properties": {
+                        "rel_path": {"type": "string", "description": "Relative file path in target workdir"}
+                    },
+                    "required": ["rel_path"],
+                },
+                lambda a: project_mount.read_file(a["rel_path"]),
+            )
+        if "project_grep" in requested or not agent.tools:
+            add_sync_tool(
+                "project_grep",
+                "Search for a regex or keyword inside the mounted target workdir (read-only).",
+                {
+                    "type": "object",
+                    "properties": {
+                        "pattern": {"type": "string", "description": "Regex or text pattern"},
+                        "rel_path": {"type": "string", "description": "Optional relative path scope"},
+                    },
+                    "required": ["pattern"],
+                },
+                lambda a: json.dumps(
+                    project_mount.grep(a["pattern"], a.get("rel_path", ".")),
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+            )
 
     # Approved external Python tools explicitly enabled for this Agent
     for ext_tool in external_source_mgr.list_external_tools():

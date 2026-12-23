@@ -69,8 +69,9 @@ def get_session_detail(session_id: str, request: Request) -> dict[str, Any]:
     messages = c.store.list_messages(session_id)
     verifications = c.store.list_verifications(session_id)
     board = SharedBoard(c.store.session_dir(session_id))
+    agent_map = c.orchestrator.get_session_agent_map(session)
     participants = [
-        ag for aid in session.agent_ids if (ag := c.store.get_agent(aid)) is not None
+        agent_map[aid] for aid in session.agent_ids if aid in agent_map
     ]
     sandboxes = c.sandbox_mgr.inspect_session_sandboxes(session_id, participants)
 

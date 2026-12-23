@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from multi_agents.config import AppSettings
+from multi_agents.knowledge.manager import KnowledgeBaseManager
 from multi_agents.models import (
     AgentProfile,
     HumanInterjectRequest,
@@ -23,6 +24,7 @@ from multi_agents.runtimes.deepagents_supervisor import DeepAgentsSupervisorRunn
 from multi_agents.runtimes.native_openai import NativeOpenAIRuntime
 from multi_agents.sandbox.board import SharedBoard
 from multi_agents.sandbox.environment import SandboxManager
+from multi_agents.sandbox.project_mount import ProjectMount
 from multi_agents.skills.external_sources import ExternalSourceManager
 from multi_agents.skills.registry import SkillRegistry
 from multi_agents.skills.tool_loader import build_agent_toolset
@@ -41,6 +43,7 @@ class DiscussionOrchestrator:
         sandbox_mgr: SandboxManager,
         skill_registry: SkillRegistry,
         external_source_mgr: ExternalSourceManager,
+        kb_manager: KnowledgeBaseManager | None = None,
         native_runtime: AgentRuntime | None = None,
         deepagents_runtime: DeepAgentsRuntime | None = None,
     ) -> None:
@@ -49,6 +52,7 @@ class DiscussionOrchestrator:
         self.sandbox_mgr = sandbox_mgr
         self.skill_registry = skill_registry
         self.external_source_mgr = external_source_mgr
+        self.kb_manager = kb_manager
         self.runtimes: dict[str, AgentRuntime] = {
             "native_openai": native_runtime or NativeOpenAIRuntime(settings),
             "deepagents": deepagents_runtime or DeepAgentsRuntime(settings),
@@ -93,16 +97,29 @@ class DiscussionOrchestrator:
             return session.agent_runtime_overrides[agent.id]
         if agent.runtime in ("native_openai", "deepagents"):
             return agent.runtime
+        if session.runtime_strategy == "hybrid":
+            if agent.stance in {"builder", "researcher"} or agent.permission_mode == "shell_exec":
+                return "deepagents"
+            return "native_openai"
+        if session.runtime_strategy in ("native_openai", "deepagents"):
+            return session.runtime_strategy
         return session.default_runtime
 
+    def get_session_agent_map(self, session: SessionRecord) -> dict[str, AgentProfile]:
+        mapping: dict[str, AgentProfile] = {a.id: a for a in self.store.list_agents()}
+        for dyn in session.dynamic_roles:
+            mapping[dyn.id] = dyn
+        return mapping
+
     def _resolve_participants(self, session: SessionRecord) -> list[AgentProfile]:
+        agent_map = self.get_session_agent_map(session)
         participants: list[AgentProfile] = []
         for aid in session.agent_ids:
-            agent = self.store.get_agent(aid)
+            agent = agent_map.get(aid)
             if agent is not None:
                 participants.append(agent)
         if not participants:
-            participants = self.store.list_agents()[:4]
+            participants = list(agent_map.values())[:4]
         return participants
 
     def is_running(self, session_id: str) -> bool:
@@ -285,16 +302,30 @@ class DiscussionOrchestrator:
         runtime_name = self.resolve_agent_runtime_name(session, agent)
         runtime = self.runtimes[runtime_name]
         sandbox = self.sandbox_mgr.get_sandbox(session.id, agent)
+        project_mount = ProjectMount(session.workdir) if session.workdir else None
         tools = build_agent_toolset(
             agent=agent,
             sandbox=sandbox,
             shared_board=shared_board,
             skill_registry=self.skill_registry,
             external_source_mgr=self.external_source_mgr,
+            kb_manager=self.kb_manager,
+            project_mount=project_mount,
         )
         mounted_skills = [
             sk for sid in agent.skills if (sk := self.skill_registry.get_skill(sid)) is not None
         ]
+        kb_hits: list[dict[str, Any]] = []
+        if self.kb_manager is not None:
+            try:
+                kb_hits = self.kb_manager.search(
+                    session.goal,
+                    allowed_kb_ids=agent.knowledge_bases or None,
+                    top_k=3,
+                    min_score=6.0,
+                )
+            except Exception:
+                kb_hits = []
         transcript = self.store.list_messages(session.id)
 
         await self.publish_event(
@@ -322,6 +353,7 @@ class DiscussionOrchestrator:
             shared_board=shared_board,
             tools=tools,
             mounted_skills=mounted_skills,
+            kb_context_hits=kb_hits,
             max_tool_steps=session.max_tool_steps,
         )
 

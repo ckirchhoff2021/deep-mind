@@ -25,6 +25,9 @@ agents:
       - shared_board_read
       - shared_board_write
       - read_skill
+      - kb_list
+      - kb_search
+      - kb_read
       - web_search
 
   - id: researcher
@@ -52,6 +55,9 @@ agents:
       - shared_board_read
       - shared_board_write
       - read_skill
+      - kb_list
+      - kb_search
+      - kb_read
       - web_search
 
   - id: engineer
@@ -84,6 +90,9 @@ agents:
       - publish_artifact
       - copy_artifact
       - read_skill
+      - kb_list
+      - kb_search
+      - kb_read
       - web_search
 
   - id: critic
@@ -111,6 +120,9 @@ agents:
       - shared_board_list
       - shared_board_read
       - read_skill
+      - kb_list
+      - kb_search
+      - kb_read
       - web_search
 
   - id: verifier
@@ -141,6 +153,9 @@ agents:
       - shared_board_read
       - copy_artifact
       - read_skill
+      - kb_list
+      - kb_search
+      - kb_read
       - web_search
 
   - id: moderator

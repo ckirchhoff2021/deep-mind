@@ -4,16 +4,41 @@ import { escapeHtml as esc, renderMarkdown } from "/static/markdown.js";
 const THEME_STORAGE_KEY = "mas_workbench_theme";
 const VALID_THEMES = new Set(["midnight", "emerald", "obsidian", "daylight", "paper"]);
 
+const TOOL_CATEGORY_META = {
+  sandbox: { icon: "📦", label: "独立沙箱与命令执行" },
+  collaboration: { icon: "🤝", label: "多 Agent 协作与跨沙箱复现" },
+  skills: { icon: "📘", label: "公共技能按需加载" },
+  knowledge: { icon: "🧠", label: "外接知识库检索与阅读" },
+  project: { icon: "📂", label: "目标工作区只读检索 (--workdir)" },
+  research: { icon: "🌐", label: "联网实时调研" },
+};
+
+const SKILL_CATEGORY_ICONS = {
+  research_writing: "📝",
+  video_media: "🎬",
+  audio_speech: "🎙️",
+  ai_data: "🧮",
+  qa_governance: "🧪",
+  docs_showcase: "🎨",
+  custom: "🧩",
+  general: "📘",
+};
+
 const state = {
   systemInfo: null,
   agents: [],
   skills: [],
   sources: [],
   toolsCatalog: { builtin_tools: [], external_tools: [] },
+  knowledge: { knowledge_bases: [], docs: [] },
+  mlxModels: [],
+  mlxPollTimer: null,
   sessions: [],
   activeSessionId: null,
   activeDetail: null,
   selectedMentions: new Set(),
+  selectedSkillCategory: "all",
+  selectedToolCategory: "all",
   eventSource: null,
   streamingBuffers: {},
 };
@@ -67,14 +92,20 @@ function toast(msg) {
   setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function openModal(title, htmlContent) {
+function openModal(title, htmlContent, { wide = false } = {}) {
   document.getElementById("modalTitle").textContent = title;
   document.getElementById("modalBody").innerHTML = htmlContent;
+  document.getElementById("modalCard").classList.toggle("modal-wide", wide);
   document.getElementById("modalBackdrop").style.display = "flex";
 }
 
 function closeModal() {
   document.getElementById("modalBackdrop").style.display = "none";
+  document.getElementById("modalCard").classList.remove("modal-wide");
+  if (state.mlxPollTimer) {
+    clearInterval(state.mlxPollTimer);
+    state.mlxPollTimer = null;
+  }
 }
 
 function statusPill(status) {
@@ -111,12 +142,14 @@ async function init() {
   initTheme();
   bindStaticEvents();
   try {
-    const [info, agents, skills, sources, toolsCatalog, sessions] = await Promise.all([
+    const [info, agents, skills, sources, toolsCatalog, knowledge, mlxStatus, sessions] = await Promise.all([
       api("/api/system/info"),
       api("/api/agents"),
       api("/api/skills"),
       api("/api/sources"),
       api("/api/tools/catalog"),
+      api("/api/knowledge"),
+      api("/api/mlx/status").catch(() => ({ models: [] })),
       api("/api/sessions"),
     ]);
     state.systemInfo = info;
@@ -124,9 +157,12 @@ async function init() {
     state.skills = skills;
     state.sources = sources;
     state.toolsCatalog = toolsCatalog;
+    state.knowledge = knowledge;
+    state.mlxModels = mlxStatus.models || [];
     state.sessions = sessions;
 
     renderSystemHeader();
+    renderMlxHeaderPill();
     renderSessionList();
     renderAgentsView();
     renderSkillsView();
@@ -166,6 +202,7 @@ function bindStaticEvents() {
     });
   });
 
+  document.getElementById("btnOpenMlx")?.addEventListener("click", showMlxModal);
   document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
   document.getElementById("modalBackdrop").addEventListener("click", (e) => {
     if (e.target.id === "modalBackdrop") closeModal();
@@ -246,21 +283,36 @@ function bindStaticEvents() {
   // Skills & External Sources actions
   document.getElementById("btnCreateSkill").addEventListener("click", showCreateSkillModal);
   document.getElementById("btnAddSource").addEventListener("click", showAddSourceModal);
+  document.getElementById("btnAddKb")?.addEventListener("click", showAddKbModal);
+  document.getElementById("btnViewCatalog")?.addEventListener("click", showCapabilitiesCatalogModal);
+  document.getElementById("btnSearchKb")?.addEventListener("click", runKbSearch);
+  document.getElementById("kbSearchInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runKbSearch();
+    }
+  });
   document.getElementById("btnRefreshSkills").addEventListener("click", async () => {
-    await api("/api/skills/refresh", { method: "POST" });
+    await Promise.all([
+      api("/api/skills/refresh", { method: "POST" }),
+      api("/api/knowledge/refresh", { method: "POST" }),
+    ]);
     await reloadSkillsAndSources();
-    toast("已重新索引全部技能与外部支持库");
+    toast("已重新索引全部技能、外部源与知识库，并同步 capabilities_catalog.yaml");
   });
   document.getElementById("skillSearchInput").addEventListener("input", renderSkillsGrid);
   document.getElementById("skillSourceFilter").addEventListener("change", renderSkillsGrid);
+  document.getElementById("toolSearchInput")?.addEventListener("input", renderToolsLibrary);
+  document.getElementById("toolPermFilter")?.addEventListener("change", renderToolsLibrary);
 }
 
 function renderSystemHeader() {
   const info = state.systemInfo;
   if (!info) return;
   const brain = info.model_tiers.find((t) => t.tier === "brain");
+  const kbDocTotal = (state.knowledge.docs || []).length;
   document.getElementById("systemMeta").textContent =
-    `模型: ${brain?.model_name || "未配置"} · 角色: ${state.agents.length} · 公共技能: ${state.skills.length}`;
+    `模型: ${brain?.model_name || "未配置"} · 角色: ${state.agents.length} · 技能: ${state.skills.length} · 知识库文档: ${kbDocTotal}`;
   document.getElementById("storageBadge").textContent = `Store: ${info.storage_backend.toUpperCase()}`;
   document.getElementById("runtimeBadge").textContent = `Default: ${info.default_runtime}`;
 }
@@ -841,7 +893,7 @@ function renderAgentsView() {
       (a) => `
       <div class="card" style="border-top:3.5px solid ${esc(a.color || "var(--accent)")}">
         <div class="card-head">
-          <div class="card-title"><span>${esc(a.avatar)}</span><span>${esc(a.name)}</span></div>
+          <div class="card-title" title="${esc(a.name)}"><span class="card-title-icon">${esc(a.avatar)}</span><span class="card-title-text">${esc(a.name)}</span></div>
           <span class="pill">@${esc(a.id)}</span>
         </div>
         <p class="card-desc">${esc(a.description || a.title || "无描述")}</p>
@@ -920,7 +972,7 @@ function showAgentEditorModal(agent) {
   const skillItems = state.skills.map((sk) => ({
     value: sk.id,
     label: sk.name || sk.id,
-    tag: sk.editable ? "内置" : sk.category || "外部",
+    tag: sk.category_label || sk.category || "通用",
     desc: sk.description || sk.id,
   }));
 
@@ -1168,14 +1220,16 @@ function showImportAgentsModal() {
 
 // --- Skills & External Sources View ---
 async function reloadSkillsAndSources() {
-  const [skills, sources, toolsCatalog] = await Promise.all([
+  const [skills, sources, toolsCatalog, knowledge] = await Promise.all([
     api("/api/skills"),
     api("/api/sources"),
     api("/api/tools/catalog"),
+    api("/api/knowledge"),
   ]);
   state.skills = skills;
   state.sources = sources;
   state.toolsCatalog = toolsCatalog;
+  state.knowledge = knowledge;
   renderSkillsView();
   renderSystemHeader();
 }
@@ -1183,7 +1237,13 @@ async function reloadSkillsAndSources() {
 function renderSkillsView() {
   document.getElementById("skillsCountLabel").textContent = state.skills.length;
   document.getElementById("sourcesCountLabel").textContent = state.sources.length;
-  document.getElementById("extToolsCountLabel").textContent = (state.toolsCatalog.external_tools || []).length;
+  const builtinCount = (state.toolsCatalog.builtin_tools || []).length;
+  const extCount = (state.toolsCatalog.external_tools || []).length;
+  const toolsTotalEl = document.getElementById("toolsCountLabel");
+  if (toolsTotalEl) toolsTotalEl.textContent = builtinCount + extCount;
+  document.getElementById("extToolsCountLabel").textContent = extCount;
+  const kbCountEl = document.getElementById("kbCountLabel");
+  if (kbCountEl) kbCountEl.textContent = (state.knowledge.knowledge_bases || []).length;
 
   const sel = document.getElementById("skillSourceFilter");
   const prevVal = sel.value;
@@ -1192,20 +1252,56 @@ function renderSkillsView() {
     state.sources.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.kind)})</option>`).join("");
   sel.value = prevVal;
 
+  renderSkillCategoryChips();
   renderSkillsGrid();
+  renderToolCategoryChips();
+  renderToolsLibrary();
   renderSourcesList();
   renderExternalToolsList();
+  renderKnowledgeBasesList();
+}
+
+function renderSkillCategoryChips() {
+  const box = document.getElementById("skillCategoryChips");
+  if (!box) return;
+  const counts = new Map();
+  const labels = new Map();
+  for (const sk of state.skills) {
+    const key = sk.category || "general";
+    counts.set(key, (counts.get(key) || 0) + 1);
+    labels.set(key, sk.category_label || key);
+  }
+  const orderedKeys = Array.from(counts.keys()).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+  const chips = [
+    `<button type="button" class="chip ${state.selectedSkillCategory === "all" ? "selected" : ""}" data-cat="all">全部技能 (${state.skills.length})</button>`,
+    ...orderedKeys.map(
+      (k) =>
+        `<button type="button" class="chip ${state.selectedSkillCategory === k ? "selected" : ""}" data-cat="${esc(k)}">${SKILL_CATEGORY_ICONS[k] || "📘"} ${esc(labels.get(k))} (${counts.get(k)})</button>`
+    ),
+  ];
+  box.innerHTML = chips.join("");
+  box.querySelectorAll(".chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedSkillCategory = btn.dataset.cat;
+      renderSkillCategoryChips();
+      renderSkillsGrid();
+    });
+  });
 }
 
 function renderSkillsGrid() {
   const q = (document.getElementById("skillSearchInput").value || "").toLowerCase().trim();
   const srcFilter = document.getElementById("skillSourceFilter").value;
+  const catFilter = state.selectedSkillCategory;
+
   const filtered = state.skills.filter((s) => {
     if (srcFilter && s.source_id !== srcFilter) return false;
+    if (catFilter && catFilter !== "all" && s.category !== catFilter) return false;
     if (!q) return true;
     return (
       s.id.toLowerCase().includes(q) ||
       s.name.toLowerCase().includes(q) ||
+      (s.category_label || "").toLowerCase().includes(q) ||
       (s.description || "").toLowerCase().includes(q) ||
       (s.tags || []).some((t) => t.toLowerCase().includes(q))
     );
@@ -1217,26 +1313,60 @@ function renderSkillsGrid() {
     return;
   }
 
-  grid.innerHTML = filtered
+  // Group skills cleanly by domain category
+  const groups = new Map();
+  for (const sk of filtered) {
+    const key = sk.category || "general";
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
+        label: sk.category_label || key,
+        items: [],
+      });
+    }
+    groups.get(key).items.push(sk);
+  }
+
+  const orderedGroups = Array.from(groups.values()).sort((a, b) => b.items.length - a.items.length);
+
+  grid.innerHTML = orderedGroups
     .map(
-      (sk) => `
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title">📘 ${esc(sk.name)}</div>
-          <span class="pill ${sk.editable ? "pill-green" : "pill-cyan"}">${esc(sk.source_name)}</span>
+      (g) => `
+      <div class="cat-group">
+        <div class="cat-group-header">
+          <div class="cat-group-title">
+            <span>${SKILL_CATEGORY_ICONS[g.key] || "📘"}</span>
+            <span>${esc(g.label)}</span>
+            <span class="pill pill-accent">${g.items.length}</span>
+          </div>
+          <span class="muted" style="font-size:11.5px;">category: <code>${esc(g.key)}</code></span>
         </div>
-        <div class="meta-row">
-          <span class="pill"><code>${esc(sk.id)}</code></span>
-          <span class="pill">${esc(sk.category)}</span>
-          <span class="pill">${sk.files?.length || 1} 文件</span>
-        </div>
-        <p class="card-desc">${esc(sk.description || "无描述")}</p>
-        <div class="meta-row">
-          ${(sk.tags || []).map((t) => `<span class="pill pill-accent">#${esc(t)}</span>`).join("")}
-        </div>
-        <div class="card-actions">
-          <button class="btn btn-sm btn-secondary btn-view-skill" data-sid="${esc(sk.id)}">👁 预览 SKILL.md & 脚本</button>
-          ${sk.editable ? `<button class="btn btn-sm btn-danger btn-del-skill" data-sid="${esc(sk.id)}">🗑 删除</button>` : ""}
+        <div class="cards-grid">
+          ${g.items
+            .map(
+              (sk) => `
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title" title="${esc(sk.name)}"><span class="card-title-icon">${SKILL_CATEGORY_ICONS[sk.category] || "📘"}</span><span class="card-title-text">${esc(sk.name)}</span></div>
+                  <span class="pill ${sk.editable ? "pill-green" : "pill-cyan"}">${esc(sk.editable ? "本地内置" : "research-cli")}</span>
+                </div>
+                <div class="meta-row">
+                  <span class="pill" title="${esc(sk.id)}"><code>${esc(sk.id)}</code></span>
+                  <span class="pill">${sk.files?.length || 1} 文件</span>
+                </div>
+                <p class="card-desc">${esc(sk.description || "无描述")}</p>
+                ${
+                  sk.tags?.length
+                    ? `<div class="meta-row">${sk.tags.map((t) => `<span class="pill pill-accent">#${esc(t)}</span>`).join("")}</div>`
+                    : ""
+                }
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-secondary btn-view-skill" data-sid="${esc(sk.id)}">👁 预览 SKILL.md & 脚本</button>
+                  ${sk.editable ? `<button class="btn btn-sm btn-danger btn-del-skill" data-sid="${esc(sk.id)}">🗑 删除</button>` : ""}
+                </div>
+              </div>`
+            )
+            .join("")}
         </div>
       </div>`
     )
@@ -1253,6 +1383,120 @@ function renderSkillsGrid() {
       toast("本地技能已删除");
     });
   });
+}
+
+function renderToolCategoryChips() {
+  const box = document.getElementById("toolCategoryChips");
+  if (!box) return;
+  const tools = state.toolsCatalog.builtin_tools || [];
+  const counts = new Map();
+  for (const t of tools) {
+    counts.set(t.category, (counts.get(t.category) || 0) + 1);
+  }
+  const keys = Object.keys(TOOL_CATEGORY_META).filter((k) => counts.has(k));
+  box.innerHTML = [
+    `<button type="button" class="chip ${state.selectedToolCategory === "all" ? "selected" : ""}" data-tcat="all">全部内置工具 (${tools.length})</button>`,
+    ...keys.map((k) => {
+      const m = TOOL_CATEGORY_META[k];
+      return `<button type="button" class="chip ${state.selectedToolCategory === k ? "selected" : ""}" data-tcat="${esc(k)}">${m.icon} ${esc(m.label)} (${counts.get(k)})</button>`;
+    }),
+  ].join("");
+
+  box.querySelectorAll(".chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedToolCategory = btn.dataset.tcat;
+      renderToolCategoryChips();
+      renderToolsLibrary();
+    });
+  });
+}
+
+function renderToolsLibrary() {
+  const host = document.getElementById("builtinToolsLibrary");
+  if (!host) return;
+  const q = (document.getElementById("toolSearchInput")?.value || "").toLowerCase().trim();
+  const permFilter = document.getElementById("toolPermFilter")?.value || "";
+  const catFilter = state.selectedToolCategory;
+  const tools = state.toolsCatalog.builtin_tools || [];
+
+  const filtered = tools.filter((t) => {
+    if (catFilter !== "all" && t.category !== catFilter) return false;
+    if (permFilter && t.permission !== permFilter) return false;
+    if (!q) return true;
+    const catLabel = TOOL_CATEGORY_META[t.category]?.label || t.category;
+    return (
+      t.name.toLowerCase().includes(q) ||
+      t.description.toLowerCase().includes(q) ||
+      t.category.toLowerCase().includes(q) ||
+      catLabel.toLowerCase().includes(q) ||
+      t.permission.toLowerCase().includes(q)
+    );
+  });
+
+  if (!filtered.length) {
+    host.innerHTML = `<div class="muted">没有匹配的内置工具。</div>`;
+    return;
+  }
+
+  // Compute which agents currently bind each tool
+  const toolToAgents = new Map();
+  for (const ag of state.agents) {
+    for (const tname of ag.tools || []) {
+      if (!toolToAgents.has(tname)) toolToAgents.set(tname, []);
+      toolToAgents.get(tname).push(ag);
+    }
+  }
+
+  const groups = new Map();
+  for (const t of filtered) {
+    if (!groups.has(t.category)) groups.set(t.category, []);
+    groups.get(t.category).push(t);
+  }
+
+  const permBadge = (perm) => {
+    if (perm === "shell_exec") return `<span class="pill pill-amber">shell_exec</span>`;
+    if (perm === "workspace_rw") return `<span class="pill pill-cyan">workspace_rw</span>`;
+    return `<span class="pill pill-green">readonly</span>`;
+  };
+
+  host.innerHTML = Array.from(groups.entries())
+    .map(([catKey, items]) => {
+      const meta = TOOL_CATEGORY_META[catKey] || { icon: "🛠️", label: catKey };
+      return `
+        <div class="cat-group">
+          <div class="cat-group-header">
+            <div class="cat-group-title">
+              <span>${meta.icon}</span>
+              <span>${esc(meta.label)}</span>
+              <span class="pill pill-accent">${items.length}</span>
+            </div>
+            <span class="muted" style="font-size:11.5px;">category: <code>${esc(catKey)}</code></span>
+          </div>
+          <div class="cards-grid">
+            ${items
+              .map((t) => {
+                const bound = toolToAgents.get(t.name) || [];
+                return `
+                  <div class="card">
+                    <div class="card-head">
+                      <div class="card-title" title="${esc(t.name)}"><span class="card-title-icon">🛠️</span><span class="card-title-text"><code>${esc(t.name)}</code></span></div>
+                      ${permBadge(t.permission)}
+                    </div>
+                    <p class="card-desc">${esc(t.description)}</p>
+                    <div class="meta-row" style="margin-top:auto;">
+                      ${
+                        bound.length
+                          ? bound.map((ag) => `<span class="pill">${esc(ag.avatar)} @${esc(ag.id)}</span>`).join("")
+                          : `<span class="muted" style="font-size:11.5px;">按需挂载（如 --workdir 模式自动启用）</span>`
+                      }
+                    </div>
+                  </div>`;
+              })
+              .join("")}
+          </div>
+        </div>`;
+    })
+    .join("");
 }
 
 async function openSkillViewerModal(skillId) {
@@ -1553,6 +1797,508 @@ function renderExternalToolsList() {
       });
       await reloadSkillsAndSources();
       toast(btn.dataset.status === "approved" ? "工具已批准启用，可在角色工坊勾选挂载" : "工具已禁用");
+    });
+  });
+}
+
+// --- External Knowledge Bases (Card Grid) & Visual Capabilities Catalog & Local MLX ---
+function formatKbSize(bytes) {
+  if (!bytes) return "0 KB";
+  if (bytes < 1024) return `${bytes} B`;
+  return `${Math.round(bytes / 1024)} KB`;
+}
+
+function renderKnowledgeBasesList() {
+  const box = document.getElementById("kbList");
+  if (!box) return;
+  const kbs = state.knowledge.knowledge_bases || [];
+  const docs = state.knowledge.docs || [];
+  if (!kbs.length) {
+    box.innerHTML = `<div class="muted">暂无外接知识库，点击上方「+ 接入本地知识库」挂载本地 Markdown/HTML 文档目录。</div>`;
+    return;
+  }
+
+  box.innerHTML = kbs
+    .map((kb) => {
+      const kbDocs = docs.filter((d) => d.kb_id === kb.id && (d.format === "html" || d.format === "htm"));
+      const displayDocs = kbDocs.length ? kbDocs : docs.filter((d) => d.kb_id === kb.id);
+      const docCardsHtml = displayDocs.length
+        ? `<div class="cards-grid">
+             ${displayDocs
+               .map((d) => {
+                 const isHtml = d.format === "html" || d.format === "htm";
+                 const fmtBadge = isHtml ? "pill-cyan" : "pill-accent";
+                 const headingsHtml = (d.headings || []).slice(0, 3).length
+                   ? `<ul class="kb-headings-preview">${d.headings
+                       .slice(0, 3)
+                       .map((h) => `<li title="${esc(h)}">${esc(h)}</li>`)
+                       .join("")}</ul>`
+                   : `<p class="card-desc">点击按原样渲染查看完整 HTML 报告（保留原始排版、SVG 图表与交互）。</p>`;
+                 return `
+                   <div class="card">
+                     <div class="card-head">
+                       <div class="card-title" title="${esc(d.title)}">
+                         <span class="card-title-icon">${isHtml ? "📑" : "📝"}</span>
+                         <span class="card-title-text">${esc(d.title)}</span>
+                       </div>
+                       <span class="pill ${fmtBadge}">${esc(d.format.toUpperCase())}</span>
+                     </div>
+                     <div class="meta-row">
+                       <span class="pill" title="${esc(d.rel_path)}"><code>${esc(d.rel_path)}</code></span>
+                       <span class="pill">${formatKbSize(d.size)}</span>
+                     </div>
+                     ${headingsHtml}
+                     <div class="card-actions">
+                       <button class="btn btn-sm btn-secondary btn-open-kb-doc" data-kbid="${esc(d.kb_id)}" data-rel="${esc(d.rel_path)}" data-title="${esc(d.title)}" data-fmt="${esc(d.format)}">📖 原样阅读报告</button>
+                       ${isHtml ? `<a class="btn btn-sm btn-ghost" style="text-decoration:none;" href="/api/knowledge/raw?kb_id=${encodeURIComponent(d.kb_id)}&rel_path=${encodeURIComponent(d.rel_path)}" target="_blank" rel="noopener">↗ 新标签全屏</a>` : ""}
+                     </div>
+                   </div>`;
+               })
+               .join("")}
+           </div>`
+        : `<div class="muted" style="padding:8px 0;">当前知识库暂无 HTML 报告（请检查目录路径或点击刷新索引）。</div>`;
+
+      return `
+        <div class="cat-group">
+          <div class="kb-source-banner">
+            <div style="flex:1;min-width:260px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:15px;">🧠 ${esc(kb.name)}</strong>
+                <span class="pill pill-cyan"><code>${esc(kb.id)}</code></span>
+                <span class="pill ${kb.enabled ? "pill-green" : "pill-amber"}">${kb.enabled ? `已索引 ${kb.doc_count} 篇文档` : "已停用"}</span>
+                ${kb.is_builtin ? `<span class="pill">默认接入</span>` : ""}
+              </div>
+              <p class="card-desc" style="margin-top:5px;">${esc(kb.description || "")}</p>
+              <div class="muted" style="font-size:11.5px;margin-top:4px;">路径：<code>${esc(kb.location)}</code></div>
+              ${kb.last_error ? `<div style="color:var(--red-text);font-size:12px;margin-top:4px;">⚠ ${esc(kb.last_error)}</div>` : ""}
+            </div>
+            <div class="toolbar-actions">
+              <button class="btn btn-sm btn-ghost btn-toggle-kb" data-id="${esc(kb.id)}" data-enabled="${!kb.enabled}">${kb.enabled ? "停用" : "启用"}</button>
+              ${!kb.is_builtin ? `<button class="btn btn-sm btn-danger btn-del-kb" data-id="${esc(kb.id)}">移除</button>` : ""}
+            </div>
+          </div>
+          ${docCardsHtml}
+        </div>`;
+    })
+    .join("");
+
+  box.querySelectorAll(".btn-toggle-kb").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      await api(`/api/knowledge/${btn.dataset.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ enabled: btn.dataset.enabled === "true" }),
+      });
+      await reloadSkillsAndSources();
+    });
+  });
+  box.querySelectorAll(".btn-del-kb").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("确认移除该外接知识库？")) return;
+      await api(`/api/knowledge/${btn.dataset.id}`, { method: "DELETE" });
+      await reloadSkillsAndSources();
+      toast("外接知识库已移除");
+    });
+  });
+  box.querySelectorAll(".btn-open-kb-doc").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      openKbDocModal(btn.dataset.kbid, btn.dataset.rel, btn.dataset.title, btn.dataset.fmt)
+    );
+  });
+}
+
+async function runKbSearch() {
+  const q = (document.getElementById("kbSearchInput")?.value || "").trim();
+  const resBox = document.getElementById("kbSearchResults");
+  if (!q || !resBox) return;
+  const hits = await api(`/api/knowledge/search?q=${encodeURIComponent(q)}&top_k=8`);
+  if (!hits.length) {
+    resBox.innerHTML = `<div class="muted">未检索到与 "${esc(q)}" 相关的知识库文档。</div>`;
+    return;
+  }
+  resBox.innerHTML = `
+    <div class="cat-group-header" style="margin-bottom:8px;">
+      <div class="cat-group-title"><span>🔍 检索命中结果</span><span class="pill pill-green">${hits.length} 篇</span></div>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnClearKbSearch">清空结果</button>
+    </div>
+    <div class="cards-grid">
+      ${hits
+        .map(
+          (h) => `
+          <div class="card" style="border-left:3.5px solid var(--green);">
+            <div class="card-head">
+              <div class="card-title" title="${esc(h.title)}"><span class="card-title-icon">📄</span><span class="card-title-text">${esc(h.title)}</span></div>
+              <span class="pill pill-green">相关度 ${h.score}</span>
+            </div>
+            <div class="meta-row">
+              <span class="pill pill-cyan">${esc(h.kb_id)}</span>
+              <span class="pill"><code>${esc(h.rel_path)}</code></span>
+            </div>
+            ${(h.snippets || []).slice(0, 2).map((s) => `<p class="card-desc">… ${esc(s)} …</p>`).join("")}
+            <div class="card-actions">
+              <button class="btn btn-sm btn-secondary btn-hit-doc" data-kbid="${esc(h.kb_id)}" data-rel="${esc(h.rel_path)}" data-title="${esc(h.title)}">📖 原样阅读报告</button>
+            </div>
+          </div>`
+        )
+        .join("")}
+    </div>`;
+  document.getElementById("btnClearKbSearch")?.addEventListener("click", () => {
+    resBox.innerHTML = "";
+  });
+  resBox.querySelectorAll(".btn-hit-doc").forEach((btn) => {
+    btn.addEventListener("click", () => openKbDocModal(btn.dataset.kbid, btn.dataset.rel, btn.dataset.title));
+  });
+}
+
+async function openKbDocModal(kbId, relPath, title = "", fmt = "") {
+  const isHtml =
+    fmt === "html" || fmt === "htm" || relPath.toLowerCase().endsWith(".html") || relPath.toLowerCase().endsWith(".htm");
+  if (isHtml) {
+    const rawUrl = `/api/knowledge/raw?kb_id=${encodeURIComponent(kbId)}&rel_path=${encodeURIComponent(relPath)}`;
+    openModal(
+      `📑 ${title || relPath}`,
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+         <div class="meta-row" style="margin:0;">
+           <span class="pill pill-cyan">${esc(kbId)}</span>
+           <span class="pill"><code>${esc(relPath)}</code></span>
+           <span class="pill pill-green">原样 HTML 渲染</span>
+         </div>
+         <a class="btn btn-sm btn-secondary" style="text-decoration:none;" href="${rawUrl}" target="_blank" rel="noopener">↗ 新标签页全屏打开</a>
+       </div>
+       <iframe class="kb-iframe" src="${rawUrl}" title="${esc(title || relPath)}"></iframe>`,
+      { wide: true }
+    );
+    return;
+  }
+
+  const doc = await api(`/api/knowledge/doc?kb_id=${encodeURIComponent(kbId)}&rel_path=${encodeURIComponent(relPath)}&max_chars=18000`);
+  openModal(
+    `知识库文档 · ${doc.title} (${doc.rel_path})`,
+    `<div class="meta-row" style="margin-bottom:10px;">
+       <span class="pill pill-cyan">${esc(doc.kb_name)}</span>
+       <span class="pill">已提取正文 ${doc.returned_chars} / ${doc.total_chars} 字符</span>
+     </div>
+     <div class="md-viewer-box md-content">${renderMarkdown(doc.content)}</div>`
+  );
+  wireCodeCopyButtons(document.getElementById("modalBody"));
+}
+
+function showAddKbModal() {
+  openModal(
+    "接入外部本地知识库",
+    `
+    <form id="addKbForm">
+      <div class="form-group">
+        <label>知识库名称 *</label>
+        <input type="text" id="kbName" required placeholder="例如：个人科研笔记库" />
+      </div>
+      <div class="form-group">
+        <label>本地目录绝对路径 *</label>
+        <input type="text" id="kbLocation" required placeholder="/Users/chenxiang/Downloads/Git/deep-mind/deep-research" />
+      </div>
+      <div class="form-group">
+        <label>简介（可选）</label>
+        <input type="text" id="kbDesc" placeholder="描述包含哪些领域的 HTML / Markdown / 文档资料..." />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="submit" class="btn btn-primary">接入并建立索引</button>
+      </div>
+    </form>`
+  );
+  document.getElementById("addKbForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await api("/api/knowledge", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("kbName").value.trim(),
+          location: document.getElementById("kbLocation").value.trim(),
+          description: document.getElementById("kbDesc").value.trim(),
+          enabled: true,
+        }),
+      });
+      await reloadSkillsAndSources();
+      closeModal();
+      toast("外部知识库接入成功");
+    } catch (err) {
+      toast(`接入失败: ${err.message}`);
+    }
+  });
+}
+
+async function showCapabilitiesCatalogModal() {
+  const [catData, yamlText] = await Promise.all([api("/api/catalog"), api("/api/catalog/yaml")]);
+  const s = catData.summary || {};
+  let activeTab = "skills";
+
+  const html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <div class="muted">同步文件：<code>${esc(catData.catalog_file || "configs/capabilities_catalog.yaml")}</code></div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-sm btn-secondary" id="btnCopyCatalogYaml">📋 复制 YAML</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btnDownloadCatalogYaml">⬇ 下载 YAML</button>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-num">${s.skills_count ?? 0}</div><div class="kpi-label">公共技能（6大类）</div></div>
+      <div class="kpi-card"><div class="kpi-num">${s.builtin_tools_count ?? 0}</div><div class="kpi-label">内置工具能力</div></div>
+      <div class="kpi-card"><div class="kpi-num">${s.external_tools_count ?? 0}</div><div class="kpi-label">外部 Python 工具</div></div>
+      <div class="kpi-card"><div class="kpi-num">${s.knowledge_bases_count ?? 0}</div><div class="kpi-label">外接知识库</div></div>
+    </div>
+
+    <div class="mode-toggle" id="catalogModalTabs" style="margin-bottom:12px;">
+      <button type="button" class="active" data-ctab="skills">📚 技能清单 (${(catData.skills || []).length})</button>
+      <button type="button" data-ctab="tools">🛠️ 工具清单 (${(catData.builtin_tools || []).length})</button>
+      <button type="button" data-ctab="kbs">🧠 知识库 (${(catData.knowledge_bases || []).length})</button>
+      <button type="button" data-ctab="yaml">📄 原始 YAML</button>
+    </div>
+
+    <div id="catalogModalHost"></div>
+  `;
+
+  openModal("统一能力清单 · Capabilities Catalog", html);
+
+  const renderTab = () => {
+    const host = document.getElementById("catalogModalHost");
+    if (!host) return;
+    if (activeTab === "skills") {
+      host.innerHTML = `
+        <div class="catalog-table-wrap">
+          <table class="catalog-table">
+            <thead><tr><th>Skill ID（配置复制用）</th><th>分类</th><th>来源</th><th>简介</th></tr></thead>
+            <tbody>
+              ${(catData.skills || [])
+                .map(
+                  (sk) => `<tr>
+                    <td><code>${esc(sk.id)}</code></td>
+                    <td><span class="pill pill-accent">${esc(sk.category_label || sk.category)}</span></td>
+                    <td><span class="pill">${esc(sk.source)}</span></td>
+                    <td>${esc((sk.description || "").slice(0, 120))}</td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
+    } else if (activeTab === "tools") {
+      host.innerHTML = `
+        <div class="catalog-table-wrap">
+          <table class="catalog-table">
+            <thead><tr><th>工具名称</th><th>分类</th><th>权限</th><th>用途说明</th></tr></thead>
+            <tbody>
+              ${(catData.builtin_tools || [])
+                .map(
+                  (t) => `<tr>
+                    <td><code>${esc(t.name)}</code></td>
+                    <td><span class="pill">${esc(TOOL_CATEGORY_META[t.category]?.label || t.category)}</span></td>
+                    <td><span class="pill ${t.permission === "shell_exec" ? "pill-amber" : t.permission === "workspace_rw" ? "pill-cyan" : "pill-green"}">${esc(t.permission)}</span></td>
+                    <td>${esc(t.description)}</td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
+    } else if (activeTab === "kbs") {
+      host.innerHTML = `
+        <div class="catalog-table-wrap">
+          <table class="catalog-table">
+            <thead><tr><th>KB ID</th><th>名称</th><th>文档数</th><th>目录路径</th></tr></thead>
+            <tbody>
+              ${(catData.knowledge_bases || [])
+                .map(
+                  (kb) => `<tr>
+                    <td><code>${esc(kb.id)}</code></td>
+                    <td><strong>${esc(kb.name)}</strong></td>
+                    <td><span class="pill pill-green">${kb.doc_count}</span></td>
+                    <td><code>${esc(kb.location)}</code></td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
+    } else {
+      host.innerHTML = `<pre class="code-viewer">${esc(yamlText)}</pre>`;
+    }
+  };
+
+  document.querySelectorAll("#catalogModalTabs button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#catalogModalTabs button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeTab = btn.dataset.ctab;
+      renderTab();
+    });
+  });
+
+  document.getElementById("btnCopyCatalogYaml")?.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(yamlText);
+    toast("已复制完整 capabilities_catalog.yaml 到剪贴板");
+  });
+  document.getElementById("btnDownloadCatalogYaml")?.addEventListener("click", () => {
+    window.open("/api/catalog/yaml", "_blank");
+  });
+
+  renderTab();
+}
+
+// --- Local Apple Silicon MLX (4B / 9B) One-Click Launcher ---
+function renderMlxHeaderPill() {
+  const dot = document.getElementById("mlxStatusDot");
+  const label = document.getElementById("mlxBtnLabel");
+  if (!dot || !label) return;
+  const running = state.mlxModels.filter((m) => m.state === "running");
+  const starting = state.mlxModels.filter((m) => m.state === "starting");
+  dot.classList.remove("running", "starting");
+  if (running.length) {
+    dot.classList.add("running");
+    label.textContent = `⚡ MLX ${running.map((m) => m.variant.toUpperCase()).join("+")} 运行中`;
+  } else if (starting.length) {
+    dot.classList.add("starting");
+    label.textContent = `⚡ MLX ${starting[0].variant.toUpperCase()} 启动中...`;
+  } else {
+    label.textContent = "⚡ 本地 MLX (4B/9B)";
+  }
+}
+
+async function refreshMlxStatus() {
+  const res = await api("/api/mlx/status");
+  state.mlxModels = res.models || [];
+  renderMlxHeaderPill();
+  return state.mlxModels;
+}
+
+async function showMlxModal() {
+  await refreshMlxStatus();
+  openModal("⚡ 本地 Apple Silicon MLX 推理服务（Qwen3.5 4B / 9B 一键拉起）", `<div id="mlxModalBody"></div>`);
+  renderMlxModalBody();
+
+  state.mlxPollTimer = setInterval(async () => {
+    try {
+      await refreshMlxStatus();
+      if (document.getElementById("mlxModalBody")) {
+        renderMlxModalBody();
+      }
+    } catch {
+      // ignore transient poll errors
+    }
+  }, 2500);
+}
+
+function renderMlxModalBody() {
+  const host = document.getElementById("mlxModalBody");
+  if (!host) return;
+  const models = state.mlxModels || [];
+
+  host.innerHTML = `
+    <p class="muted" style="margin-bottom:12px;">
+      直接复用 <code>research-cli/checkpoints/</code> 与 <code>.venv-optiq</code> 一键拉起本地大模型；支持 <strong>4B（端口 8103）</strong> 与 <strong>9B（端口 8105）</strong> 独立或同时运行，拉起后在「Agent 角色工坊」选择模型档位 <code>local_4b</code> / <code>local_9b</code> 即可离线协作。
+    </p>
+    <div class="mlx-grid">
+      ${models
+        .map((m) => {
+          const statePill =
+            m.state === "running"
+              ? `<span class="pill pill-green">● 运行中</span>`
+              : m.state === "starting"
+              ? `<span class="pill pill-amber">◐ 加载权重中...</span>`
+              : m.state === "failed"
+              ? `<span class="pill pill-red">✖ 启动失败</span>`
+              : `<span class="pill">○ 未启动</span>`;
+
+          return `
+            <div class="mlx-card ${esc(m.state)}">
+              <div class="card-head">
+                <div class="card-title" title="${esc(m.display_name)}">
+                  <span class="card-title-icon">🍎</span>
+                  <span class="card-title-text">${esc(m.display_name)}</span>
+                </div>
+                ${statePill}
+              </div>
+
+              <div class="mlx-metrics">
+                <div class="mlx-metric"><div class="mlx-metric-label">磁盘体积</div><div class="mlx-metric-val">${esc(m.disk_size)}</div></div>
+                <div class="mlx-metric"><div class="mlx-metric-label">峰值内存</div><div class="mlx-metric-val">${esc(m.peak_memory)}</div></div>
+                <div class="mlx-metric"><div class="mlx-metric-label">参考速度</div><div class="mlx-metric-val">${esc(m.speed_hint)}</div></div>
+              </div>
+
+              <p class="card-desc">${esc(m.recommended_for)}</p>
+
+              <div class="meta-row">
+                <span class="pill pill-cyan">档位: <code>${esc(m.tier_name)}</code></span>
+                <span class="pill">API: <code>${esc(m.base_url)}</code></span>
+                <span class="pill ${m.checkpoint_ready ? "pill-green" : "pill-red"}">${m.checkpoint_ready ? "权重就绪" : "缺少权重"}</span>
+              </div>
+
+              <div class="form-grid" style="margin-top:4px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label>推理后端</label>
+                  <select class="mlx-backend-sel" data-var="${esc(m.variant)}" ${m.state === "running" || m.state === "starting" ? "disabled" : ""}>
+                    <option value="optiq" ${m.backend === "optiq" ? "selected" : ""}>optiq（MTP + KV-Cache）</option>
+                    <option value="mlx-lm" ${m.backend === "mlx-lm" ? "selected" : ""}>mlx-lm（轻量极简）</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;justify-content:flex-end;">
+                  <label class="checkbox-inline" style="margin-top:20px;">
+                    <input type="checkbox" class="mlx-think-cb" data-var="${esc(m.variant)}" />
+                    启用思考链 (Thinking)
+                  </label>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                ${
+                  m.state === "running" || m.state === "starting"
+                    ? `<button type="button" class="btn btn-sm btn-danger btn-mlx-stop" data-var="${esc(m.variant)}">⏹ 停止 ${m.variant.toUpperCase()}</button>`
+                    : `<button type="button" class="btn btn-sm btn-primary btn-mlx-start" data-var="${esc(m.variant)}" ${!m.checkpoint_ready ? "disabled" : ""}>▶ 一键拉起 ${m.variant.toUpperCase()}</button>`
+                }
+                <button type="button" class="btn btn-sm btn-ghost btn-mlx-logs" data-var="${esc(m.variant)}">📜 查看日志</button>
+              </div>
+            </div>`;
+        })
+        .join("")}
+    </div>
+    <div id="mlxLogBox" style="margin-top:12px;"></div>
+  `;
+
+  host.querySelectorAll(".btn-mlx-start").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const v = btn.dataset.var;
+      const backend = host.querySelector(`.mlx-backend-sel[data-var="${v}"]`)?.value || "optiq";
+      const thinking = Boolean(host.querySelector(`.mlx-think-cb[data-var="${v}"]`)?.checked);
+      try {
+        await api("/api/mlx/start", {
+          method: "POST",
+          body: JSON.stringify({ variant: v, backend, thinking, mtp: backend === "optiq" }),
+        });
+        toast(`正在拉起本地 MLX ${v.toUpperCase()}（${backend}），首次加载约 5-12 秒...`);
+        await refreshMlxStatus();
+        renderMlxModalBody();
+      } catch (err) {
+        toast(`启动失败: ${err.message}`);
+      }
+    });
+  });
+
+  host.querySelectorAll(".btn-mlx-stop").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const v = btn.dataset.var;
+      await api("/api/mlx/stop", { method: "POST", body: JSON.stringify({ variant: v }) });
+      toast(`已停止本地 MLX ${v.toUpperCase()}`);
+      await refreshMlxStatus();
+      renderMlxModalBody();
+    });
+  });
+
+  host.querySelectorAll(".btn-mlx-logs").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const v = btn.dataset.var;
+      const res = await api(`/api/mlx/logs/${v}`);
+      const logBox = document.getElementById("mlxLogBox");
+      if (logBox) {
+        logBox.innerHTML = `<div class="muted" style="margin-bottom:4px;">mlx_${esc(v)}.log 最近日志：</div><pre class="code-viewer" style="max-height:200px;">${esc(res.logs || "（暂无日志输出）")}</pre>`;
+      }
     });
   });
 }

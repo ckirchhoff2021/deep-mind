@@ -12,6 +12,7 @@ from multi_agents.models import (
     AgentProfile,
     ExternalSource,
     ExternalToolRecord,
+    KnowledgeBaseRecord,
     SessionMessage,
     SessionRecord,
     ToolApprovalStatus,
@@ -32,6 +33,7 @@ class JSONSessionStore(SessionStore):
         self._agents_file = self.data_dir / "agents.json"
         self._sources_file = self.data_dir / "external_sources.json"
         self._tools_file = self.data_dir / "external_tools.json"
+        self._kbs_file = self.data_dir / "knowledge_bases.json"
 
     @property
     def backend_name(self) -> str:
@@ -150,6 +152,35 @@ class JSONSessionStore(SessionStore):
                 del raw[key]
             self._write_json(self._tools_file, raw)
             return len(to_delete)
+
+    # -- Knowledge Bases --
+    def list_knowledge_bases(self) -> list[KnowledgeBaseRecord]:
+        with self._lock:
+            raw: dict[str, Any] = self._read_json(self._kbs_file, {})
+            items = [KnowledgeBaseRecord.model_validate(v) for v in raw.values()]
+            return sorted(items, key=lambda x: x.created_at)
+
+    def get_knowledge_base(self, kb_id: str) -> KnowledgeBaseRecord | None:
+        with self._lock:
+            raw: dict[str, Any] = self._read_json(self._kbs_file, {})
+            item = raw.get(kb_id)
+            return KnowledgeBaseRecord.model_validate(item) if item else None
+
+    def upsert_knowledge_base(self, kb: KnowledgeBaseRecord) -> KnowledgeBaseRecord:
+        with self._lock:
+            raw: dict[str, Any] = self._read_json(self._kbs_file, {})
+            raw[kb.id] = kb.model_dump()
+            self._write_json(self._kbs_file, raw)
+        return kb
+
+    def delete_knowledge_base(self, kb_id: str) -> bool:
+        with self._lock:
+            raw: dict[str, Any] = self._read_json(self._kbs_file, {})
+            if kb_id not in raw:
+                return False
+            del raw[kb_id]
+            self._write_json(self._kbs_file, raw)
+            return True
 
     # -- Sessions --
     def _session_file(self, session_id: str) -> Path:

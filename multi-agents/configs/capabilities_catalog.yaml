@@ -1,0 +1,269 @@
+generated_at: '2026-12-23T14:22:30+00:00'
+usage_hint: 本文件由系统自动维护，汇总全部可用的公共技能、内置/外部工具与外接知识库。编写自定义角色 YAML（如 --roles-file）时可直接复制下面的 skill id / tool name / kb id 进行组装。
+summary:
+  skills_count: 23
+  builtin_tools_count: 19
+  external_tools_count: 0
+  knowledge_bases_count: 1
+skills:
+- id: cross-verification
+  name: cross-verification
+  source: 本地内置技能库
+  category: qa_governance
+  category_label: 质量验证与技能治理
+  tags:
+  - verification
+  - qa
+  - multi-agent
+  description: 多 Agent 交叉验证标准作业程序（SOP），指导验证官与复核员优先采集实证再给出 PASS / NEEDS_REVISION / DISPUTE 判定。
+- id: drama-video-creator
+  name: drama-video-creator
+  source: research-cli 公共技能库
+  category: video_media
+  category_label: 视频与图像创作
+  tags: []
+  description: 剧情短视频创作技能，支持从一句话创意自动生成带对白配音和背景音乐的完整剧情短片。自动完成「创意→剧本（含角色设定）→分镜表（含角色外观锁定防漂移）→角色参考图→对白配音（多角色音色）→视频片段生成→BGM合成→音画精确对齐拼接成片」全流程。当用户要求创作剧情短视频、短剧、带对白的故事视频、AI微电影、武侠/都市/古风剧情片时必须使用本技能。用户提及"剧本+视频+配音/对白/声音/台词/说话"时触发。
+- id: image-generator
+  name: image-generator
+  source: research-cli 公共技能库
+  category: video_media
+  category_label: 视频与图像创作
+  tags: []
+  description: 生成图像、图像风格转换、多图融合的专业技能，支持文本生成图像、基于已有图像转换风格、自定义输出尺寸。当用户要求生成图像、AI画图、图像风格转换、图片处理时触发此技能。
+- id: markdown-to-html
+  name: markdown-to-html
+  source: research-cli 公共技能库
+  category: docs_showcase
+  category_label: 文档排版与作品展示
+  tags:
+  - markdown
+  - html
+  - 文档转换
+  - 样式美化
+  description: 将文本/Markdown内容转换为美观的HTML文件，支持水墨画、简约现代、学术论文、国风宣纸、科技极简等多种风格
+- id: outputs-dashboard
+  name: outputs-dashboard
+  source: research-cli 公共技能库
+  category: docs_showcase
+  category_label: 文档排版与作品展示
+  tags: []
+  description: 为 outputs 或任意目录启动离线可视化画廊，实时扫描并按知识库分类展示视频、图片、绘本、报告、网页、音频、代码与数据，支持文件预览、跳转与增量自动发现。当用户想浏览/展示/盘点 outputs 目录内容、生成离线作品网站时使用。
+- id: picture-book
+  name: picture-book
+  source: research-cli 公共技能库
+  category: video_media
+  category_label: 视频与图像创作
+  tags: []
+  description: 知识绘本工作流：考据→分章文字稿→统一prompt批量出图→图文合成。Use when 用户要做绘本/图文册/主题图册。
+- id: picture-book-creator
+  name: picture-book-creator
+  source: research-cli 公共技能库
+  category: video_media
+  category_label: 视频与图像创作
+  tags: []
+  description: 绘本创作专业技能，将故事、剧本或主题创意改编为图文并茂的 Markdown 绘本，自动为每个关键场景生成风格统一的高清插图。当用户要求创作绘本、制作图画书、把故事/剧本/文章改编成绘本、给故事配插图、制作儿童读物、生成图文故事书时必须使用本技能，即使用户没有明确说"绘本"二字，只要需求本质是"故事文本
+    + 逐场景配图"的产出形式也要触发。
+- id: poster-video-creator
+  name: poster-video-creator
+  source: research-cli 公共技能库
+  category: video_media
+  category_label: 视频与图像创作
+  tags: []
+  description: 基于同一人物的写真/海报，批量创作多参考图驱动的风格化动画创意视频（丝滑变装、电影伪预告、主题MV、旅拍短片等），并保证人物身份一致。当用户要用已生成的人物海报或真人照片批量做短视频时使用。内置真人肖像审核规避方案（先转动画关键帧再生成视频）。
+- id: qwen35-mlx-local
+  name: qwen35-mlx-local
+  source: research-cli 公共技能库
+  category: ai_data
+  category_label: 模型推理与数据算法
+  tags: []
+  description: 在 Apple Silicon Mac 上基于 MLX 部署、管理与调用本地 Qwen3.5 OptiQ-4bit 量化对话模型（Qwen3.5-4B-OptiQ-4bit / Qwen3.5-9B-OptiQ-4bit）及本地
+    Qwen3-Embedding-0.6B-bf16 向量模型的技能，支持 mlx-lm（轻量）、mlx-optiq（官方完整版，含 MTP 投机解码、混合精度 KV-Cache、Anthropic/OpenAI 双协议与量化工具）与 mlx-embeddings（OpenAI
+    /v1/embeddings 兼容向量服务）。当用户要求在本地跑 Qwen3.5、启动/切换本地 MLX 大模型或 Embedding 向量 API 服务、调用本地大模型做离线问答/总结/推理/代码生成/语义检索、对比 4B 与 9B
+    性能、或使用 optiq 量化/启动本地工作台时使用本技能。
+- id: semantic-retrieval
+  name: semantic-retrieval
+  source: research-cli 公共技能库
+  category: ai_data
+  category_label: 模型推理与数据算法
+  tags: []
+  description: 语义相似度计算与召回专用技能，支持计算两个文本的语义相似度得分、从候选文档集合中召回与查询文本语义最接近的内容。当用户要求计算文本相似度、语义匹配、语义检索、召回相似文本时必须使用本技能，即使没有明确提及语义检索也要触发。
+- id: skill-creator
+  name: skill-creator
+  source: research-cli 公共技能库
+  category: qa_governance
+  category_label: 质量验证与技能治理
+  tags: []
+  description: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to
+    create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance
+    with variance analysis, or optimize a skill's description for better triggering accuracy.
+- id: skill-optimizer
+  name: skill-optimizer
+  source: research-cli 公共技能库
+  category: qa_governance
+  category_label: 质量验证与技能治理
+  tags: []
+  description: 优化和评测现有 Skill。用于执行目标 Skill、采集和分析执行轨迹、定位触发与工具调用问题，并输出可落地的优化建议。当用户要求优化 skill、分析 skill 执行过程、采集技能 trace、做技能评测或改进技能效果时使用。
+- id: speech-analyze
+  name: speech-analyze
+  source: research-cli 公共技能库
+  category: audio_speech
+  category_label: 语音识别与合成
+  tags: []
+  description: 音频语音分析与转写专业技能，支持从任意音频文件中提取人声内容转写为带标点的文本、分析识别背景音效/杂音特征、评估音频质量，理解音频内容。当用户要求处理音频、语音转写、识别音频中的背景声音、分析音频内容时必须使用此技能，即使没有明确提及语音识别或音频分析也要触发。
+- id: speech-generator
+  name: speech-generator
+  source: research-cli 公共技能库
+  category: audio_speech
+  category_label: 语音识别与合成
+  tags: []
+  description: 专业语音生成技能，支持语音克隆、跨语言合成、指令遵循生成三种能力，内置在线+离线双合成方案。当用户要求生成语音、语音复刻、指定音色生成音频、跨语言/方言语音合成、按指令（如指定语言、语气、语速）生成语音时必须使用此技能，即使没有明确提及语音生成也要触发。
+- id: tech-reports-skills/architecture-design-doc
+  name: architecture-design-doc
+  source: research-cli 公共技能库
+  category: research_writing
+  category_label: 深度调研与技术写作
+  tags: []
+  description: Use when 用户要为现有项目/系统设计架构方案文档。代码库grounding+场景驱动+治理降级+Mermaid。
+- id: tech-reports-skills/architecture-diagram
+  name: architecture-diagram
+  source: research-cli 公共技能库
+  category: research_writing
+  category_label: 深度调研与技术写作
+  tags: []
+  description: Dark-themed SVG architecture/cloud/infra diagrams as HTML.
+- id: tech-reports-skills/svg-diagram-verification
+  name: svg-diagram-verification
+  source: research-cli 公共技能库
+  category: qa_governance
+  category_label: 质量验证与技能治理
+  tags: []
+  description: Verify SVG diagrams via DOM geometry when vision fails.
+- id: tech-reports-skills/tech-report-writing
+  name: tech-report-writing
+  source: research-cli 公共技能库
+  category: research_writing
+  category_label: 深度调研与技术写作
+  tags: []
+  description: Use when 用户要写技术/调研报告。知乎检索+交叉验证+MD/HTML双格式+架构图。
+- id: tech-reports-skills/tech-research-report
+  name: tech-research-report
+  source: research-cli 公共技能库
+  category: research_writing
+  category_label: 深度调研与技术写作
+  tags: []
+  description: 调研技术并输出分析报告时使用：检索→交叉验证→MD+HTML双格式→SVG架构图→渲染验证。
+- id: tech-reports-skills/zhihu
+  name: zhihu
+  source: research-cli 公共技能库
+  category: research_writing
+  category_label: 深度调研与技术写作
+  tags: []
+  description: 使用知乎开放平台搜索知乎和全网内容、获取热榜、调用知乎直答，读取当前用户自己的知乎创作、关注与收藏，列出、检索和上传知识库，或查询开放 API 剩余额度。用户提到知乎搜索、社区观点、真实经验、热点、热榜、知乎直答、我的知乎内容、我的关注、我的收藏、知识库、RAG、API
+    额度、剩余额度、用量、开放平台、API、MCP、Access Secret，或要求查看、安装和配置知乎 Skill 时使用。深度研究优先返回搜索原始来源；本人数据和知识库只读取完成任务所需的最小范围。
+- id: timeseries-forecast
+  name: timeseries-forecast
+  source: research-cli 公共技能库
+  category: ai_data
+  category_label: 模型推理与数据算法
+  tags: []
+  description: 基于 TimesFM 3.0 基础模型的时间序列预测技能。当用户要求对时间序列/时序数据做未来预测、外推、走势预估、销量/流量/指标预测、预测回测评估（MAE/MAPE）、置信区间/分位数预测时使用本技能。支持单变量与多变量、CSV/JSON
+    输入、缺失值填充与重采样。不适用于纯文本分析、因果推断或分类任务。
+- id: video-generator
+  name: video-generator
+  source: research-cli 公共技能库
+  category: video_media
+  category_label: 视频与图像创作
+  tags: []
+  description: 专业视频生成技能，支持文本生成视频、图文转视频、带背景音乐/参考视频的定制化视频生成。当用户要求生成视频、制作宣传片、图文转视频、根据脚本生成视频时触发此技能。支持自定义时长、画面比例、背景音乐、参考视频风格、首帧/尾帧图片等参数。
+- id: web-crawler
+  name: web-crawler
+  source: research-cli 公共技能库
+  category: research_writing
+  category_label: 深度调研与技术写作
+  tags: []
+  description: 网页扒取与话题资料采集专业技能，支持三种模式：抓取单个网页的标题/正文/链接、从种子 URL 出发同域深度爬取、按话题关键词自动搜索全网相关页面并整理成资料报告。当用户要求扒取网页、爬取网站、抓取网页内容、采集某个话题的资料、收集某主题的文献素材、把某个网站的内容保存下来、调研某个话题时必须使用本技能，即使用户没有明确说"爬虫"二字，只要需求本质是"从网页获取内容并整理"也要触发。
+builtin_tools:
+- name: workspace_list
+  category: sandbox
+  permission: readonly
+  description: 列出当前 Agent 独立沙箱中的文件
+- name: workspace_read
+  category: sandbox
+  permission: readonly
+  description: 读取当前 Agent 独立沙箱中的文件内容
+- name: workspace_write
+  category: sandbox
+  permission: workspace_rw
+  description: 向当前 Agent 独立沙箱写入或创建文件
+- name: workspace_delete
+  category: sandbox
+  permission: workspace_rw
+  description: 删除当前 Agent 独立沙箱中的文件
+- name: run_shell
+  category: sandbox
+  permission: shell_exec
+  description: 在独立沙箱中执行 Shell/Python 命令（绑定专属解释器）
+- name: shared_board_list
+  category: collaboration
+  permission: readonly
+  description: 列出共享黑板上的笔记与待复现产物
+- name: shared_board_read
+  category: collaboration
+  permission: readonly
+  description: 读取共享黑板上的笔记或文本产物
+- name: shared_board_write
+  category: collaboration
+  permission: readonly
+  description: 向共享黑板发布结构化笔记供其他 Agent 审查
+- name: publish_artifact
+  category: collaboration
+  permission: workspace_rw
+  description: 将自己沙箱内的文件发布到共享验证区供他人复现
+- name: copy_artifact
+  category: collaboration
+  permission: readonly
+  description: 将共享验证区的产物复制到自己的独立沙箱进行独立验证
+- name: read_skill
+  category: skills
+  permission: readonly
+  description: 按需加载指定公共技能的 SKILL.md 完整指令与文件列表
+- name: read_skill_file
+  category: skills
+  permission: readonly
+  description: 读取公共技能目录下的脚本或参考文件
+- name: kb_list
+  category: knowledge
+  permission: readonly
+  description: 列出已挂载外部知识库（如 deep-research）中的文档目录与标题
+- name: kb_search
+  category: knowledge
+  permission: readonly
+  description: 在外部知识库中按关键词检索最相关报告与摘录片段
+- name: kb_read
+  category: knowledge
+  permission: readonly
+  description: 按偏移量分页阅读外部知识库中清洗后的正文内容
+- name: project_list
+  category: project
+  permission: readonly
+  description: 只读列出挂载的目标工作区（--workdir）文件结构
+- name: project_read
+  category: project
+  permission: readonly
+  description: 只读读取目标工作区（--workdir）中的源码或文档
+- name: project_grep
+  category: project
+  permission: readonly
+  description: 在目标工作区（--workdir）中按正则检索代码或文本
+- name: web_search
+  category: research
+  permission: readonly
+  description: 使用 Tavily API（复用 research-cli/.env）联网检索事实与出处
+external_tools: []
+knowledge_bases:
+- id: deep_research
+  name: Deep Research 深度调研知识库
+  location: /Users/chenxiang/Downloads/Git/deep-mind/deep-research
+  enabled: true
+  doc_count: 18
+  description: 本地深度技术调研报告归档（AgentFramework、FastInference、JEPA、Quantize、RSI、Harness-RL、PostTraining、蒸馏、强化学习、预训练等 HTML 报告）

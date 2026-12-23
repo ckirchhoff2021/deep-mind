@@ -12,6 +12,7 @@ from multi_agents.models import (
     AgentProfile,
     ExternalSource,
     ExternalToolRecord,
+    KnowledgeBaseRecord,
     SessionMessage,
     SessionRecord,
     ToolApprovalStatus,
@@ -38,6 +39,12 @@ CREATE TABLE IF NOT EXISTS external_tools (
     id TEXT PRIMARY KEY,
     source_id TEXT NOT NULL,
     status TEXT NOT NULL,
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS knowledge_bases (
+    id TEXT PRIMARY KEY,
     data TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -209,6 +216,38 @@ class SQLiteSessionStore(SessionStore):
             )
             self._conn.commit()
             return cur.rowcount
+
+    # -- Knowledge Bases --
+    def list_knowledge_bases(self) -> list[KnowledgeBaseRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data FROM knowledge_bases ORDER BY rowid ASC"
+            ).fetchall()
+        return [KnowledgeBaseRecord.model_validate_json(r["data"]) for r in rows]
+
+    def get_knowledge_base(self, kb_id: str) -> KnowledgeBaseRecord | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM knowledge_bases WHERE id = ?", (kb_id,)
+            ).fetchone()
+        return KnowledgeBaseRecord.model_validate_json(row["data"]) if row else None
+
+    def upsert_knowledge_base(self, kb: KnowledgeBaseRecord) -> KnowledgeBaseRecord:
+        now = utc_now_iso()
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO knowledge_bases(id, data, updated_at) VALUES(?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
+                (kb.id, kb.model_dump_json(), now),
+            )
+            self._conn.commit()
+        return kb
+
+    def delete_knowledge_base(self, kb_id: str) -> bool:
+        with self._lock:
+            cur = self._conn.execute("DELETE FROM knowledge_bases WHERE id = ?", (kb_id,))
+            self._conn.commit()
+            return cur.rowcount > 0
 
     # -- Sessions --
     def create_session(self, session: SessionRecord) -> SessionRecord:

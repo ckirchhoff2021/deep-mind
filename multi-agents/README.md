@@ -45,19 +45,45 @@ bash run.sh --storage json serve --port 8765
 
 打开浏览器访问：**http://127.0.0.1:8765**
 
-### 2. CLI 常用命令
+### 2. 自治长任务 CLI (`mas`)、外接知识库与统一能力清单
+
+安装全局 `mas` 命令（也可直接用仓库内 `bash run.sh`）：
 
 ```bash
-# 查看已配置角色
-bash run.sh list-agents
-
-# 查看公共技能库（含 research-cli/skills）
-bash run.sh list-skills --query verification
-
-# 命令行发起一次多 Agent 讨论与交叉验证
-bash run.sh run --mode propose_verify --runtime native_openai --max-rounds 4 \
-  --goal "设计一个支持幂等重试的轻量任务队列，写出原型并交叉验证边界条件"
+bash scripts/install_cli.sh
 ```
+
+常用命令：
+
+```bash
+# 刷新并查看单一统一能力清单文件（汇总全部技能 + 工具 + 外接知识库，方便查阅和组装角色）
+mas catalog
+# 文件路径：configs/capabilities_catalog.yaml
+
+# 查看与检索已接入的外部知识库（默认已挂载 /Users/chenxiang/Downloads/Git/deep-research）
+mas kb
+mas kb --search "AgentFramework"
+mas kb --add-name "个人笔记库" --add-path "/path/to/my-notes"
+
+# 无人值守持续执行复杂任务（自动拆解里程碑 + 动态设计阶段角色 + 实证交叉验证 + hybrid 双运行时）
+mas auto --goal-file examples/autonomous_demo/goal.md \
+  --roles-file examples/autonomous_demo/roles.yaml \
+  --runtime hybrid \
+  --output-dir ./outputs/demo_scheduler \
+  --max-cycles 20
+
+# 随时 Ctrl+C 优雅保存断点，然后从中断里程碑无损续跑：
+mas resume <session_id>
+
+# 进入交互式长任务终端（内置 /plan /roles /add-role /save-role /steer /kb /catalog /apply）
+mas repl --workdir . --runtime hybrid
+
+# 查看全部历史会话与里程碑进度
+mas sessions
+mas inspect <session_id>
+```
+
+更多开箱即用的完整示例参见 [examples/autonomous_demo/README.md](examples/autonomous_demo/README.md)。
 
 ### 3. 运行离线自动化测试
 

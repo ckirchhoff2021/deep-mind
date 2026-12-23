@@ -11,6 +11,7 @@ from multi_agents.models import (
     AgentProfile,
     ExternalSource,
     ExternalToolRecord,
+    KnowledgeBaseRecord,
     SessionMessage,
     SessionRecord,
     ToolApprovalStatus,
@@ -152,6 +153,23 @@ class SessionStore(ABC):
 
     @abstractmethod
     def delete_external_tools_by_source(self, source_id: str) -> int:
+        ...
+
+    # -- Knowledge Bases --
+    @abstractmethod
+    def list_knowledge_bases(self) -> list[KnowledgeBaseRecord]:
+        ...
+
+    @abstractmethod
+    def get_knowledge_base(self, kb_id: str) -> KnowledgeBaseRecord | None:
+        ...
+
+    @abstractmethod
+    def upsert_knowledge_base(self, kb: KnowledgeBaseRecord) -> KnowledgeBaseRecord:
+        ...
+
+    @abstractmethod
+    def delete_knowledge_base(self, kb_id: str) -> bool:
         ...
 
     # -- Sessions --

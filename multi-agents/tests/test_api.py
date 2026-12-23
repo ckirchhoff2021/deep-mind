@@ -47,6 +47,7 @@ def test_full_api_lifecycle(tmp_path: Path):
     settings = AppSettings(
         project_root=proj,
         research_cli_root=tmp_path / "no_rc",
+        deep_research_root=tmp_path / "no_dr",
         data_dir=tmp_path / "data",
     )
     container = AppContainer(settings=settings, native_runtime=_mock_native_runtime(settings))
@@ -56,7 +57,7 @@ def test_full_api_lifecycle(tmp_path: Path):
     # 1. Health, System Info, and Web Workbench HTML
     r_index = client.get("/")
     assert r_index.status_code == 200
-    assert "Multi-Agent Collaboration Workbench" in r_index.text
+    assert "Multi-Agent Workbench" in r_index.text
 
     r_health = client.get("/api/health")
     assert r_health.status_code == 200
@@ -142,3 +143,30 @@ def test_full_api_lifecycle(tmp_path: Path):
     json_resp = client.get(f"/api/sessions/{sid}/export/json")
     assert json_resp.status_code == 200
     assert json_resp.json()["session"]["id"] == sid
+
+    # 5. Unified Capabilities Catalog & External Knowledge Base endpoints
+    cat_resp = client.get("/api/catalog")
+    assert cat_resp.status_code == 200
+    assert cat_resp.json()["summary"]["builtin_tools_count"] >= 15
+
+    cat_yaml = client.get("/api/catalog/yaml")
+    assert cat_yaml.status_code == 200
+    assert "kb_search" in cat_yaml.text
+
+    kb_dir = tmp_path / "api_kb"
+    kb_dir.mkdir()
+    (kb_dir / "handbook.md").write_text("# 分布式手册\n\n介绍 Raft 与共识算法。\n", encoding="utf-8")
+    kb_add = client.post(
+        "/api/knowledge",
+        json={"name": "测试知识库", "location": str(kb_dir), "description": "API test KB"},
+    )
+    assert kb_add.status_code == 200
+    kb_id = kb_add.json()["id"]
+    kb_hits = client.get("/api/knowledge/search", params={"q": "Raft"}).json()
+    assert len(kb_hits) == 1 and kb_hits[0]["kb_id"] == kb_id
+
+    # 6. Local MLX status API
+    mlx_resp = client.get("/api/mlx/status")
+    assert mlx_resp.status_code == 200
+    variants = [m["variant"] for m in mlx_resp.json()["models"]]
+    assert variants == ["4b", "9b"]

@@ -9,6 +9,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 RuntimeKind = Literal["native_openai", "deepagents"]
+RuntimeStrategy = Literal["native_openai", "deepagents", "hybrid"]
 AgentRuntimeChoice = Literal["inherit", "native_openai", "deepagents"]
 PermissionMode = Literal["readonly", "workspace_rw", "shell_exec"]
 CollaborationMode = Literal[
@@ -16,7 +17,9 @@ CollaborationMode = Literal[
     "roundtable_debate",
     "free_chat",
     "deepagents_supervisor",
+    "autonomous_plan",
 ]
+MilestoneStatus = Literal["pending", "in_progress", "completed", "blocked"]
 SessionStatus = Literal[
     "idle",
     "running",
@@ -59,6 +62,7 @@ class AgentProfile(BaseModel):
     shell_timeout: int = Field(default=45, ge=5, le=600)
     skills: list[str] = Field(default_factory=list)
     tools: list[str] = Field(default_factory=list)
+    knowledge_bases: list[str] = Field(default_factory=list)
     is_builtin: bool = False
     created_at: str = Field(default_factory=utc_now_iso)
     updated_at: str = Field(default_factory=utc_now_iso)
@@ -123,21 +127,80 @@ class SessionMessage(BaseModel):
     created_at: str = Field(default_factory=utc_now_iso)
 
 
+class MilestoneSpec(BaseModel):
+    id: str = Field(..., min_length=1, max_length=64)
+    title: str = Field(..., min_length=1, max_length=160)
+    objective: str = Field(..., min_length=1)
+    acceptance_criteria: list[str] = Field(default_factory=list)
+    assigned_agent_ids: list[str] = Field(default_factory=list)
+    verifier_agent_ids: list[str] = Field(default_factory=list)
+    expected_deliverables: list[str] = Field(default_factory=list)
+    status: MilestoneStatus = "pending"
+    attempts: int = 0
+    stall_count: int = 0
+    summary: str = ""
+
+
+class ExecutionPlan(BaseModel):
+    goal: str
+    rationale: str = ""
+    milestones: list[MilestoneSpec] = Field(default_factory=list)
+    revision: int = 1
+    updated_at: str = Field(default_factory=utc_now_iso)
+
+
+class KnowledgeBaseRecord(BaseModel):
+    id: str = Field(default_factory=lambda: new_id("kb"))
+    name: str
+    location: str
+    description: str = ""
+    enabled: bool = True
+    is_builtin: bool = False
+    doc_count: int = 0
+    last_indexed_at: str | None = None
+    last_error: str | None = None
+    created_at: str = Field(default_factory=utc_now_iso)
+
+
+class KnowledgeDocSummary(BaseModel):
+    kb_id: str
+    kb_name: str
+    rel_path: str
+    title: str
+    format: str
+    size: int
+    headings: list[str] = Field(default_factory=list)
+
+
+class CreateKnowledgeBaseRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    location: str = Field(..., min_length=1)
+    description: str = ""
+    enabled: bool = True
+
+
 class SessionRecord(BaseModel):
     id: str = Field(default_factory=lambda: new_id("sess"))
     title: str
     goal: str
     mode: CollaborationMode = "propose_verify"
     default_runtime: RuntimeKind = "native_openai"
+    runtime_strategy: RuntimeStrategy = "native_openai"
     status: SessionStatus = "idle"
     agent_ids: list[str] = Field(default_factory=list)
     agent_runtime_overrides: dict[str, RuntimeKind] = Field(default_factory=dict)
-    max_rounds: int = Field(default=6, ge=1, le=30)
-    max_tool_steps: int = Field(default=8, ge=1, le=30)
+    max_rounds: int = Field(default=6, ge=0, le=500)
+    max_tool_steps: int = Field(default=8, ge=1, le=40)
     current_round: int = 0
     consensus_reached: bool = False
     final_summary: str = ""
     error_message: str | None = None
+    workdir: str | None = None
+    output_dir: str | None = None
+    apply_verified: bool = False
+    plan: ExecutionPlan | None = None
+    dynamic_roles: list[AgentProfile] = Field(default_factory=list)
+    deliverables: list[str] = Field(default_factory=list)
     created_at: str = Field(default_factory=utc_now_iso)
     updated_at: str = Field(default_factory=utc_now_iso)
 
@@ -175,6 +238,7 @@ class SkillInfo(BaseModel):
     name: str
     description: str = ""
     category: str = "general"
+    category_label: str = "通用技能"
     tags: list[str] = Field(default_factory=list)
     source_id: str
     source_name: str

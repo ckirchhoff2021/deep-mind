@@ -20,6 +20,78 @@ from multi_agents.models import (
 from multi_agents.persistence.base import SessionStore
 
 IGNORED_DIRS = {".git", "__pycache__", "node_modules", ".pytest_cache", ".venv", ".mypy_cache"}
+
+SKILL_CATEGORY_LABELS: dict[str, str] = {
+    "research_writing": "深度调研与技术写作",
+    "video_media": "视频与图像创作",
+    "audio_speech": "语音识别与合成",
+    "ai_data": "模型推理与数据算法",
+    "qa_governance": "质量验证与技能治理",
+    "docs_showcase": "文档排版与作品展示",
+    "custom": "自定义技能",
+    "general": "通用技能",
+}
+
+_EXACT_SKILL_CATEGORY: dict[str, str] = {
+    "cross-verification": "qa_governance",
+    "svg-diagram-verification": "qa_governance",
+    "skill-creator": "qa_governance",
+    "skill-optimizer": "qa_governance",
+    "architecture-design-doc": "research_writing",
+    "architecture-diagram": "research_writing",
+    "tech-report-writing": "research_writing",
+    "tech-research-report": "research_writing",
+    "zhihu": "research_writing",
+    "web-crawler": "research_writing",
+    "drama-video-creator": "video_media",
+    "poster-video-creator": "video_media",
+    "video-generator": "video_media",
+    "image-generator": "video_media",
+    "picture-book": "video_media",
+    "picture-book-creator": "video_media",
+    "speech-analyze": "audio_speech",
+    "speech-generator": "audio_speech",
+    "qwen35-mlx-local": "ai_data",
+    "semantic-retrieval": "ai_data",
+    "timeseries-forecast": "ai_data",
+    "markdown-to-html": "docs_showcase",
+    "outputs-dashboard": "docs_showcase",
+}
+
+
+def infer_skill_category(
+    skill_id: str, name: str, description: str, raw_meta_category: str | None
+) -> tuple[str, str]:
+    """Classify a skill into a clean domain taxonomy with Chinese display label."""
+    if raw_meta_category:
+        norm = raw_meta_category.strip().lower()
+        if norm in SKILL_CATEGORY_LABELS and norm != "general":
+            return norm, SKILL_CATEGORY_LABELS[norm]
+        if norm == "governance":
+            return "qa_governance", SKILL_CATEGORY_LABELS["qa_governance"]
+        if norm == "productivity":
+            return "docs_showcase", SKILL_CATEGORY_LABELS["docs_showcase"]
+
+    leaf = skill_id.split("/")[-1].lower()
+    if leaf in _EXACT_SKILL_CATEGORY:
+        cat = _EXACT_SKILL_CATEGORY[leaf]
+        return cat, SKILL_CATEGORY_LABELS[cat]
+
+    hay = f"{skill_id} {name} {description}".lower()
+    if any(k in hay for k in ("verify", "verification", "audit", "qa", "skill-creator", "skill-opt", "评测", "验证")):
+        return "qa_governance", SKILL_CATEGORY_LABELS["qa_governance"]
+    if any(k in hay for k in ("speech", "audio", "tts", "stt", "语音", "音频", "配音")):
+        return "audio_speech", SKILL_CATEGORY_LABELS["audio_speech"]
+    if any(k in hay for k in ("video", "image", "picture-book", "poster", "drama", "视频", "图像", "绘本")):
+        return "video_media", SKILL_CATEGORY_LABELS["video_media"]
+    if any(k in hay for k in ("mlx", "embedding", "semantic", "timeseries", "forecast", "量化", "向量", "时序")):
+        return "ai_data", SKILL_CATEGORY_LABELS["ai_data"]
+    if any(k in hay for k in ("report", "research", "architecture", "crawler", "zhihu", "调研", "架构", "爬取")):
+        return "research_writing", SKILL_CATEGORY_LABELS["research_writing"]
+    if any(k in hay for k in ("html", "markdown", "dashboard", "画廊", "排版")):
+        return "docs_showcase", SKILL_CATEGORY_LABELS["docs_showcase"]
+
+    return "general", SKILL_CATEGORY_LABELS["general"]
 TEXT_EXTENSIONS = {
     ".md",
     ".txt",
@@ -142,7 +214,8 @@ class SkillRegistry:
                 meta, body = _parse_frontmatter(content)
                 name = str(meta.get("name") or skill_dir.name)
                 description = str(meta.get("description") or _extract_first_paragraph(body))
-                category = str(meta.get("category") or (rel_dir.parts[0] if len(rel_dir.parts) > 1 else "general"))
+                raw_cat = str(meta.get("category")) if meta.get("category") else None
+                category, category_label = infer_skill_category(skill_id, name, description, raw_cat)
                 raw_tags = meta.get("tags") or []
                 if isinstance(raw_tags, str):
                     tags = [t.strip() for t in raw_tags.split(",") if t.strip()]
@@ -157,6 +230,7 @@ class SkillRegistry:
                     name=name,
                     description=description,
                     category=category,
+                    category_label=category_label,
                     tags=tags,
                     source_id=source.id,
                     source_name=source.name,
