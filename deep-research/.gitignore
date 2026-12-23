@@ -9,3 +9,6 @@ __pycache__/
 
 # 系统文件
 .DS_Store
+
+# 个人内容（非技术主题，不入库）
+docs/36岁.html
