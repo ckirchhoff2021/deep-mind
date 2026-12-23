@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from media_cli.core.config import Settings
+from media_cli.mcp_server import handle_jsonrpc_message
+
+
+def test_mcp_protocol_lifecycle_and_tools(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MEDIA_CLI_OUTPUT_DIR", str(tmp_path / "outputs"))
+    settings = Settings()
+
+    # 1. initialize
+    init_resp = handle_jsonrpc_message(
+        settings,
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+    )
+    assert init_resp is not None
+    assert init_resp["result"]["serverInfo"]["name"] == "media-cli"
+    assert "tools" in init_resp["result"]["capabilities"]
+
+    # 2. notification returns None
+    assert (
+        handle_jsonrpc_message(settings, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+        is None
+    )
+
+    # 3. tools/list
+    list_resp = handle_jsonrpc_message(
+        settings, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
+    )
+    assert list_resp is not None
+    tools = list_resp["result"]["tools"]
+    names = {t["name"] for t in tools}
+    assert len(tools) >= 24
+    for expected in (
+        "media_doctor",
+        "media_capabilities",
+        "image_generate",
+        "image_transfer",
+        "video_generate",
+        "video_status",
+        "drama_new",
+        "audio_tts",
+        "audio_clone",
+        "audio_stt",
+        "audio_bgm",
+    ):
+        assert expected in names
+
+    # 4. tools/call -> media_capabilities
+    cap_resp = handle_jsonrpc_message(
+        settings,
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "media_capabilities", "arguments": {"domain": "video"}},
+        },
+    )
+    assert cap_resp is not None
+    assert cap_resp["result"]["isError"] is False
+    cap_data = json.loads(cap_resp["result"]["content"][0]["text"])
+    assert cap_data["ok"] is True
+    assert cap_data["data"]["default_video_model"] == "seedance2.6"
+
+    # 5. tools/call -> audio_bgm (real artifact creation)
+    bgm_resp = handle_jsonrpc_message(
+        settings,
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "audio_bgm", "arguments": {"style": "urban", "duration": 3.5}},
+        },
+    )
+    assert bgm_resp is not None
+    assert bgm_resp["result"]["isError"] is False
+    bgm_env = json.loads(bgm_resp["result"]["content"][0]["text"])
+    assert bgm_env["ok"] is True
+    assert Path(bgm_env["artifacts"][0]["path"]).is_file()
+
+    # 6. unknown tool returns structured isError=True
+    err_resp = handle_jsonrpc_message(
+        settings,
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {"name": "nonexistent_tool", "arguments": {}},
+        },
+    )
+    assert err_resp is not None
+    assert err_resp["result"]["isError"] is True

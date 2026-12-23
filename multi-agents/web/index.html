@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="midnight">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent 协作与交叉验证工作台</title>
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span>✦</span>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title">Multi-Agent Workbench</div>
+          <div class="brand-sub" id="systemMeta">正在连接本地运行环境...</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-btn active" data-view="workbench">💬 协作讨论室</button>
+        <button class="nav-btn" data-view="agents">🎭 Agent 角色工坊</button>
+        <button class="nav-btn" data-view="skills">📚 公共技能库与外部源</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="theme-picker" title="切换界面配色主题">
+          <span class="theme-icon">🎨</span>
+          <select id="themeSelect" aria-label="选择配色主题">
+            <option value="midnight">午夜靛蓝 · 深色</option>
+            <option value="emerald">翡翠终端 · 深色</option>
+            <option value="obsidian">暖曜琥珀 · 深色</option>
+            <option value="daylight">晴空极简 · 浅色</option>
+            <option value="paper">米白纸感 · 浅色</option>
+          </select>
+        </div>
+        <span class="pill pill-muted" id="storageBadge">SQLite</span>
+        <span class="pill pill-accent" id="runtimeBadge">Dual Runtime</span>
+      </div>
+    </header>
+
+    <!-- View 1: Workbench / Discussion Room -->
+    <main id="view-workbench" class="view active">
+      <div class="workbench-grid">
+        <!-- Left: Sessions Sidebar -->
+        <aside class="panel sidebar-sessions">
+          <div class="panel-header">
+            <h3>会话列表</h3>
+            <button class="btn btn-primary btn-sm" id="btnNewSession">+ 新建讨论</button>
+          </div>
+          <div id="sessionList" class="session-list"></div>
+        </aside>
+
+        <!-- Center: Discussion Stream -->
+        <section class="panel chat-stage">
+          <div class="chat-header" id="chatHeader">
+            <div class="chat-title-wrap">
+              <h2 id="activeSessionTitle">请选择或新建一个多 Agent 协作会话</h2>
+              <div class="meta-row" id="activeSessionMeta"></div>
+            </div>
+            <div class="header-actions" id="activeSessionActions" style="display:none;">
+              <button class="btn btn-sm btn-secondary" id="btnStartSession">▶ 启动/继续</button>
+              <button class="btn btn-sm btn-danger" id="btnStopSession">⏹ 停止</button>
+              <button class="btn btn-sm btn-ghost" id="btnExportMd">⬇ MD</button>
+              <button class="btn btn-sm btn-ghost" id="btnExportJson">⬇ JSON</button>
+              <button class="btn btn-sm btn-ghost" id="btnDeleteSession" title="删除会话">🗑</button>
+            </div>
+          </div>
+
+          <div class="goal-banner md-content" id="activeGoalBanner" style="display:none;"></div>
+
+          <div id="messageTimeline" class="message-timeline">
+            <div class="empty-state">
+              <div class="empty-icon">🤝</div>
+              <h3>多 Agent 相互讨论与实证验证</h3>
+              <p>点击左上角 <strong>+ 新建讨论</strong>，选择协作模式与参会角色，支持 <code>AsyncOpenAI</code> 与 <code>DeepAgents</code> 同场混排协作、独立沙箱复现与结构化交叉验证。</p>
+            </div>
+          </div>
+
+          <div id="streamingBar" class="streaming-bar" style="display:none;"></div>
+
+          <!-- Human-in-the-loop Composer -->
+          <form id="interjectForm" class="interject-bar" style="display:none;">
+            <div class="mention-chips" id="mentionChips"></div>
+            <div class="interject-row">
+              <textarea id="interjectInput" rows="2" placeholder="人类随时插话、追问或人工拍板（支持 Markdown，点击上方 @角色 指定回应对象）..."></textarea>
+              <div class="interject-controls">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="interjectResume" checked />
+                  继续讨论
+                </label>
+                <button type="submit" class="btn btn-primary">发送干预</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Right: Inspector (Verifications / Shared Board / Sandboxes) -->
+        <aside class="panel inspector-panel">
+          <div class="tabs">
+            <button class="tab-btn active" data-inspector="verifications">🧪 交叉验证</button>
+            <button class="tab-btn" data-inspector="board">📋 共享黑板</button>
+            <button class="tab-btn" data-inspector="sandboxes">📦 独立沙箱</button>
+          </div>
+
+          <div id="inspector-verifications" class="inspector-content active"></div>
+          <div id="inspector-board" class="inspector-content"></div>
+          <div id="inspector-sandboxes" class="inspector-content"></div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- View 2: Agents Studio -->
+    <main id="view-agents" class="view">
+      <div class="view-toolbar">
+        <div>
+          <h2>Agent 身份与角色工坊</h2>
+          <p class="muted">为每个 Agent 独立配置身份人设、权限级别、沙箱 Python 解释器、公共技能、工具白名单、分级模型与运行时引擎。</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn btn-primary" id="btnCreateAgent">+ 新建角色</button>
+          <button class="btn btn-secondary" id="btnImportAgents">⬆ 导入 YAML/JSON</button>
+          <button class="btn btn-ghost" id="btnExportAgentsYaml">⬇ 导出 YAML</button>
+          <button class="btn btn-ghost" id="btnExportAgentsJson">⬇ 导出 JSON</button>
+          <button class="btn btn-ghost" id="btnResetAgents">↺ 恢复默认</button>
+        </div>
+      </div>
+
+      <div class="agents-layout">
+        <div id="agentCards" class="cards-grid"></div>
+      </div>
+    </main>
+
+    <!-- View 3: Public Skill Library & External Support Libraries -->
+    <main id="view-skills" class="view">
+      <div class="view-toolbar">
+        <div>
+          <h2>公共技能库与外部支持库</h2>
+          <p class="muted">统一索引本地内置技能、<code>research-cli/skills</code> 及外部本地/Git 仓库；外部 Python 工具采用静态 AST 扫描与人工审批门禁。</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn btn-primary" id="btnCreateSkill">+ 新建本地技能</button>
+          <button class="btn btn-secondary" id="btnAddSource">+ 接入外部支持库</button>
+          <button class="btn btn-ghost" id="btnRefreshSkills">⟳ 刷新索引</button>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <button class="subtab-btn active" data-skilltab="library">📚 公共技能库 (<span id="skillsCountLabel">0</span>)</button>
+        <button class="subtab-btn" data-skilltab="sources">🔌 外部支持库源 (<span id="sourcesCountLabel">0</span>)</button>
+        <button class="subtab-btn" data-skilltab="exttools">🛠️ 外部工具安全审核 (<span id="extToolsCountLabel">0</span>)</button>
+      </div>
+
+      <section id="skilltab-library" class="skilltab-pane active">
+        <div class="filter-bar">
+          <input type="text" id="skillSearchInput" placeholder="搜索技能名称、ID、标签或描述..." />
+          <select id="skillSourceFilter">
+            <option value="">全部来源</option>
+          </select>
+        </div>
+        <div id="skillsGrid" class="cards-grid"></div>
+      </section>
+
+      <section id="skilltab-sources" class="skilltab-pane">
+        <div id="sourcesList" class="stack-list"></div>
+      </section>
+
+      <section id="skilltab-exttools" class="skilltab-pane">
+        <div id="externalToolsList" class="stack-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modalBackdrop" class="modal-backdrop" style="display:none;">
+    <div class="modal-card" id="modalCard">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="btn btn-ghost btn-sm" id="modalCloseBtn">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="/static/app.js?v=2"></script>
+</body>
+</html>

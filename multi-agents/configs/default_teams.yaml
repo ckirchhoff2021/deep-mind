@@ -1,0 +1,49 @@
+teams:
+  - id: verified_engineering
+    name: 代码实现与交叉验证组
+    description: 架构师出设计 → 工程师独立沙箱编码实现 → 质疑官审风险 + 独立复核员拉取产物重跑测试 → 修订闭环 → 主持人交付。
+    mode: propose_verify
+    default_runtime: native_openai
+    max_rounds: 6
+    agent_ids:
+      - architect
+      - engineer
+      - critic
+      - verifier
+      - moderator
+
+  - id: architecture_roundtable
+    name: 技术方案圆桌评审团
+    description: 多视角并行提案、互相质询辩论、交叉核验关键假设，最终沉淀共识与取舍矩阵。
+    mode: roundtable_debate
+    default_runtime: native_openai
+    max_rounds: 5
+    agent_ids:
+      - architect
+      - researcher
+      - critic
+      - moderator
+
+  - id: deep_research_factcheck
+    name: 深度调研与事实核查组
+    description: 调研员收集一手信息，质疑官与独立复核员核对出处与数据一致性，支持双运行时混排。
+    mode: propose_verify
+    default_runtime: deepagents
+    max_rounds: 4
+    agent_ids:
+      - researcher
+      - critic
+      - verifier
+      - moderator
+
+  - id: free_brainstorm
+    name: 自由 @点名 协作群聊
+    description: 开放讨论室，支持 Agent 通过 @id 点名下一位发言者，人类随时插话引导。
+    mode: free_chat
+    default_runtime: native_openai
+    max_rounds: 6
+    agent_ids:
+      - architect
+      - researcher
+      - engineer
+      - critic

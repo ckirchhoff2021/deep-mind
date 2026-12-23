@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve symlinked bin/media-cli to actual repo root
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+REPO_ROOT="$(cd -P "$SCRIPT_DIR/.." && pwd)"
+
+RESEARCH_ROOT="${MEDIA_CLI_RESEARCH_ROOT:-/Users/chenxiang/Downloads/Git/research-cli}"
+VENV_PY="${MEDIA_CLI_PYTHON:-$RESEARCH_ROOT/.venv/bin/python}"
+
+if [ ! -x "$VENV_PY" ]; then
+  echo "media-cli error: Python runtime not found at $VENV_PY (set MEDIA_CLI_RESEARCH_ROOT or MEDIA_CLI_PYTHON)" >&2
+  exit 5
+fi
+
+# Isolate from caller's active venv so research-cli/.venv dependencies resolve cleanly
+unset PYTHONHOME VIRTUAL_ENV __PYVENV_LAUNCHER__
+export PYTHONPATH="$REPO_ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
+export MEDIA_CLI_ROOT="$REPO_ROOT"
+export MEDIA_CLI_RESEARCH_ROOT="$RESEARCH_ROOT"
+
+exec "$VENV_PY" -m media_cli "$@"

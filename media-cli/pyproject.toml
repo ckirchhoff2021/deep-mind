@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "media-cli"
+version = "0.1.0"
+description = "Agent-first unified multimedia CLI & MCP server reusing research-cli runtimes and credentials"
+readme = "README.md"
+requires-python = ">=3.12"
+
+[project.scripts]
+media-cli = "media_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+norecursedirs = ["outputs", ".git", "__pycache__"]
