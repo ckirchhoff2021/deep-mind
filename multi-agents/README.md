@@ -32,6 +32,52 @@
 
 ---
 
+## 架构与执行流程
+
+multi-agents 采用「bash 引导脚本 + Python 应用包」的两层结构，默认复用 research-cli 的虚拟环境，避免重复安装依赖。命令行入口名为 `mas`（multi-agents 的缩写）。
+
+### 执行链路
+
+```
+用户输入 mas
+    ↓
+shell 从 PATH 查找，命中 ~/.local/bin/mas（bash 启动脚本）
+    ↓
+脚本内容：exec "/path/to/multi-agents/run.sh" "$@"
+    ↓
+run.sh 解析项目根目录，按优先级查找 Python 解释器：
+  1. multi-agents/.venv/bin/python（自有 venv，如存在）
+  2. research-cli/.venv/bin/python（默认复用）
+  3. 系统 python3（兜底）
+    ↓
+设置 PYTHONPATH=src/ 与 RESEARCH_CLI_ROOT 环境变量
+    ↓
+无参数时默认启动 Web 服务：python -m multi_agents.cli serve --host 127.0.0.1 --port 8765
+有参数时：exec python -m multi_agents.cli "$@"
+    ↓
+进入 src/multi_agents/cli.py 的 main() → argparse 分发到各子命令
+    ↓
+serve  → 启动 FastAPI + Web 前端（端口 8765）
+auto   → 自治长任务调度器（里程碑拆解 + 交叉验证）
+catalog→ 汇总技能/工具/知识库统一能力清单
+kb     → 外部知识库管理
+repl   → 交互式终端
+```
+
+### 为什么不用 wheel 安装？
+
+与 media-cli 同理：
+- 默认复用 research-cli 的 `.venv` 和 `.env` 凭据，零额外安装即可运行
+- 开发迭代时改代码立即生效，无需重新打包
+- 自有依赖（FastAPI、DeepAgents、LangChain 等）直接安装在 research-cli 的 venv 中共享使用
+- `pyproject.toml` 中保留了 `[project.scripts] mas = "multi_agents.cli:main"` 标准入口，未来如需分发可直接 `pip install`
+
+### 安装全局命令
+
+通过 `bash scripts/install_cli.sh` 安装后，会在 `~/.local/bin/mas` 生成一个指向 `run.sh` 的 bash 包装脚本。安装后可通过 `which mas` 验证，应输出 `~/.local/bin/mas`。
+
+---
+
 ## 快速启动
 
 ### 1. 启动 Web 工作台与 FastAPI 服务
