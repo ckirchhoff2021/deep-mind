@@ -832,8 +832,50 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _print_chinese_help() -> None:
+    table = Table(title="mas — 自治多 Agent 协作与交叉验证 CLI 基础命令速查")
+    table.add_column("命令", style="cyan", no_wrap=True)
+    table.add_column("作用说明")
+    table.add_column("示例", style="dim")
+
+    rows = [
+        ("mas auto <任务>", "无人值守持续执行（自动拆里程碑 + 动态设计角色 + 交叉验证）", 'mas auto "设计任务队列" --runtime hybrid'),
+        ("mas repl", "交互式终端（支持 /plan /roles /add-role /steer /kb /catalog）", "mas repl --workdir . --runtime hybrid"),
+        ("mas resume <id>", "从暂停/Ctrl+C 中断的里程碑无损续跑", "mas resume sess-xxxxxxxxxx"),
+        ("mas sessions", "查看全部历史会话与里程碑进度", "mas sessions"),
+        ("mas inspect <id>", "查看指定会话的里程碑、动态角色与交付物", "mas inspect sess-xxxxxxxxxx"),
+        ("mas list-agents", "列出当前常驻 Agent 角色", "mas list-agents"),
+        ("mas list-skills", "列出全部公共技能（含 research-cli/skills）", "mas list-skills -q verify"),
+        ("mas catalog", "刷新并查看统一能力清单（技能+工具+知识库）", "mas catalog --show"),
+        ("mas kb", "查看、检索或接入本地外部知识库", 'mas kb --search "KV-Cache"'),
+        ("mas mlx", "管理本地 Qwen3.5 MLX 模型（4B / 9B 一键启停）", "mas mlx start 4b / mas mlx status"),
+        ("mas run", "经典固定轮次多 Agent 讨论", 'mas run -g "讨论方案" --mode roundtable_debate'),
+        ("mas serve", "启动 FastAPI + Web 可视化工作台", "mas serve --port 8788"),
+        ("mas help [子命令]", "查看总帮助或某个子命令的详细参数", "mas help auto"),
+    ]
+    for cmd, desc, ex in rows:
+        table.add_row(cmd, desc, ex)
+    console.print(table)
+    console.print(
+        "[dim]提示：直接输入 `mas \"复杂任务描述\"` 会快捷等同于 `mas auto \"复杂任务描述\"`；"
+        "全局参数 `--storage json` 可切换为纯 JSON 文件存储。[/dim]"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
+
+    # Handle bare `mas` and `mas help [subcommand]` cleanly without invoking Meta-Planner
+    if not raw_argv:
+        _print_chinese_help()
+        return 0
+    if raw_argv[0] in {"help", "usage", "commands"}:
+        if len(raw_argv) > 1 and raw_argv[1] in KNOWN_SUBCOMMANDS:
+            raw_argv = [raw_argv[1], "--help"]
+        else:
+            _print_chinese_help()
+            return 0
+
     # Shortcut: `mas "my complex task"` -> `mas auto "my complex task"`
     if raw_argv and not raw_argv[0].startswith("-") and raw_argv[0] not in KNOWN_SUBCOMMANDS:
         raw_argv = ["auto", *raw_argv]
