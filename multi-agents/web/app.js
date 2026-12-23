@@ -41,6 +41,7 @@ const state = {
   selectedToolCategory: "all",
   eventSource: null,
   streamingBuffers: {},
+  streamingRenderTimer: null,
 };
 
 // --- Theme Management ---
@@ -371,6 +372,43 @@ async function refreshActiveSession() {
   await reloadSessions();
 }
 
+function scheduleStreamingRender() {
+  if (state.streamingRenderTimer) return;
+  state.streamingRenderTimer = setTimeout(() => {
+    state.streamingRenderTimer = null;
+    updateStreamingBubblesOnly();
+  }, 120);
+}
+
+function updateStreamingBubblesOnly() {
+  const container = document.getElementById("messageTimeline");
+  if (!container) return;
+  const host = container.querySelector("#streamingBubblesHost");
+  if (!host) {
+    renderTimeline();
+    return;
+  }
+  const streamingList = Object.values(state.streamingBuffers);
+  host.innerHTML = streamingList
+    .map(
+      (buf) => `
+      <article class="msg-card streaming" data-stream-agent="${esc(buf.agent_id)}">
+        <div class="msg-head">
+          <div class="msg-sender">
+            <span>${esc(buf.agent_avatar)}</span>
+            <span>${esc(buf.agent_name)}</span>
+            <span class="pill pill-cyan">${esc(buf.runtime)} · 实时输出中</span>
+          </div>
+        </div>
+        <div class="msg-body md-content">${renderMarkdown(buf.text || "_正在思考并调用工具..._")}</div>
+      </article>`
+    )
+    .join("");
+  if (container.scrollHeight - container.scrollTop - container.clientHeight < 180) {
+    container.scrollTop = container.scrollHeight;
+  }
+}
+
 function connectEventStream(sessionId) {
   const es = new EventSource(`/api/sessions/${sessionId}/stream`);
   state.eventSource = es;
@@ -394,7 +432,7 @@ function connectEventStream(sessionId) {
         text: "",
       };
       renderStreamingBar(`⚡ Round ${data.round_num} [${data.phase}] ${data.agent_name} (${data.runtime}) 正在思考与执行...`);
-      renderTimeline();
+      scheduleStreamingRender();
     } else if (data.type === "token_delta") {
       const buf = state.streamingBuffers[data.agent_id] || {
         agent_id: data.agent_id,
@@ -407,7 +445,7 @@ function connectEventStream(sessionId) {
       };
       buf.text += data.delta || "";
       state.streamingBuffers[data.agent_id] = buf;
-      renderTimeline();
+      scheduleStreamingRender();
     } else if (data.type === "tool_call") {
       renderStreamingBar(`🔧 ${data.agent_name} 调用工具 ${data.tool_name} (${data.runtime})...`);
     } else if (data.type === "message") {
@@ -550,9 +588,10 @@ function renderTimeline() {
       </article>`;
   });
 
-  for (const buf of streamingList) {
-    parts.push(`
-      <article class="msg-card streaming">
+  const streamingHtml = streamingList
+    .map(
+      (buf) => `
+      <article class="msg-card streaming" data-stream-agent="${esc(buf.agent_id)}">
         <div class="msg-head">
           <div class="msg-sender">
             <span>${esc(buf.agent_avatar)}</span>
@@ -561,10 +600,11 @@ function renderTimeline() {
           </div>
         </div>
         <div class="msg-body md-content">${renderMarkdown(buf.text || "_正在思考并调用工具..._")}</div>
-      </article>`);
-  }
+      </article>`
+    )
+    .join("");
 
-  container.innerHTML = parts.join("");
+  container.innerHTML = parts.join("") + `<div id="streamingBubblesHost">${streamingHtml}</div>`;
   wireCodeCopyButtons(container);
   container.scrollTop = container.scrollHeight;
 }

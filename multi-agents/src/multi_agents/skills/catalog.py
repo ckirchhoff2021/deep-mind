@@ -89,6 +89,17 @@ class CapabilitiesCatalogManager:
 
     def sync_file(self) -> dict[str, Any]:
         data = self.build_catalog()
+        # Only rewrite disk file when content (excluding generated_at) actually changes
+        if self.catalog_path.exists():
+            try:
+                existing = yaml.safe_load(self.catalog_path.read_text(encoding="utf-8")) or {}
+                if isinstance(existing, dict):
+                    old_cmp = {k: v for k, v in existing.items() if k != "generated_at"}
+                    new_cmp = {k: v for k, v in data.items() if k != "generated_at"}
+                    if old_cmp == new_cmp:
+                        return existing
+            except Exception:
+                pass
         self.catalog_path.parent.mkdir(parents=True, exist_ok=True)
         rendered = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=120)
         self.catalog_path.write_text(rendered, encoding="utf-8")
