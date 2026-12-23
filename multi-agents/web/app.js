@@ -2169,10 +2169,16 @@ async function refreshMlxStatus() {
   return state.mlxModels;
 }
 
-async function showMlxModal() {
-  await refreshMlxStatus();
+function showMlxModal() {
+  // Open immediately (0ms) with cached state, then silently refresh in background
   openModal("⚡ 本地 Apple Silicon MLX 推理服务（Qwen3.5 4B / 9B 一键拉起）", `<div id="mlxModalBody"></div>`);
   renderMlxModalBody();
+
+  refreshMlxStatus()
+    .then(() => {
+      if (document.getElementById("mlxModalBody")) renderMlxModalBody();
+    })
+    .catch(() => {});
 
   state.mlxPollTimer = setInterval(async () => {
     try {

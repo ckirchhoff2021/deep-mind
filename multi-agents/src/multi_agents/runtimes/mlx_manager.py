@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import signal
+import socket
 import subprocess
 import threading
 import time
@@ -82,13 +83,17 @@ class LocalMLXManager:
         return self.settings.research_cli_root / ".venv" / "bin" / "python"
 
     def _probe_models_endpoint(self, port: int) -> tuple[bool, list[str]]:
+        # Ultra-fast local TCP pre-check (<1ms on ECONNREFUSED) before HTTP request
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.08):
+                pass
+        except OSError:
+            return False, []
+
         url = f"http://127.0.0.1:{port}/v1/models"
         try:
-            resp = httpx.get(
-                url,
-                headers={"Authorization": "Bearer sk-optiq-local"},
-                timeout=1.0,
-            )
+            with httpx.Client(trust_env=False, timeout=0.6) as client:
+                resp = client.get(url, headers={"Authorization": "Bearer sk-optiq-local"})
             if resp.status_code == 200:
                 payload = resp.json()
                 ids = [
