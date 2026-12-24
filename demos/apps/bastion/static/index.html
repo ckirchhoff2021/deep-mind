@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER BASTION 3D · 星际浮空要塞</title>
+  <link rel="stylesheet" href="static/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="popups"></div>
+
+  <!-- 顶部战术状态栏 -->
+  <header class="topbar glass">
+    <div class="top-left">
+      <a class="home-link" href="../../" title="返回 Demos Hub">← Hub</a>
+      <div class="res-pill energy" title="以太能源">⚡ <b id="hudEnergy">260</b></div>
+      <div class="res-pill hp" title="中央核心护盾生命">❤️ <b id="hudHp">20 / 20</b></div>
+      <div class="res-pill wave">🌊 WAVE <b id="hudWave">1 / 15</b></div>
+      <div class="res-pill score">🏆 <b id="hudScore">0</b></div>
+      <span class="phase-tag" id="hudPhase">筹备期 · 自由迷宫建造</span>
+    </div>
+
+    <div class="top-right">
+      <button class="wave-btn" id="btnStartWave">⚔️ 发起第 1 波 [Space]</button>
+      <button class="icon-btn" id="btnSpeed" title="切换 1× / 2× 战斗速度">1×</button>
+      <button class="icon-btn" id="btnSaveModal" title="战局存读档 / 新地图">💾 存档/地图</button>
+      <button class="icon-btn active" id="btnSound" title="开启/关闭音效">🔊</button>
+      <span class="fps-pill" id="hudFps">60 FPS</span>
+    </div>
+  </header>
+
+  <!-- 左侧已收集科技遗物条 -->
+  <aside class="relic-bar" id="relicBar"></aside>
+
+  <!-- 右侧建筑详情 & 升级/专精面板（选中已建炮塔时弹出） -->
+  <aside class="inspector glass" id="inspector">
+    <div class="insp-head">
+      <div>
+        <div class="insp-title" id="inspTitle">🔫 脉冲加农炮</div>
+        <div class="insp-badges" id="inspBadges"></div>
+      </div>
+      <button class="close-btn" id="btnCloseInsp">✕</button>
+    </div>
+
+    <div class="insp-stats" id="inspStats"></div>
+    <div class="insp-actions" id="inspActions"></div>
+  </aside>
+
+  <!-- 中央动态事件横幅 -->
+  <div class="banner" id="banner"></div>
+
+  <!-- 底部操作提示条 -->
+  <div class="tooltip-bar glass" id="tooltipBar">
+    💡 选建筑后点击六边形部署 · <b>青色晶矿</b>建采掘塔 · <b>紫色高地</b>+25% 射程 · <b>右键拖动</b>旋转视角
+  </div>
+
+  <!-- 底部建造 + 指挥官主动技能栏 -->
+  <footer class="bottom-dock glass">
+    <div class="build-group" id="buildDock"></div>
+    <div class="dock-sep"></div>
+    <div class="skill-group" id="skillDock">
+      <button class="skill-btn" data-skill="orbital" id="skOrbital" title="选定落点召唤从天而降的离子光柱 (Q)">
+        <span class="hotkey">Q</span>
+        <span class="sk-icon">☄️</span>
+        <span class="sk-name">轨道离子炮</span>
+        <span class="sk-cd" id="cdOrbital"></span>
+      </button>
+      <button class="skill-btn" data-skill="emp" id="skEmp" title="选定区域冻结敌军 4.5s 并清空护盾 (W)">
+        <span class="hotkey">W</span>
+        <span class="sk-icon">❄️</span>
+        <span class="sk-name">EMP 静滞</span>
+        <span class="sk-cd" id="cdEmp"></span>
+      </button>
+      <button class="skill-btn" data-skill="overdrive" id="skOverdrive" title="全岛炮塔 8 秒内射速翻倍 (E)">
+        <span class="hotkey">E</span>
+        <span class="sk-icon">⚡</span>
+        <span class="sk-name">全域超频</span>
+        <span class="sk-cd" id="cdOverdrive"></span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 1. 肉鸽科技遗物 3 选 1 弹窗 -->
+  <div class="overlay" id="relicOverlay">
+    <div class="modal wide glass">
+      <div class="modal-kicker">WAVE CLEARED · ROGUELITE TECH PROTOCOL</div>
+      <h2 class="modal-title">选择一项科技遗物强化防线</h2>
+      <p class="modal-sub" id="relicWaveBonus">波次奖励 +100 能源</p>
+      <div class="relic-cards" id="relicChoices"></div>
+    </div>
+  </div>
+
+  <!-- 2. 存读档 & 战役地图配置弹窗 -->
+  <div class="overlay" id="saveOverlay">
+    <div class="modal glass">
+      <div class="modal-head">
+        <h2>💾 战局存读档 &amp; 浮岛战役</h2>
+        <button class="close-btn" id="btnCloseSave">✕</button>
+      </div>
+
+      <div class="save-section">
+        <div class="sec-label">保存当前进度（随时续玩）</div>
+        <div class="row-input">
+          <input type="text" id="saveNameInput" placeholder="存档名称（如 第6波高地流）" />
+          <button class="primary-btn small" id="btnDoSave">💾 立即存档</button>
+        </div>
+        <div class="save-list" id="saveList"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="save-section">
+        <div class="sec-label">开启新战役（可自定义随机浮岛种子）</div>
+        <div class="diff-row" id="diffRow">
+          <button class="diff-btn active" data-diff="standard">标准防线 (15波)</button>
+          <button class="diff-btn" data-diff="hard">战术困难 (15波)</button>
+          <button class="diff-btn" data-diff="endless">无尽噩梦</button>
+        </div>
+        <div class="row-input">
+          <input type="number" id="seedInput" value="2026" />
+          <button class="icon-btn" id="btnRandSeed">🎲 随机种子</button>
+          <button class="primary-btn small" id="btnNewCampaign">🚀 开始新战局</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 胜利 / 失败战报与排行榜弹窗 -->
+  <div class="overlay" id="endOverlay">
+    <div class="modal glass">
+      <div class="modal-kicker" id="endKicker">CAMPAIGN COMPLETE</div>
+      <h2 class="modal-title" id="endTitle">🏆 防线大捷！</h2>
+      <div class="end-stats">
+        <div><span>最终得分</span><strong id="endScore">0</strong></div>
+        <div><span>到达波次</span><strong id="endWave">1</strong></div>
+        <div><span>总击杀数</span><strong id="endKills">0</strong></div>
+        <div><span>收集遗物</span><strong id="endRelics">0</strong></div>
+      </div>
+      <div class="row-input">
+        <input type="text" id="commanderInput" value="COMMANDER" maxlength="16" placeholder="输入指挥官代号" />
+        <button class="primary-btn small" id="btnSubmitScore">🏆 上传战绩</button>
+      </div>
+      <div class="submit-msg" id="endSubmitMsg"></div>
+      <div class="lb-box">
+        <div class="sec-label">🏆 星际指挥官排行榜</div>
+        <div class="lb-list" id="lbList"></div>
+      </div>
+      <button class="primary-btn" id="btnPlayAgain">↺ 开启新一轮战役</button>
+    </div>
+  </div>
+
+  <script type="module" src="static/main.js"></script>
+</body>
+</html>

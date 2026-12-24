@@ -1,0 +1,399 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-serif: "Newsreader", "Georgia", "Songti SC", "Noto Serif SC", serif;
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+    /* Default Theme: 暖纸琥珀 (Warm Paper) */
+    --theme-page: #FAF9F6;
+    --theme-sidebar: #F5F3EE;
+    --theme-header: rgba(250, 249, 246, 0.92);
+    --theme-card: #FFFFFF;
+    --theme-subtle: #F7F5F0;
+    --theme-border: #E7E5E4;
+    --theme-text: #1C1917;
+    --theme-text-muted: #57534E;
+    --theme-accent: #D97706;
+    --theme-accent-soft: #FEF3C7;
+    --theme-accent-border: #FCD34D;
+    --theme-accent-text: #78350F;
+    --theme-primary-bg: #1C1917;
+    --theme-primary-hover: #292524;
+    --theme-primary-text: #FFFFFF;
+    --theme-progress: #10B981;
+  }
+
+  /* Theme 2: 清泉靛蓝 (Ocean Indigo) */
+  :root[data-theme="ocean"] {
+    --theme-page: #F4F8FC;
+    --theme-sidebar: #EAF2FA;
+    --theme-header: rgba(244, 248, 252, 0.92);
+    --theme-card: #FFFFFF;
+    --theme-subtle: #EEF5FC;
+    --theme-border: #D4E2F0;
+    --theme-text: #0F172A;
+    --theme-text-muted: #475569;
+    --theme-accent: #2563EB;
+    --theme-accent-soft: #DBEAFE;
+    --theme-accent-border: #93C5FD;
+    --theme-accent-text: #1E3A8A;
+    --theme-primary-bg: #1D4ED8;
+    --theme-primary-hover: #1E40AF;
+    --theme-primary-text: #FFFFFF;
+    --theme-progress: #2563EB;
+  }
+
+  /* Theme 3: 森林翡翠 (Forest Emerald) */
+  :root[data-theme="forest"] {
+    --theme-page: #F3F9F5;
+    --theme-sidebar: #E8F3EC;
+    --theme-header: rgba(243, 249, 245, 0.92);
+    --theme-card: #FFFFFF;
+    --theme-subtle: #ECF6F0;
+    --theme-border: #CFE4D6;
+    --theme-text: #0F241A;
+    --theme-text-muted: #3F5D4E;
+    --theme-accent: #059669;
+    --theme-accent-soft: #D1FAE5;
+    --theme-accent-border: #6EE7B7;
+    --theme-accent-text: #064E3B;
+    --theme-primary-bg: #047857;
+    --theme-primary-hover: #065F46;
+    --theme-primary-text: #FFFFFF;
+    --theme-progress: #059669;
+  }
+
+  /* Theme 4: 暮光紫韵 (Twilight Violet) */
+  :root[data-theme="violet"] {
+    --theme-page: #F8F5FC;
+    --theme-sidebar: #EFEAF8;
+    --theme-header: rgba(248, 245, 252, 0.92);
+    --theme-card: #FFFFFF;
+    --theme-subtle: #F3EEFA;
+    --theme-border: #DFD5F2;
+    --theme-text: #1E1533;
+    --theme-text-muted: #594C73;
+    --theme-accent: #7C3AED;
+    --theme-accent-soft: #EDE9FE;
+    --theme-accent-border: #C4B5FD;
+    --theme-accent-text: #4C1D95;
+    --theme-primary-bg: #6D28D9;
+    --theme-primary-hover: #5B21B6;
+    --theme-primary-text: #FFFFFF;
+    --theme-progress: #7C3AED;
+  }
+
+  /* Theme 5: 极简深空 (Midnight Dark) */
+  :root[data-theme="midnight"] {
+    --theme-page: #0B1120;
+    --theme-sidebar: #0F172A;
+    --theme-header: rgba(11, 17, 32, 0.9);
+    --theme-card: #131C31;
+    --theme-subtle: #19243D;
+    --theme-border: #253352;
+    --theme-text: #E2E8F0;
+    --theme-text-muted: #94A3B8;
+    --theme-accent: #38BDF8;
+    --theme-accent-soft: rgba(56, 189, 248, 0.16);
+    --theme-accent-border: rgba(56, 189, 248, 0.45);
+    --theme-accent-text: #BAE6FD;
+    --theme-primary-bg: #0EA5E9;
+    --theme-primary-hover: #0284C7;
+    --theme-primary-text: #082F49;
+    --theme-progress: #38BDF8;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--theme-page);
+    color: var(--theme-text);
+    line-height: 1.75;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Semantic theme helper classes */
+.theme-page {
+  background-color: var(--theme-page);
+  color: var(--theme-text);
+}
+.theme-sidebar {
+  background-color: var(--theme-sidebar);
+  border-color: var(--theme-border);
+}
+.theme-header {
+  background-color: var(--theme-header);
+  border-color: var(--theme-border);
+}
+.theme-active-nav {
+  background-color: var(--theme-accent-soft);
+  color: var(--theme-accent-text);
+  border-color: var(--theme-accent-border);
+}
+.theme-primary-btn {
+  background-color: var(--theme-primary-bg);
+  color: var(--theme-primary-text);
+}
+.theme-primary-btn:hover {
+  background-color: var(--theme-primary-hover);
+}
+.theme-progress-bar {
+  background-color: var(--theme-progress);
+}
+
+/* =====================================================================
+ * 全站色彩主题无缝适配（让正文卡片、公式、表格、图解、自测题随主题联动）
+ * ===================================================================== */
+:root[data-theme="ocean"] .bg-amber-100\/80,
+:root[data-theme="ocean"] .bg-amber-50 {
+  background-color: #DBEAFE;
+  border-color: #93C5FD;
+  color: #1E3A8A;
+}
+
+:root[data-theme="forest"] .bg-amber-100\/80,
+:root[data-theme="forest"] .bg-amber-50 {
+  background-color: #D1FAE5;
+  border-color: #6EE7B7;
+  color: #064E3B;
+}
+
+:root[data-theme="violet"] .bg-amber-100\/80,
+:root[data-theme="violet"] .bg-amber-50 {
+  background-color: #EDE9FE;
+  border-color: #C4B5FD;
+  color: #4C1D95;
+}
+
+/* 极简深空（Midnight Dark）完整高对比暗色适配 */
+:root[data-theme="midnight"] .bg-white,
+:root[data-theme="midnight"] .bg-\[\#FDFCF9\],
+:root[data-theme="midnight"] .bg-\[\#FCFBF9\] {
+  background-color: #131C31 !important;
+  color: #E2E8F0 !important;
+}
+
+:root[data-theme="midnight"] .bg-stone-50,
+:root[data-theme="midnight"] .bg-stone-50\/90,
+:root[data-theme="midnight"] .bg-stone-50\/80,
+:root[data-theme="midnight"] .bg-stone-50\/70,
+:root[data-theme="midnight"] .bg-stone-50\/50,
+:root[data-theme="midnight"] .bg-stone-50\/30,
+:root[data-theme="midnight"] .bg-stone-100,
+:root[data-theme="midnight"] .bg-stone-100\/80,
+:root[data-theme="midnight"] .bg-stone-100\/90 {
+  background-color: #19243D !important;
+}
+
+:root[data-theme="midnight"] .border-stone-100,
+:root[data-theme="midnight"] .border-stone-200,
+:root[data-theme="midnight"] .border-stone-200\/80,
+:root[data-theme="midnight"] .border-stone-200\/90,
+:root[data-theme="midnight"] .border-stone-300,
+:root[data-theme="midnight"] .border-stone-300\/90,
+:root[data-theme="midnight"] .divide-stone-100 > :not(:last-child) {
+  border-color: #253352 !important;
+}
+
+:root[data-theme="midnight"] .text-stone-950,
+:root[data-theme="midnight"] .text-stone-900 {
+  color: #F8FAFC !important;
+}
+:root[data-theme="midnight"] .text-stone-800,
+:root[data-theme="midnight"] .text-stone-700 {
+  color: #CBD5E1 !important;
+}
+:root[data-theme="midnight"] .text-stone-600,
+:root[data-theme="midnight"] .text-stone-500 {
+  color: #94A3B8 !important;
+}
+:root[data-theme="midnight"] .text-stone-400 {
+  color: #64748B !important;
+}
+
+/* 暗色模式下语义 Callout、手算卡片与公式符号卡 */
+:root[data-theme="midnight"] .bg-amber-50\/70,
+:root[data-theme="midnight"] .bg-amber-50,
+:root[data-theme="midnight"] .bg-amber-50\/40 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #FDE68A !important;
+}
+:root[data-theme="midnight"] .text-amber-950,
+:root[data-theme="midnight"] .text-amber-900,
+:root[data-theme="midnight"] .text-amber-800 {
+  color: #FCD34D !important;
+}
+
+:root[data-theme="midnight"] .bg-indigo-50\/60 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  color: #E0E7FF !important;
+}
+:root[data-theme="midnight"] .text-indigo-950 {
+  color: #C7D2FE !important;
+}
+
+:root[data-theme="midnight"] .bg-rose-50\/65,
+:root[data-theme="midnight"] .bg-rose-50,
+:root[data-theme="midnight"] .bg-rose-50\/45 {
+  background-color: rgba(244, 63, 94, 0.13) !important;
+  border-color: rgba(251, 113, 133, 0.35) !important;
+  color: #FFE4E6 !important;
+}
+:root[data-theme="midnight"] .text-rose-950,
+:root[data-theme="midnight"] .text-rose-900,
+:root[data-theme="midnight"] .text-rose-700 {
+  color: #FDA4AF !important;
+}
+
+:root[data-theme="midnight"] .bg-emerald-50\/60,
+:root[data-theme="midnight"] .bg-emerald-50,
+:root[data-theme="midnight"] .bg-emerald-50\/70 {
+  background-color: rgba(16, 185, 129, 0.13) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #D1FAE5 !important;
+}
+:root[data-theme="midnight"] .text-emerald-950,
+:root[data-theme="midnight"] .text-emerald-900,
+:root[data-theme="midnight"] .text-emerald-800,
+:root[data-theme="midnight"] .text-emerald-700 {
+  color: #6EE7B7 !important;
+}
+
+:root[data-theme="midnight"] .bg-sky-50 {
+  background-color: rgba(56, 189, 248, 0.13) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  color: #BAE6FD !important;
+}
+:root[data-theme="midnight"] .bg-violet-50 {
+  background-color: rgba(139, 92, 246, 0.14) !important;
+  border-color: rgba(167, 139, 250, 0.35) !important;
+  color: #DDD6FE !important;
+}
+
+:root[data-theme="midnight"] .bg-teal-50\/45,
+:root[data-theme="midnight"] .bg-teal-50\/90 {
+  background-color: rgba(20, 184, 166, 0.12) !important;
+  border-color: rgba(45, 212, 191, 0.32) !important;
+}
+:root[data-theme="midnight"] .text-teal-950,
+:root[data-theme="midnight"] .text-teal-800\/80,
+:root[data-theme="midnight"] .text-teal-700 {
+  color: #5EEAD4 !important;
+}
+
+:root[data-theme="midnight"] .bg-white\/85,
+:root[data-theme="midnight"] .bg-white\/80 {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  color: #E2E8F0 !important;
+}
+
+/* 暗色模式下让浅底 SVG 图解保持清爽可读画布 */
+:root[data-theme="midnight"] figure svg {
+  background-color: #F8FAFC;
+  border-radius: 0.75rem;
+  padding: 0.35rem;
+}
+
+/* 章节正文宽敞舒适的呼吸感排版 */
+.chapter-prose article {
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.chapter-prose article > * + * {
+  margin-top: 1.5rem;
+}
+
+.chapter-prose h2 {
+  margin-top: 2.75rem !important;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--theme-border);
+  font-size: 1.6rem;
+}
+
+/* Distill-inspired editorial math & prose styling */
+.editorial-heading {
+  font-family: var(--font-serif);
+}
+
+/* 精雕细琢的 KaTeX 学术级公式排版 */
+.rl-inline-math .katex {
+  font-size: 1.02em;
+  padding: 0 0.14em;
+  color: inherit;
+}
+
+.rl-block-math {
+  padding: 0.2rem 0;
+}
+
+.rl-block-math .katex-display {
+  margin: 0.25rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0.25rem;
+}
+
+.rl-block-math .katex {
+  font-size: 1.08em;
+  line-height: 1.5;
+}
+
+/* 公式内中文字符统一使用清晰无衬线字体，避免锯齿与大小不协调 */
+.katex .cjk_fallback,
+.katex .mtext {
+  font-family: var(--font-sans) !important;
+  font-size: 0.88em;
+}
+
+:root[data-theme="midnight"] .katex {
+  color: #F1F5F9;
+}
+
+:root[data-theme="midnight"] .bg-\[\#FAF9F7\] {
+  background-color: #162036 !important;
+}
+
+:root[data-theme="midnight"] .border-indigo-200\/80,
+:root[data-theme="midnight"] .border-indigo-200\/70 {
+  border-color: rgba(129, 140, 248, 0.3) !important;
+}
+
+:root[data-theme="midnight"] .bg-indigo-50\/70 {
+  background-color: rgba(99, 102, 241, 0.16) !important;
+}
+
+/* 暗色下正文表格高亮 */
+:root[data-theme="midnight"] table thead tr {
+  background-color: #19243D !important;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D6D3D1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #A8A29E;
+}
+
+:root[data-theme="midnight"] ::-webkit-scrollbar-thumb,
+.lab-dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}

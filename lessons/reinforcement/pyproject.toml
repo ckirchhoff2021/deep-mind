@@ -1,0 +1,9 @@
+[project]
+name = "rl-course"
+version = "0.1.0"
+description = "完整的强化学习交互式课程：从基础概念、传统算法到深度强化学习与大模型 RLHF/DPO/GRPO"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "numpy>=1.24.0",
+    "torch>=2.2.0",
+]

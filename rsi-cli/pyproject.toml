@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rsi-cli"
+version = "0.1.0"
+description = "A modular, safety-guarded Recursive Self-Improvement (RSI) framework and CLI"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+  { name = "RSI-CLI Contributors" }
+]
+dependencies = [
+  "python-dotenv>=1.2.2",
+]
+
+[project.scripts]
+rsi = "rsi_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

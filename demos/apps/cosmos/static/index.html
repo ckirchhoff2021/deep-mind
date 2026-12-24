@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmos Lab · 宇宙奇观与 GPU 粒子实验室</title>
+  <link rel="stylesheet" href="static/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <!-- 极简顶部栏：左侧品牌，右侧工具按钮（不再重复放模式导航） -->
+  <header class="topbar glass">
+    <div class="brand">
+      <a class="home-link" href="../../" title="返回 Demos Hub">← Hub</a>
+      <div class="brand-badge">🌌</div>
+      <div class="brand-text">
+        <div class="brand-title">Cosmos Lab</div>
+        <div class="brand-sub" id="modeSubtitle">广义相对论黑洞 · 引力透镜、多普勒吸积盘与潮汐撕裂</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <span class="pill" id="statFps">60 FPS</span>
+      <span class="pill" id="statParticles">GLSL RAYMARCH</span>
+      <button class="icon-btn" id="btnAudio" title="开启/关闭深空氛围配乐">🔇 配乐</button>
+      <button class="icon-btn active" id="btnBloom" title="切换电影级泛光">✨ 泛光</button>
+      <button class="icon-btn" id="btnPause" title="暂停/继续演化">⏸️</button>
+      <button class="icon-btn" id="btnShot" title="保存高清 PNG 截图">📸</button>
+      <button class="icon-btn active" id="btnTogglePanel" title="展开/收起右侧参数抽屉">🎛️ 参数</button>
+    </div>
+  </header>
+
+  <!-- 唯一单侧参数抽屉（右侧浮动，只放当前场景参数，无冗余导航） -->
+  <aside class="drawer glass" id="drawer">
+    <!-- 1. 引力黑洞 -->
+    <div class="panel-group active" data-panel="blackhole">
+      <div class="section-title">🕳️ 广义相对论参数</div>
+      <div class="control">
+        <label><span>黑洞质量 (10⁶ M☉)</span><b id="valMass">4.3</b></label>
+        <input type="range" id="bhMass" min="0.5" max="2.0" step="0.05" value="1.0" />
+      </div>
+      <div class="control">
+        <label><span>克尔自旋 (Kerr a*)</span><b id="valSpin">0.72</b></label>
+        <input type="range" id="bhSpin" min="0.0" max="0.98" step="0.02" value="0.72" />
+      </div>
+      <div class="control">
+        <label><span>吸积盘温度</span><b id="valTemp">1.05</b></label>
+        <input type="range" id="bhTemp" min="0.4" max="1.8" step="0.05" value="1.05" />
+      </div>
+      <div class="control">
+        <label><span>引力透镜强度</span><b id="valLens">1.00</b></label>
+        <input type="range" id="bhLens" min="0.3" max="1.6" step="0.05" value="1.0" />
+      </div>
+      <div class="control">
+        <label><span>多普勒聚束效应</span><b id="valDoppler">0.85</b></label>
+        <input type="range" id="bhDoppler" min="0.0" max="1.2" step="0.05" value="0.85" />
+      </div>
+      <div class="control">
+        <label><span>相对论双极喷流</span><b id="valJet">0.32</b></label>
+        <input type="range" id="bhJet" min="0.0" max="1.2" step="0.04" value="0.32" />
+      </div>
+      <div class="btn-grid">
+        <button class="action-btn accent" id="btnLaunchStar">☄️ 发射恒星 (潮汐撕裂)</button>
+        <button class="action-btn" id="btnToggleRings">📐 科学视界标注环</button>
+      </div>
+      <div class="section-title">🎥 电影机位</div>
+      <div class="cam-grid">
+        <button class="chip-btn" data-cam="gargantua">卡冈图雅</button>
+        <button class="chip-btn" data-cam="photon">光子环近景</button>
+        <button class="chip-btn" data-cam="polar">极轴喷流</button>
+        <button class="chip-btn danger" data-cam="freefall">坠入视界</button>
+      </div>
+      <div class="telemetry-card">
+        <div class="tel-row"><span>史瓦西半径 rₛ</span><b id="telRs">1.27 × 10⁷ km</b></div>
+        <div class="tel-row"><span>最内稳定轨 ISCO</span><b id="telIsco">1.65 rₛ</b></div>
+        <div class="tel-row"><span>轨道速率 v/c</span><b id="telVel">0.55 c</b></div>
+        <div class="tel-row"><span>引力时间膨胀</span><b id="telDilation">0.94×</b></div>
+      </div>
+    </div>
+
+    <!-- 2. 螺旋星系 -->
+    <div class="panel-group" data-panel="galaxy">
+      <div class="section-title">🌀 螺旋星系 (120,000 粒子)</div>
+      <div class="control">
+        <label><span>旋臂数量</span><b id="valArms">4</b></label>
+        <input type="range" id="galArms" min="2" max="6" step="1" value="4" />
+      </div>
+      <div class="control">
+        <label><span>旋臂缠绕度</span><b id="valTwist">3.8</b></label>
+        <input type="range" id="galTwist" min="1.2" max="7.0" step="0.1" value="3.8" />
+      </div>
+      <div class="control">
+        <label><span>中心核球比例</span><b id="valCore">0.24</b></label>
+        <input type="range" id="galCore" min="0.08" max="0.45" step="0.02" value="0.24" />
+      </div>
+      <div class="control">
+        <label><span>星系自转速度</span><b id="valGalSpeed">0.55</b></label>
+        <input type="range" id="galSpeed" min="0.0" max="2.0" step="0.05" value="0.55" />
+      </div>
+      <div class="section-title">🎨 光谱配色</div>
+      <div class="cam-grid">
+        <button class="chip-btn active" data-palette="milkyway">银河金蓝</button>
+        <button class="chip-btn" data-palette="andromeda">仙女紫青</button>
+        <button class="chip-btn" data-palette="sombrero">草帽琥珀</button>
+        <button class="chip-btn" data-palette="starburst">星暴品红</button>
+      </div>
+      <div class="btn-grid">
+        <button class="action-btn accent" id="btnGalaxyWave">🌊 发射引力密度波</button>
+        <button class="action-btn" id="btnRegenGalaxy">🎲 随机重塑星系</button>
+      </div>
+    </div>
+
+    <!-- 3. 双星系碰撞 -->
+    <div class="panel-group" data-panel="collision">
+      <div class="section-title">💥 双星系引力碰撞 (90,000)</div>
+      <div class="control">
+        <label><span>演化速率</span><b id="valColSpeed">1.00</b></label>
+        <input type="range" id="colSpeed" min="0.2" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="control">
+        <label><span>引力耦合强度</span><b id="valColGrav">1.00</b></label>
+        <input type="range" id="colGrav" min="0.4" max="2.0" step="0.1" value="1.0" />
+      </div>
+      <div class="telemetry-card">
+        <div class="tel-row"><span>演化纪元</span><b id="colEpoch">0 Myr</b></div>
+        <div class="tel-row"><span>双核间距</span><b id="colDist">28.0 kly</b></div>
+        <div class="tel-row"><span>碰撞阶段</span><b id="colPhase">首次引力捕获</b></div>
+      </div>
+      <div class="btn-grid">
+        <button class="action-btn accent" id="btnResetCollision">↺ 重置星系碰撞</button>
+        <button class="action-btn" id="btnBurstCollision">⚡ 注入潮汐加速</button>
+      </div>
+    </div>
+
+    <!-- 4. 超新星与引力奇点 -->
+    <div class="panel-group" data-panel="supernova">
+      <div class="section-title">✨ 超新星与引力场 (80,000)</div>
+      <div class="control">
+        <label><span>星云卷曲湍流</span><b id="valSnTurb">1.10</b></label>
+        <input type="range" id="snTurb" min="0.2" max="2.5" step="0.1" value="1.1" />
+      </div>
+      <div class="control">
+        <label><span>引力阱强度</span><b id="valSnGrav">1.20</b></label>
+        <input type="range" id="snGrav" min="0.3" max="2.8" step="0.1" value="1.2" />
+      </div>
+      <div class="section-title">🎨 星云光谱</div>
+      <div class="cam-grid">
+        <button class="chip-btn active" data-snpalette="nebula">蟹状星云</button>
+        <button class="chip-btn" data-snpalette="quantum">量子极光</button>
+        <button class="chip-btn" data-snpalette="solar">恒星耀斑</button>
+        <button class="chip-btn" data-snpalette="void">暗物质紫</button>
+      </div>
+      <div class="btn-grid">
+        <button class="action-btn accent" id="btnDetonate">💥 引爆超新星</button>
+        <button class="action-btn" id="btnVortex">🌀 引力旋涡坍缩</button>
+      </div>
+      <p class="hint">按住 <b>Shift + 拖动</b> 生成 3D 引力奇点吸引粒子流。</p>
+    </div>
+
+    <!-- 5. 虫洞时空隧道（新增） -->
+    <div class="panel-group" data-panel="wormhole">
+      <div class="section-title">🌪️ 爱因斯坦-罗森虫洞隧道</div>
+      <div class="control">
+        <label><span>曲速穿越速率</span><b id="valWhSpeed">1.20</b></label>
+        <input type="range" id="whSpeed" min="0.2" max="3.0" step="0.1" value="1.2" />
+      </div>
+      <div class="control">
+        <label><span>时空扭曲度</span><b id="valWhTwist">1.35</b></label>
+        <input type="range" id="whTwist" min="0.2" max="3.0" step="0.05" value="1.35" />
+      </div>
+      <div class="control">
+        <label><span>时空色散频移</span><b id="valWhChroma">1.00</b></label>
+        <input type="range" id="whChroma" min="0.0" max="2.0" step="0.05" value="1.0" />
+      </div>
+      <div class="btn-grid">
+        <button class="action-btn accent" id="btnWarpSurge">⚡ 触发超光速曲速脉冲</button>
+      </div>
+      <p class="hint">3D 弯曲时空隧道 + 32,000 相对论等离子流粒子，拖拽视角观察喉道引力折弯。</p>
+    </div>
+
+    <!-- 6. 脉冲星磁层（新增） -->
+    <div class="panel-group" data-panel="pulsar">
+      <div class="section-title">💫 毫秒脉冲星磁层 (60,000)</div>
+      <div class="control">
+        <label><span>中子星自转频率</span><b id="valPulSpin">1.30</b></label>
+        <input type="range" id="pulSpin" min="0.2" max="3.5" step="0.1" value="1.3" />
+      </div>
+      <div class="control">
+        <label><span>磁轴倾角</span><b id="valPulTilt">0.52</b></label>
+        <input type="range" id="pulTilt" min="0.1" max="1.25" step="0.04" value="0.52" />
+      </div>
+      <div class="control">
+        <label><span>伽马灯塔喷流强度</span><b id="valPulBeam">1.15</b></label>
+        <input type="range" id="pulBeam" min="0.3" max="2.0" step="0.05" value="1.15" />
+      </div>
+      <div class="btn-grid">
+        <button class="action-btn accent" id="btnGlitchBurst">⚡ 触发星震脉冲耀斑 (Glitch)</button>
+      </div>
+      <p class="hint">实时偶极磁力线等离子体流 + 双极相对论灯塔扫描波束。</p>
+    </div>
+
+    <!-- 7. 双星吸积流（新增） -->
+    <div class="panel-group" data-panel="binary">
+      <div class="section-title">🪐 双星洛希瓣吸积流 (65,000)</div>
+      <div class="control">
+        <label><span>双星公转速度</span><b id="valBinSpeed">1.00</b></label>
+        <input type="range" id="binSpeed" min="0.2" max="2.6" step="0.1" value="1.0" />
+      </div>
+      <div class="control">
+        <label><span>物质流溢率</span><b id="valBinFlow">1.10</b></label>
+        <input type="range" id="binFlow" min="0.4" max="2.2" step="0.1" value="1.1" />
+      </div>
+      <div class="btn-grid">
+        <button class="action-btn accent" id="btnNovaFlare">💥 触发致密星新星闪耀</button>
+      </div>
+      <p class="hint">红巨星物质经第一拉格朗日点 L1 源源不断坠入伴星蓝白吸积盘。</p>
+    </div>
+
+    <!-- 通用画质设置 -->
+    <div class="divider"></div>
+    <div class="section-title">⚙️ 渲染画质</div>
+    <div class="control">
+      <label><span>泛光强度 (Bloom)</span><b id="valBloom">0.90</b></label>
+      <input type="range" id="bloomRange" min="0.0" max="1.8" step="0.05" value="0.90" />
+    </div>
+    <div class="cam-grid">
+      <button class="chip-btn" data-qual="0.75">性能</button>
+      <button class="chip-btn active" data-qual="1.0">均衡</button>
+      <button class="chip-btn" data-qual="1.5">超清</button>
+      <button class="chip-btn" id="btnSavePreset">💾 存预设</button>
+    </div>
+
+    <details class="preset-details">
+      <summary>📚 已保存预设</summary>
+      <div class="preset-list" id="presetList"></div>
+    </details>
+  </aside>
+
+  <!-- 唯一主导航：底部居中浮动 Dock（7 大宇宙奇观一键切换） -->
+  <nav class="dock glass" id="modeSwitcher">
+    <button class="dock-btn active" data-mode="blackhole">🕳️ 引力黑洞</button>
+    <button class="dock-btn" data-mode="galaxy">🌀 螺旋星系</button>
+    <button class="dock-btn" data-mode="collision">💥 星系碰撞</button>
+    <button class="dock-btn" data-mode="supernova">✨ 超新星</button>
+    <button class="dock-btn" data-mode="wormhole">🌪️ 虫洞隧道</button>
+    <button class="dock-btn" data-mode="pulsar">💫 脉冲星磁层</button>
+    <button class="dock-btn" data-mode="binary">🪐 双星吸积</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="static/main.js"></script>
+</body>
+</html>

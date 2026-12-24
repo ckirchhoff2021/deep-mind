@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGL / Three.js 3D Demos Hub</title>
+  <style>
+    :root {
+      --bg: #040611;
+      --card: rgba(12, 18, 38, 0.72);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --violet: #a855f7;
+      --amber: #fb923c;
+      --pink: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      overflow-x: hidden;
+    }
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 56px 24px 64px;
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 54px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, #ffffff 10%, #7dd3fc 52%, #c084fc 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 14px;
+    }
+    .subtitle {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto;
+      line-height: 1.65;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 28px;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.28s cubic-bezier(.22, 1, .36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(125, 211, 252, 0.48);
+      box-shadow: 0 32px 80px rgba(14, 165, 233, 0.22);
+    }
+    .card-preview {
+      position: relative;
+      height: 230px;
+      overflow: hidden;
+      background: #02040a;
+    }
+    .card-preview canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .card-badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .badge-cosmos { background: rgba(251, 146, 60, 0.24); color: #fed7aa; }
+    .badge-game { background: rgba(244, 63, 94, 0.26); color: #fecdd3; }
+    .badge-pinball { background: rgba(45, 212, 191, 0.24); color: #99f6e4; }
+    .badge-bastion { background: rgba(250, 204, 21, 0.28); color: #fef08a; }
+    .card-body {
+      padding: 24px 26px 26px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 14px;
+    }
+    .card-title {
+      font-size: 23px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-desc {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .tag {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+    }
+    .cta {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+    .card:hover .cta span.arrow {
+      transform: translateX(5px);
+    }
+    .cta span.arrow {
+      transition: transform 0.22s ease;
+    }
+    .footer {
+      margin-top: 48px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .footer code {
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+
+  <main class="wrap">
+    <header class="hero">
+      <div class="kicker">WebGL2 · Three.js 0.169 · GLSL Shaders</div>
+      <h1>3D Interactive Demos Hub</h1>
+      <p class="subtitle">
+        四款零外部贴图依赖、全程序化着色器与实时物理驱动的高质感 WebGL 应用，直接复用 <code>research-cli</code> FastAPI 运行环境。
+      </p>
+    </header>
+
+    <section class="grid">
+      <a class="card" href="/apps/bastion/">
+        <div class="card-preview">
+          <canvas id="previewBastion"></canvas>
+          <span class="card-badge badge-bastion">★ 深度策略 · 肉鸽塔防</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">
+            <span>🏰 AETHER BASTION 3D · 浮空要塞</span>
+          </div>
+          <p class="card-desc">
+            高深度 3D 六边形浮空群岛策略塔防！支持实时 <b>A* 迷宫改道预览</b>、高地射程加成、外围晶矿经济、6 种三级分支进化炮塔、每波三选一肉鸽科技遗物、3 大指挥官轨道技能与中途存读档。
+          </p>
+          <div class="tags">
+            <span class="tag">A* 实时迷宫寻路</span>
+            <span class="tag">肉鸽科技遗物</span>
+            <span class="tag">3 级分支进化塔</span>
+            <span class="tag">轨道离子天罚</span>
+            <span class="tag">战局存读档</span>
+          </div>
+          <div class="cta">
+            <span>部署 AETHER BASTION 3D</span>
+            <span class="arrow">→</span>
+          </div>
+        </div>
+      </a>
+      <a class="card" href="/apps/cosmos/">
+        <div class="card-preview">
+          <canvas id="previewCosmos"></canvas>
+          <span class="card-badge badge-cosmos">GPU 粒子 · 光线步进</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">
+            <span>🌌 Cosmos Lab · 宇宙奇观实验室</span>
+          </div>
+          <p class="card-desc">
+            7 大实时 WebGL2 宇宙奇观：引力黑洞与潮汐撕裂、12 万粒子螺旋星系、双星系碰撞、超新星奇点、虫洞时空隧道、脉冲星磁层与双星吸积流，配电影级空间混响氛围配乐。
+          </p>
+          <div class="tags">
+            <span class="tag">GLSL 引力黑洞</span>
+            <span class="tag">120K 螺旋星系</span>
+            <span class="tag">虫洞时空隧道</span>
+            <span class="tag">脉冲星磁层</span>
+            <span class="tag">双星吸积流</span>
+          </div>
+          <div class="cta">
+            <span>启动 Cosmos Lab</span>
+            <span class="arrow">→</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="/apps/hyperdrift/">
+        <div class="card-preview">
+          <canvas id="previewGame"></canvas>
+          <span class="card-badge badge-game">3D 动作射击竞速游戏</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">
+            <span>🛸 HYPERDRIFT 3D · 星轨突袭</span>
+          </div>
+          <p class="card-desc">
+            高速反重力星际穿梭射击游戏！武器升级解锁双浮游僚机、右键/Q 发射追踪导弹齐射、Z/X 桶滚反弹敌弹、激光门近距擦弹加分，迎战多阶段轨道核心 Boss 与合成器动感节拍。
+          </p>
+          <div class="tags">
+            <span class="tag">追踪导弹齐射</span>
+            <span class="tag">360° 桶滚反弹</span>
+            <span class="tag">双浮游僚机</span>
+            <span class="tag">多阶段 Boss 战</span>
+            <span class="tag">Synthwave 音效</span>
+          </div>
+          <div class="cta">
+            <span>进入 HYPERDRIFT 3D</span>
+            <span class="arrow">→</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="/apps/pinball/">
+        <div class="card-preview">
+          <canvas id="previewPinball"></canvas>
+          <span class="card-badge badge-pinball">3D 霓虹物理弹球机</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">
+            <span>🕹️ CYBER PINBALL 3D · 赛博弹球台</span>
+          </div>
+          <p class="card-desc">
+            街机级 3D 发光霓虹弹球机！支持弹簧蓄力发球、双挡板精准控球、发光弹跳蘑菇与回弹挡墙、击落能量靶解锁<b>三球同台 Multiball 狂欢</b>，含 3 套主题皮肤与机械电音音效。
+          </p>
+          <div class="tags">
+            <span class="tag">10× 子步物理引擎</span>
+            <span class="tag">三球 Multiball 狂欢</span>
+            <span class="tag">发光弹跳蘑菇 &amp; 靶位</span>
+            <span class="tag">3 套霓虹机台皮肤</span>
+            <span class="tag">本地排行榜</span>
+          </div>
+          <div class="cta">
+            <span>开打 CYBER PINBALL 3D</span>
+            <span class="arrow">→</span>
+          </div>
+        </div>
+      </a>
+    </section>
+
+    <footer class="footer">
+      Runtime: <code>/Users/chenxiang/Downloads/Git/research-cli/.venv</code> · FastAPI + Uvicorn + Native ES Modules
+    </footer>
+  </main>
+
+  <script>
+    // Subtle animated starfield background
+    const bg = document.getElementById('bgCanvas');
+    const bctx = bg.getContext('2d');
+    const stars = Array.from({ length: 160 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.6 + 0.3,
+      a: Math.random() * 0.7 + 0.2,
+      s: Math.random() * 0.00025 + 0.00005,
+    }));
+
+    function resizeBg() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      bg.width = window.innerWidth * dpr;
+      bg.height = window.innerHeight * dpr;
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeBg);
+    resizeBg();
+
+    // Animated card preview 1: spiral galaxy + black hole accretion ring
+    const c1 = document.getElementById('previewCosmos');
+    const ctx1 = c1.getContext('2d');
+    const gParticles = Array.from({ length: 420 }, (_, i) => {
+      const arm = i % 3;
+      const dist = Math.pow(Math.random(), 0.75);
+      const angle = arm * (Math.PI * 2 / 3) + dist * 4.4 + (Math.random() - 0.5) * 0.45;
+      return { dist, angle, size: Math.random() * 1.8 + 0.5, hue: 28 + dist * 190 };
+    });
+
+    // Animated card preview 2: neon synthwave tunnel + starfighter
+    const c2 = document.getElementById('previewGame');
+    const ctx2 = c2.getContext('2d');
+
+    // Animated card preview 3: neon pinball table
+    const c3 = document.getElementById('previewPinball');
+    const ctx3 = c3.getContext('2d');
+
+    // Animated card preview 4: 3D hex floating bastion
+    const c4 = document.getElementById('previewBastion');
+    const ctx4 = c4.getContext('2d');
+
+    function fitPreview(canvas, ctx) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    function animate(now) {
+      const t = now * 0.001;
+      // Background stars
+      bctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (const s of stars) {
+        s.y = (s.y + s.s) % 1;
+        const tw = 0.55 + 0.45 * Math.sin(t * 2 + s.x * 20);
+        bctx.fillStyle = `rgba(200, 225, 255, ${(s.a * tw).toFixed(3)})`;
+        bctx.beginPath();
+        bctx.arc(s.x * window.innerWidth, s.y * window.innerHeight, s.r, 0, Math.PI * 2);
+        bctx.fill();
+      }
+
+      // Preview 1: Cosmos
+      const d1 = fitPreview(c1, ctx1);
+      ctx1.fillStyle = '#030510';
+      ctx1.fillRect(0, 0, d1.w, d1.h);
+      const cx = d1.w * 0.5, cy = d1.h * 0.52;
+      const grad = ctx1.createRadialGradient(cx, cy, 8, cx, cy, d1.w * 0.45);
+      grad.addColorStop(0, 'rgba(255, 190, 110, 0.36)');
+      grad.addColorStop(0.35, 'rgba(139, 92, 246, 0.16)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx1.fillStyle = grad;
+      ctx1.fillRect(0, 0, d1.w, d1.h);
+
+      for (const p of gParticles) {
+        const a = p.angle + t * (0.35 - p.dist * 0.18);
+        const rx = Math.cos(a) * p.dist * d1.w * 0.42;
+        const ry = Math.sin(a) * p.dist * d1.h * 0.24;
+        ctx1.fillStyle = `hsla(${p.hue}, 90%, 72%, ${(1 - p.dist * 0.65).toFixed(2)})`;
+        ctx1.fillRect(cx + rx, cy + ry, p.size, p.size);
+      }
+      // Black hole core + photon ring
+      ctx1.beginPath();
+      ctx1.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx1.fillStyle = '#000';
+      ctx1.fill();
+      ctx1.lineWidth = 2.4;
+      ctx1.strokeStyle = 'rgba(255, 210, 130, 0.92)';
+      ctx1.stroke();
+
+      // Preview 2: Hyperdrift
+      const d2 = fitPreview(c2, ctx2);
+      const sky = ctx2.createLinearGradient(0, 0, 0, d2.h);
+      sky.addColorStop(0, '#070316');
+      sky.addColorStop(0.55, '#1d0b3a');
+      sky.addColorStop(1, '#070918');
+      ctx2.fillStyle = sky;
+      ctx2.fillRect(0, 0, d2.w, d2.h);
+
+      const hy = d2.h * 0.52;
+      // Retro sun
+      const sunGrad = ctx2.createLinearGradient(0, hy - 52, 0, hy + 10);
+      sunGrad.addColorStop(0, '#fde047');
+      sunGrad.addColorStop(0.5, '#fb7185');
+      sunGrad.addColorStop(1, '#9333ea');
+      ctx2.fillStyle = sunGrad;
+      ctx2.beginPath();
+      ctx2.arc(d2.w * 0.5, hy - 12, 36, 0, Math.PI * 2);
+      ctx2.fill();
+
+      // Perspective neon grid
+      ctx2.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx2.lineWidth = 1;
+      for (let i = -8; i <= 8; i++) {
+        ctx2.beginPath();
+        ctx2.moveTo(d2.w * 0.5 + i * 12, hy);
+        ctx2.lineTo(d2.w * 0.5 + i * 68, d2.h);
+        ctx2.stroke();
+      }
+      for (let r = 0; r < 9; r++) {
+        const p = ((r + (t * 2.4) % 1) / 9);
+        const y = hy + Math.pow(p, 2.0) * (d2.h - hy);
+        ctx2.strokeStyle = `rgba(244, 63, 94, ${(0.2 + p * 0.6).toFixed(2)})`;
+        ctx2.beginPath();
+        ctx2.moveTo(0, y);
+        ctx2.lineTo(d2.w, y);
+        ctx2.stroke();
+      }
+      // Neon boost ring + ship silhouette
+      const sx = d2.w * 0.5 + Math.sin(t * 2.2) * 34;
+      const sy = d2.h * 0.78 + Math.cos(t * 3.1) * 5;
+      ctx2.strokeStyle = '#38bdf8';
+      ctx2.lineWidth = 2.5;
+      ctx2.beginPath();
+      ctx2.ellipse(d2.w * 0.5, hy + 26, 44, 24, 0, 0, Math.PI * 2);
+      ctx2.stroke();
+
+      ctx2.save();
+      ctx2.translate(sx, sy);
+      ctx2.rotate(Math.cos(t * 2.2) * 0.22);
+      ctx2.fillStyle = '#e2e8f0';
+      ctx2.beginPath();
+      ctx2.moveTo(0, -18);
+      ctx2.lineTo(18, 12);
+      ctx2.lineTo(0, 6);
+      ctx2.lineTo(-18, 12);
+      ctx2.closePath();
+      ctx2.fill();
+      ctx2.fillStyle = '#38bdf8';
+      ctx2.beginPath();
+      ctx2.arc(-6, 10, 3.5, 0, Math.PI * 2);
+      ctx2.arc(6, 10, 3.5, 0, Math.PI * 2);
+      ctx2.fill();
+      ctx2.restore();
+
+      // Preview 3: Cyber Pinball
+      const d3 = fitPreview(c3, ctx3);
+      ctx3.fillStyle = '#040814';
+      ctx3.fillRect(0, 0, d3.w, d3.h);
+      const bx = d3.w * 0.5, by = d3.h * 0.52;
+      // Glowing table outline
+      ctx3.strokeStyle = 'rgba(45, 212, 191, 0.55)';
+      ctx3.lineWidth = 2;
+      ctx3.strokeRect(bx - 76, 16, 152, d3.h - 32);
+      // 3 glowing pop bumpers
+      const bumpers = [[bx - 28, 72, '#38bdf8'], [bx + 28, 72, '#f43f5e'], [bx, 108, '#facc15']];
+      for (const [px, py, col] of bumpers) {
+        const pulse = 13 + Math.sin(t * 5 + px) * 2.2;
+        ctx3.beginPath();
+        ctx3.arc(px, py, pulse, 0, Math.PI * 2);
+        ctx3.fillStyle = col + '33';
+        ctx3.fill();
+        ctx3.strokeStyle = col;
+        ctx3.lineWidth = 2.5;
+        ctx3.stroke();
+      }
+      // Animated chrome ball bouncing around
+      const ballX = bx + Math.sin(t * 3.1) * 46;
+      const ballY = 98 + Math.cos(t * 4.7) * 52;
+      const bg3 = ctx3.createRadialGradient(ballX - 2, ballY - 2, 1, ballX, ballY, 8);
+      bg3.addColorStop(0, '#ffffff');
+      bg3.addColorStop(0.6, '#38bdf8');
+      bg3.addColorStop(1, '#0f172a');
+      ctx3.fillStyle = bg3;
+      ctx3.beginPath();
+      ctx3.arc(ballX, ballY, 7, 0, Math.PI * 2);
+      ctx3.fill();
+      // Animated flippers
+      const flipA = Math.sin(t * 6) > 0.65 ? -0.45 : 0.35;
+      ctx3.strokeStyle = '#f43f5e';
+      ctx3.lineWidth = 5;
+      ctx3.lineCap = 'round';
+      ctx3.beginPath();
+      ctx3.moveTo(bx - 48, d3.h - 46);
+      ctx3.lineTo(bx - 48 + Math.cos(flipA) * 38, d3.h - 46 + Math.sin(flipA) * 38);
+      ctx3.stroke();
+      ctx3.beginPath();
+      ctx3.moveTo(bx + 48, d3.h - 46);
+      ctx3.lineTo(bx + 48 - Math.cos(-flipA * 0.6) * 38, d3.h - 46 + Math.sin(-flipA * 0.6) * 38);
+      ctx3.stroke();
+
+      // Preview 4: Aether Bastion Hex Island
+      const d4 = fitPreview(c4, ctx4);
+      const bg4 = ctx4.createLinearGradient(0, 0, 0, d4.h);
+      bg4.addColorStop(0, '#071022');
+      bg4.addColorStop(1, '#120b24');
+      ctx4.fillStyle = bg4;
+      ctx4.fillRect(0, 0, d4.w, d4.h);
+      const hx4 = d4.w * 0.5, hy4 = d4.h * 0.54;
+      const hr = 18;
+      for (let q = -3; q <= 3; q++) {
+        for (let r = -3; r <= 3; r++) {
+          if (Math.abs(q + r) > 3) continue;
+          const px = hx4 + hr * 1.65 * (q + r * 0.5);
+          const py = hy4 + hr * 0.92 * r;
+          const isCenter = q === 0 && r === 0;
+          const isHigh = (q * q + r * r) === 4;
+          ctx4.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (Math.PI / 3) * k + Math.PI / 6;
+            const vx = px + Math.cos(a) * (hr * 0.88);
+            const vy = py + Math.sin(a) * (hr * 0.52) - (isHigh ? 7 : 0);
+            if (k === 0) ctx4.moveTo(vx, vy);
+            else ctx4.lineTo(vx, vy);
+          }
+          ctx4.closePath();
+          ctx4.fillStyle = isCenter ? 'rgba(56,189,248,0.55)' : isHigh ? 'rgba(139,92,246,0.38)' : 'rgba(30,41,59,0.75)';
+          ctx4.fill();
+          ctx4.strokeStyle = isCenter ? '#38bdf8' : 'rgba(125,211,252,0.35)';
+          ctx4.lineWidth = 1.2;
+          ctx4.stroke();
+        }
+      }
+      // Animated prism laser beam + orbital beam pulse
+      const lx = hx4 + Math.cos(t * 1.4) * 62;
+      const ly = hy4 + Math.sin(t * 1.4) * 32;
+      ctx4.strokeStyle = '#f43f5e';
+      ctx4.lineWidth = 2.4;
+      ctx4.beginPath();
+      ctx4.moveTo(hx4 - 34, hy4 - 14);
+      ctx4.lineTo(lx, ly);
+      ctx4.stroke();
+      ctx4.fillStyle = '#fde047';
+      ctx4.beginPath();
+      ctx4.arc(lx, ly, 4.5, 0, Math.PI * 2);
+      ctx4.fill();
+
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

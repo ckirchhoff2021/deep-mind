@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HYPERDRIFT 3D · 星轨突袭</title>
+  <link rel="stylesheet" href="static/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="damageFlash"></div>
+  <div id="overdriveVignette"></div>
+  <div id="reticle"><span></span></div>
+  <div id="floatingPopups"></div>
+
+  <!-- 顶部驾驶舱 HUD -->
+  <header class="hud-top">
+    <div class="hud-left glass">
+      <a class="home-link" href="../../" title="返回 Demos Hub">← Hub</a>
+      <div class="stat-block">
+        <span class="label">SCORE</span>
+        <strong id="hudScore">000000</strong>
+      </div>
+      <div class="stat-block">
+        <span class="label">COMBO</span>
+        <strong class="combo-val" id="hudCombo">×1</strong>
+      </div>
+      <div class="stat-block">
+        <span class="label">WEAPON</span>
+        <strong class="weapon-val" id="hudWeapon">LV.1</strong>
+      </div>
+      <div class="stat-block">
+        <span class="label">SECTOR</span>
+        <strong id="hudSector">01 · CYBER</strong>
+      </div>
+    </div>
+
+    <div class="hud-right glass">
+      <span class="fps-pill" id="hudFps">60 FPS</span>
+      <button class="hud-btn active" id="btnAutoFire" title="切换自动开火">🔥 自动炮</button>
+      <button class="hud-btn" id="btnMouseSteer" title="开启/关闭鼠标跟随操控">🖱️ 鼠标飞行</button>
+      <button class="hud-btn active" id="btnSound" title="开启/关闭合成器配乐与音效">🔊 音效</button>
+      <button class="hud-btn" id="btnPause" title="暂停/继续 (P)">⏸️</button>
+    </div>
+  </header>
+
+  <!-- Boss 血条 -->
+  <div class="boss-bar glass" id="bossBar">
+    <div class="boss-header">
+      <span id="bossTitle">⚠️ ORBITAL DREADNOUGHT CORE</span>
+      <span id="bossHpText">100%</span>
+    </div>
+    <div class="bar-track boss-track">
+      <div class="bar-fill boss-fill" id="bossFill"></div>
+    </div>
+  </div>
+
+  <!-- 居中动态事件提示 -->
+  <div class="banner" id="eventBanner"></div>
+
+  <!-- 底部飞船仪表盘 -->
+  <footer class="hud-bottom glass">
+    <div class="gauge">
+      <div class="gauge-label"><span>🛡️ 护盾 HULL</span><b id="valHull">100%</b></div>
+      <div class="bar-track"><div class="bar-fill hull-fill" id="barHull" style="width:100%"></div></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-label"><span>🚀 推进 [Space]</span><b id="valBoost">100%</b></div>
+      <div class="bar-track"><div class="bar-fill boost-fill" id="barBoost" style="width:100%"></div></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-label"><span>🎯 追踪导弹 [Q/右键]</span><b id="valMissile">4 / 4</b></div>
+      <div class="bar-track"><div class="bar-fill missile-fill" id="barMissile" style="width:100%"></div></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-label"><span>⏱️ 慢动作 [Shift]</span><b id="valOverdrive">60%</b></div>
+      <div class="bar-track"><div class="bar-fill over-fill" id="barOverdrive" style="width:60%"></div></div>
+    </div>
+    <div class="powerup-badges">
+      <span class="pw-pill" id="pwShield">🛡️ 能量盾</span>
+      <span class="pw-pill" id="pwMagnet">🧲 磁铁</span>
+      <span class="pw-pill" id="pwRoll">🔄 桶滚 [Z/X]</span>
+    </div>
+  </footer>
+
+  <!-- 开始菜单 / 结算浮层 -->
+  <div class="overlay show" id="menuOverlay">
+    <div class="modal glass">
+      <div class="modal-kicker">THREE.JS · WEBGL2 ARCADE COMBAT RACER</div>
+      <h1 class="modal-title">HYPERDRIFT 3D</h1>
+      <p class="modal-desc">
+        驾驶星际战机穿梭霓虹峡谷，升级武器解锁<b>双浮游僚机</b>、发射<b>追踪导弹齐射</b>、使用<b>桶滚反弹敌弹</b>并击破多阶段轨道 Boss！
+      </p>
+
+      <div class="gameover-box" id="gameOverBox">
+        <div class="go-stats">
+          <div><span>最终得分</span><strong id="goScore">0</strong></div>
+          <div><span>到达星域</span><strong id="goSector">1</strong></div>
+          <div><span>最高连击</span><strong id="goCombo">×1</strong></div>
+          <div><span>击毁目标</span><strong id="goKills">0</strong></div>
+        </div>
+        <div class="submit-row">
+          <input type="text" id="pilotInput" maxlength="16" placeholder="输入飞行员代号" value="PILOT-01" />
+          <button class="primary-btn small" id="btnSubmitScore">🏆 上传战绩</button>
+        </div>
+        <div class="submit-msg" id="submitMsg"></div>
+      </div>
+
+      <div class="mode-cards" id="gameModeCards">
+        <button class="mode-card active" data-gmode="classic">
+          <strong>⚔️ 经典突袭</strong>
+          <span>星域递增 + 多阶段 Boss</span>
+        </button>
+        <button class="mode-card" data-gmode="endless">
+          <strong>⚡ 无尽极速</strong>
+          <span>高速连环 + 密集近距擦弹</span>
+        </button>
+        <button class="mode-card" data-gmode="boss">
+          <strong>👾 Boss 挑战</strong>
+          <span>开局满级火力直面巨型核心</span>
+        </button>
+      </div>
+
+      <button class="primary-btn" id="btnStartGame">🚀 启动引擎 · 开始突袭</button>
+
+      <div class="controls-legend">
+        <span><b>WASD / 方向键</b> 飞行</span>
+        <span><b>Q / 右键</b> 追踪导弹齐射</span>
+        <span><b>Z / X</b> 360° 桶滚反弹</span>
+        <span><b>Space</b> 曲速冲刺</span>
+        <span><b>Shift / E</b> 量子慢动作</span>
+      </div>
+
+      <div class="leaderboard">
+        <div class="lb-title">🏆 本地王牌飞行员排行榜</div>
+        <div class="lb-list" id="leaderboardList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="static/main.js"></script>
+</body>
+</html>

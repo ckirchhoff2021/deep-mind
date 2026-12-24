@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.rsi_workspace/
+.rsi_demo/
+*.db
+*.sqlite3
+.DS_Store
+.env

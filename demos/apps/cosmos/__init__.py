@@ -1,0 +1,1 @@
+"""Cosmos Lab app package."""

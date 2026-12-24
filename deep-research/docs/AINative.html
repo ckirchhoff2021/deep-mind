@@ -1,0 +1,2723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Native（AI原生）技术方向深度调研报告（2026）</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --bg-page: #F8F9FA;
+    --surface: #FFFFFF;
+    --surface-subtle: #F4F6F8;
+    --text: #1B1C1D;
+    --text-secondary: #575B5F;
+    --border: #E0E3E7;
+    --line: #C4C7C5;
+    --grid: #E6E8E7;
+    --divider: #E3E5E4;
+    --row-hover: rgba(27, 28, 29, 0.035);
+
+    --blue: #1A73E8;
+    --blue-text: #1557B0;
+    --blue-bg: #E8F0FE;
+    --blue-border: #C5DBFC;
+
+    --cyan: #12B5CB;
+    --cyan-text: #0C8596;
+    --cyan-bg: #E4F7FB;
+    --cyan-border: #A8E4EE;
+
+    --red: #D93025;
+    --red-text: #B3261E;
+    --red-bg: rgba(217, 48, 37, 0.08);
+    --red-border: rgba(217, 48, 37, 0.28);
+
+    --orange: #FA903E;
+    --orange-text: #C86414;
+    --orange-bg: #FEF3E8;
+    --orange-border: #FAD2A8;
+
+    --mint: #81C995;
+    --mint-text: #1E7E3E;
+    --mint-bg: #E6F4EA;
+    --mint-border: #B7DFC2;
+
+    --purple: #7B42F6;
+    --purple-text: #5E2BC8;
+    --purple-bg: #F3EEFF;
+    --purple-border: #D4C2FC;
+
+    --bar-standard-top: #C7CCCF;
+    --bar-standard-bottom: #A8AEB3;
+    --bar-muted: #CCCCCC;
+    --bar-muted-label: #575B5F;
+    --gray-90: #CCCCCC;
+    --gray-98: #BEBEBE;
+    --gray-99: #B0B0B0;
+    --gray-995: #9E9E9E;
+    --gray-bar-1: #C2C5C8;
+    --gray-bar-2: #B2B6BA;
+    --gray-bar-3: #A3A8AC;
+    --gray-bar-4: #959A9F;
+    --incumbent-bar: #A6AAB0;
+
+    --highlight-band: rgba(217, 48, 37, 0.055);
+    --highlight-band-stroke: rgba(217, 48, 37, 0.25);
+    --callout-bg: #FFFFFF;
+    --callout-border: rgba(217, 48, 37, 0.45);
+    --threshold-line: #80868B;
+    --threshold-bg: rgba(255, 255, 255, 0.92);
+    --dot-stroke: #FFFFFF;
+    --group-highlight: rgba(26, 115, 232, 0.045);
+
+    --tooltip-bg: rgba(27, 28, 29, 0.96);
+    --tooltip-text: #FFFFFF;
+    --tooltip-muted: #C4C7C5;
+    --tooltip-border: rgba(255, 255, 255, 0.14);
+    --link: #1A73E8;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.18);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414;
+      --bg-page: #0E0F10;
+      --surface: #1A1B1D;
+      --surface-subtle: #222426;
+      --text: #F1F3F4;
+      --text-secondary: #A2A9B0;
+      --border: #2F3336;
+      --line: #4A5050;
+      --grid: #2A2E2E;
+      --divider: #2D3032;
+      --row-hover: rgba(255, 255, 255, 0.05);
+
+      --blue: #4DA3FF;
+      --blue-text: #8AB4F8;
+      --blue-bg: rgba(26, 115, 232, 0.18);
+      --blue-border: rgba(138, 180, 248, 0.35);
+
+      --cyan: #24C7DD;
+      --cyan-text: #4DD0E1;
+      --cyan-bg: rgba(18, 181, 203, 0.16);
+      --cyan-border: rgba(77, 208, 225, 0.32);
+
+      --red: #F25C54;
+      --red-text: #F28B82;
+      --red-bg: rgba(217, 48, 37, 0.16);
+      --red-border: rgba(242, 139, 130, 0.35);
+
+      --orange: #FA903E;
+      --orange-text: #FBB06C;
+      --orange-bg: rgba(250, 144, 62, 0.16);
+      --orange-border: rgba(250, 144, 62, 0.35);
+
+      --mint: #81C995;
+      --mint-text: #81C995;
+      --mint-bg: rgba(129, 201, 149, 0.14);
+      --mint-border: rgba(129, 201, 149, 0.32);
+
+      --purple: #A78BFA;
+      --purple-text: #C4B5FD;
+      --purple-bg: rgba(139, 92, 246, 0.16);
+      --purple-border: rgba(167, 139, 250, 0.35);
+
+      --bar-standard-top: #5C6268;
+      --bar-standard-bottom: #6A7178;
+      --bar-muted: #5F6368;
+      --bar-muted-label: #B4BBC2;
+      --gray-90: #4A5054;
+      --gray-98: #5A6166;
+      --gray-99: #6D757B;
+      --gray-995: #848D94;
+      --gray-bar-1: #6B7075;
+      --gray-bar-2: #60656A;
+      --gray-bar-3: #565B60;
+      --gray-bar-4: #4D5257;
+      --incumbent-bar: #686D73;
+
+      --highlight-band: rgba(242, 92, 84, 0.09);
+      --highlight-band-stroke: rgba(242, 92, 84, 0.38);
+      --callout-bg: #1E1F20;
+      --callout-border: rgba(242, 92, 84, 0.55);
+      --threshold-line: #8A9199;
+      --threshold-bg: rgba(26, 27, 29, 0.92);
+      --dot-stroke: #1A1B1D;
+      --group-highlight: rgba(77, 163, 255, 0.08);
+
+      --tooltip-bg: rgba(34, 36, 38, 0.98);
+      --tooltip-border: #4A5050;
+      --link: #8AB4F8;
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #141414;
+    --bg-page: #0E0F10;
+    --surface: #1A1B1D;
+    --surface-subtle: #222426;
+    --text: #F1F3F4;
+    --text-secondary: #A2A9B0;
+    --border: #2F3336;
+    --line: #4A5050;
+    --grid: #2A2E2E;
+    --divider: #2D3032;
+    --row-hover: rgba(255, 255, 255, 0.05);
+
+    --blue: #4DA3FF;
+    --blue-text: #8AB4F8;
+    --blue-bg: rgba(26, 115, 232, 0.18);
+    --blue-border: rgba(138, 180, 248, 0.35);
+
+    --cyan: #24C7DD;
+    --cyan-text: #4DD0E1;
+    --cyan-bg: rgba(18, 181, 203, 0.16);
+    --cyan-border: rgba(77, 208, 225, 0.32);
+
+    --red: #F25C54;
+    --red-text: #F28B82;
+    --red-bg: rgba(217, 48, 37, 0.16);
+    --red-border: rgba(242, 139, 130, 0.35);
+
+    --orange: #FA903E;
+    --orange-text: #FBB06C;
+    --orange-bg: rgba(250, 144, 62, 0.16);
+    --orange-border: rgba(250, 144, 62, 0.35);
+
+    --mint: #81C995;
+    --mint-text: #81C995;
+    --mint-bg: rgba(129, 201, 149, 0.14);
+    --mint-border: rgba(129, 201, 149, 0.32);
+
+    --purple: #A78BFA;
+    --purple-text: #C4B5FD;
+    --purple-bg: rgba(139, 92, 246, 0.16);
+    --purple-border: rgba(167, 139, 250, 0.35);
+
+    --bar-standard-top: #5C6268;
+    --bar-standard-bottom: #6A7178;
+    --bar-muted: #5F6368;
+    --bar-muted-label: #B4BBC2;
+    --gray-90: #4A5054;
+    --gray-98: #5A6166;
+    --gray-99: #6D757B;
+    --gray-995: #848D94;
+    --gray-bar-1: #6B7075;
+    --gray-bar-2: #60656A;
+    --gray-bar-3: #565B60;
+    --gray-bar-4: #4D5257;
+    --incumbent-bar: #686D73;
+
+    --highlight-band: rgba(242, 92, 84, 0.09);
+    --highlight-band-stroke: rgba(242, 92, 84, 0.38);
+    --callout-bg: #1E1F20;
+    --callout-border: rgba(242, 92, 84, 0.55);
+    --threshold-line: #8A9199;
+    --threshold-bg: rgba(26, 27, 29, 0.92);
+    --dot-stroke: #1A1B1D;
+    --group-highlight: rgba(77, 163, 255, 0.08);
+
+    --tooltip-bg: rgba(34, 36, 38, 0.98);
+    --tooltip-border: #4A5050;
+    --link: #8AB4F8;
+    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg-page);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Top bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .topbar-brand {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--blue-bg);
+    color: var(--blue-text);
+    border: 1px solid var(--blue-border);
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    color: var(--blue-text);
+  }
+
+  /* Layout */
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* Sidebar TOC */
+  .sidebar {
+    position: sticky;
+    top: 68px;
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
+    padding: 16px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .toc-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    margin: 0 0 10px 6px;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .toc-list li {
+    margin: 2px 0;
+  }
+
+  .toc-link {
+    display: block;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .toc-link:hover {
+    background: var(--surface-subtle);
+    color: var(--text);
+  }
+
+  .toc-link.active {
+    background: var(--blue-bg);
+    color: var(--blue-text);
+    border-left-color: var(--blue);
+    font-weight: 600;
+  }
+
+  .toc-sub {
+    padding-left: 18px;
+    font-size: 12px;
+  }
+
+  /* Article */
+  .article {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px 48px 52px;
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+  }
+
+  .report-header {
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .report-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue-text);
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+  }
+
+  .report-title {
+    margin: 0 0 14px;
+    font-size: 28px;
+    line-height: 1.32;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+
+  .report-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .exec-summary {
+    background: var(--surface-subtle);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 0 0 32px;
+  }
+
+  .exec-summary p:first-child { margin-top: 0; }
+  .exec-summary p:last-child { margin-bottom: 0; }
+
+  h2 {
+    margin: 42px 0 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--divider);
+    font-size: 21px;
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--text);
+    scroll-margin-top: 72px;
+  }
+
+  h3 {
+    margin: 28px 0 12px;
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--text);
+    scroll-margin-top: 72px;
+  }
+
+  p {
+    margin: 0 0 15px;
+    font-size: 15px;
+    color: var(--text);
+    text-align: justify;
+  }
+
+  strong, b {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.88em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+
+  ol.styled-list {
+    margin: 12px 0 20px;
+    padding-left: 22px;
+  }
+
+  ol.styled-list li {
+    margin-bottom: 10px;
+    font-size: 15px;
+    padding-left: 4px;
+  }
+
+  /* Math display */
+  .math-block {
+    margin: 18px 0;
+    padding: 14px 20px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    font-family: "Times New Roman", "Cambria Math", Georgia, serif;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--text);
+    overflow-x: auto;
+  }
+
+  .math-inline {
+    font-family: "Times New Roman", "Cambria Math", Georgia, serif;
+    font-style: italic;
+    padding: 0 2px;
+  }
+
+  .math-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    font-size: 0.92em;
+  }
+
+  .math-frac .num {
+    border-bottom: 1.5px solid currentColor;
+    padding: 0 6px 2px;
+  }
+
+  .math-frac .den {
+    padding: 2px 6px 0;
+  }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 20px 0 24px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.55;
+    text-align: left;
+  }
+
+  table.data-table th {
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-weight: 700;
+    padding: 11px 13px;
+    border-bottom: 1.5px solid var(--border);
+    white-space: nowrap;
+  }
+
+  table.data-table td {
+    padding: 10px 13px;
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+    color: var(--text);
+  }
+
+  table.data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  table.data-table tbody tr:hover {
+    background: var(--row-hover);
+  }
+
+  /* Visual Card Wrapper */
+  .viz-card {
+    margin: 28px 0 30px;
+    padding: 20px 22px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .viz-title {
+    margin: 0 0 16px;
+    font-size: 17.5px;
+    font-weight: 700;
+    line-height: 1.38;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .viz-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 10px;
+  }
+
+  .viz-panel-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .viz-panel-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--grid);
+    color: var(--text-secondary);
+  }
+
+  .viz-subtitle {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .viz-legend {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .viz-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .viz-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .viz-swatch.diamond {
+    width: 8px;
+    height: 8px;
+    border-radius: 1px;
+    transform: rotate(45deg);
+    margin: 0 1px;
+  }
+
+  .viz-divider {
+    border: 0;
+    border-top: 1px solid var(--divider);
+    margin: 18px 0 16px;
+  }
+
+  .viz-host {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .viz-host svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .viz-caption {
+    margin: 14px 0 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--divider);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    text-align: left;
+  }
+
+  .viz-caption b {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .viz-sources {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    text-align: left;
+  }
+
+  .viz-sources a {
+    color: var(--link);
+    text-decoration: none;
+  }
+
+  .viz-sources a:hover {
+    text-decoration: underline;
+  }
+
+  .bar-hit, .hit-point, .hit-bar { cursor: pointer; }
+  .bar-hit:hover { opacity: 0.86; }
+  .bar-rect:hover { filter: brightness(1.06); }
+
+  /* V4 Range Bar Specific */
+  .v4-row {
+    display: grid;
+    grid-template-columns: 188px 1fr;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    padding: 5px 0;
+  }
+
+  .v4-row.has-callout { padding-bottom: 22px; }
+
+  .v4-label {
+    text-align: right;
+    padding-right: 4px;
+  }
+
+  .v4-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.25;
+  }
+
+  .v4-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.25;
+    margin-top: 2px;
+  }
+
+  .v4-track-outer {
+    position: relative;
+    padding-right: 78px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .v4-axis-space {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .v4-rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 12px;
+    background: var(--surface-subtle);
+    border-radius: 6px;
+    z-index: 1;
+  }
+
+  .v4-gridlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .v4-gridline {
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    width: 1px;
+    background: var(--grid);
+  }
+
+  .v4-row.has-callout .v4-gridline { bottom: -23px; }
+
+  .v4-bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 16px;
+    border-radius: 4px;
+    z-index: 3;
+    cursor: pointer;
+  }
+
+  .v4-bar.solid-batch { border-radius: 2px 4px 4px 2px; }
+  .v4-bar.muted { background: var(--bar-muted); }
+  .v4-bar.blue { background: var(--blue); }
+  .v4-bar.mint { background: var(--mint); }
+  .v4-bar:hover, .v4-bar:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+
+  .v4-val {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    z-index: 4;
+    padding-left: 7px;
+    pointer-events: none;
+  }
+
+  .v4-val.muted { color: var(--bar-muted-label); }
+  .v4-val.blue { color: var(--blue-text); }
+  .v4-val.mint { color: var(--mint-text); }
+
+  .v4-gap {
+    position: absolute;
+    top: 50%;
+    height: 0;
+    border-top: 1.5px dashed var(--red);
+    opacity: 0.78;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .v4-marker-wrap {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+  }
+
+  .v4-diamond {
+    width: 11px;
+    height: 11px;
+    transform: rotate(45deg);
+    border: 2px solid var(--bg);
+    border-radius: 1.5px;
+  }
+
+  .v4-diamond.cyan { background: var(--cyan); }
+  .v4-diamond.red { background: var(--red); }
+
+  .v4-callout {
+    position: absolute;
+    top: 23px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    z-index: 5;
+    line-height: 1.2;
+    pointer-events: none;
+  }
+
+  .v4-callout::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 1px;
+    height: 5px;
+    background: currentColor;
+    opacity: 0.65;
+  }
+
+  .v4-callout.cyan { color: var(--cyan-text); }
+  .v4-callout.red { color: var(--red-text); }
+
+  .v4-axis-row {
+    display: grid;
+    grid-template-columns: 188px 1fr;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .v4-axis-wrap {
+    position: relative;
+    padding-right: 78px;
+    height: 18px;
+  }
+
+  .v4-axis-labels {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-top: 1px solid var(--line);
+  }
+
+  .axis-tick {
+    position: absolute;
+    top: 3px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .axis-tick.is-first { transform: translateX(0); }
+  .axis-tick.is-last { transform: translateX(-100%); }
+
+  /* V5 Funnel & ARR Specific */
+  .v5-alert-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    color: var(--red-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .v5-row {
+    display: grid;
+    grid-template-columns: 238px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 4.5px 4px;
+    margin: 0 -4px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .v5-row--bottom {
+    grid-template-columns: 214px 1fr;
+    padding: 4px 4px;
+  }
+
+  .v5-row:hover, .v5-row:focus-visible {
+    background: var(--row-hover);
+    outline: none;
+  }
+
+  .v5-label {
+    font-size: 12.5px;
+    color: var(--text);
+    text-align: right;
+    line-height: 1.3;
+  }
+
+  .v5-label .sub {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 400;
+  }
+
+  .v5-label.is-highlight { font-weight: 700; }
+
+  .v5-track {
+    position: relative;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  .v5-row--bottom .v5-track { height: 20px; }
+
+  .v5-gridlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .v5-gridline {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 1px;
+    background: var(--grid);
+  }
+
+  .v5-gridline.is-zero { background: var(--line); }
+
+  .v5-fill {
+    position: relative;
+    height: 100%;
+    border-radius: 0 3px 3px 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 2px;
+  }
+
+  .v5-val {
+    position: relative;
+    z-index: 2;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    margin-left: 7px;
+    white-space: nowrap;
+  }
+
+  .v5-val .vintage {
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-left: 3px;
+  }
+
+  .v5-val.is-inside {
+    margin-left: 0;
+    padding-right: 8px;
+    color: #FFFFFF;
+  }
+
+  .v5-val.is-inside .vintage { color: rgba(255, 255, 255, 0.88); }
+  .v5-val.is-orange { color: var(--orange-text); }
+  .v5-val.is-red { color: var(--red-text); }
+
+  .v5-axis-row {
+    display: grid;
+    grid-template-columns: 238px 1fr;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .v5-axis-row--bottom { grid-template-columns: 214px 1fr; }
+
+  .v5-axis-track {
+    position: relative;
+    height: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Global Floating Tooltip */
+  .viz-tooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    border: 1px solid var(--tooltip-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    min-width: 195px;
+    max-width: 300px;
+    box-shadow: var(--shadow-md);
+    transition: opacity 0.1s ease;
+  }
+
+  .viz-tooltip.visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .tt-header {
+    font-weight: 700;
+    font-size: 12.5px;
+    margin-bottom: 5px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #FFFFFF;
+  }
+
+  .tt-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 2px;
+  }
+
+  .tt-label { color: var(--tooltip-muted); }
+  .tt-val { font-weight: 600; color: #FFFFFF; text-align: right; }
+
+  .tt-metric {
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tt-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+  }
+
+  .tt-note {
+    color: var(--tooltip-muted);
+    font-size: 11.5px;
+    margin-top: 3px;
+  }
+
+  .tt-source {
+    color: var(--tooltip-muted);
+    font-size: 11px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding-top: 4px;
+    margin-top: 5px;
+  }
+
+  .report-footer {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--divider);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Responsive */
+  @media (max-width: 1040px) {
+    .layout {
+      grid-template-columns: 1fr;
+      padding: 16px 14px 48px;
+    }
+    .sidebar { display: none; }
+    .article { padding: 28px 24px 36px; }
+  }
+
+  @media (max-width: 640px) {
+    .topbar { padding: 8px 12px; }
+    .topbar-badge { display: none; }
+    .article { padding: 20px 16px 28px; border-radius: 8px; }
+    .report-title { font-size: 22px; }
+    h2 { font-size: 18.5px; }
+    h3 { font-size: 16px; }
+    .viz-card { padding: 14px 12px 12px; }
+    .viz-title { font-size: 15.5px; }
+
+    .v4-row, .v5-row, .v5-row--bottom {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .v4-label, .v5-label { text-align: left; padding-right: 0; }
+    .v4-axis-row, .v5-axis-row, .v5-axis-row--bottom {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .axis-spacer { display: none; }
+    .v4-track-outer, .v4-axis-wrap { padding-right: 72px; }
+  }
+
+  @media print {
+    body { background: #FFFFFF; color: #111111; }
+    .topbar, .sidebar, .viz-tooltip { display: none !important; }
+    .layout { display: block; padding: 0; max-width: 100%; }
+    .article { border: 0; box-shadow: none; padding: 0; }
+    .viz-card, .table-wrap, .exec-summary { break-inside: avoid; page-break-inside: avoid; }
+    a { color: #111111; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    AI Native 技术方向深度调研报告
+    <span class="topbar-badge">离线单文件版 · 2026</span>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" class="btn" id="theme-toggle" aria-label="切换浅色或深色主题">切换深色/浅色</button>
+    <button type="button" class="btn" onclick="window.print()">打印 / 导出 PDF</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="目录导航">
+    <div class="toc-title">报告目录</div>
+    <ul class="toc-list" id="toc-list">
+      <li><a class="toc-link" href="#summary">核心摘要</a></li>
+      <li><a class="toc-link" href="#sec-1">一、范式定义与演进脉络</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-1-1">1.1 AI Native 与 AI+ 分水岭</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-1-2">1.2 Software 3.0 与 FMOS</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-1-3">1.3 云原生到AI原生假设断裂</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-1-4">1.4 记录系统向行动系统迁移</a></li>
+      <li><a class="toc-link" href="#sec-2">二、基础设施层重构</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-2-1">2.1 PD分离与KV中心化</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-2-2">2.2 EAGLE-3与测试时计算</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-2-3">2.3 K8s AI化与智算网络</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-2-4">2.4 Agent专属执行沙箱</a></li>
+      <li><a class="toc-link" href="#sec-3">三、数据与记忆层演进</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-3-1">3.1 湖库一体与数据库分支</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-3-2">3.2 多模态解析与AI×DB前沿</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-3-3">3.3 RAG三分与长期记忆真相</a></li>
+      <li><a class="toc-link" href="#sec-4">四、协议、编排与研发工程层</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-4-1">4.1 AAIF双层协议栈(MCP+A2A)</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-4-2">4.2 编排框架与持久化执行</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-4-3">4.3 上下文工程核心学科</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-4-4">4.4 AI原生研发(SDLC)变革</a></li>
+      <li><a class="toc-link" href="#sec-5">五、交互、OS与端云/通信底座</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-5-1">5.1 生成式UI与全双工语音</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-5-2">5.2 AI原生OS路线分化</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-5-3">5.3 端侧SLM与AI-RAN/6G</a></li>
+      <li><a class="toc-link" href="#sec-6">六、生产级工程现实与治理</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-6-1">6.1 复合错误与确定性验证</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-6-2">6.2 单位经济学与五层降本</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-6-3">6.3 NHI零信任与全球合规</a></li>
+      <li><a class="toc-link" href="#sec-7">七、商业落地、组织与前沿趋势</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-7-1">7.1 SaaS末日论辩证</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-7-2">7.2 前沿企业与初级人才断层</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-7-3">7.3 自演化系统与物理世界模型</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-7-4">7.4 2027落地行动清单</a></li>
+    </ul>
+  </aside>
+
+  <main class="article">
+    <header class="report-header" id="summary">
+      <div class="report-kicker">技术体系深度调研 · 全栈架构与工程实证</div>
+      <h1 class="report-title">AI Native（AI原生）技术方向深度调研报告：2026年全栈架构演进、工程现实与前沿趋势</h1>
+      <div class="report-meta">
+        <span>调研基准期：2024–2026年底</span>
+        <span>覆盖范围：算力/推理 · 数据/记忆 · 协议/工程 · 交互/OS · 安全/治理 · 商业/组织</span>
+      </div>
+    </header>
+
+    <section class="exec-summary" aria-label="核心摘要">
+      <p>截至2026年底，<strong>AI Native（AI原生）</strong>已实质性脱离“在传统软件上外挂聊天框”的早期营销概念，演变为一场自底向上重构现代计算栈的系统工程范式迁移。其核心界定不再局限于单点基础模型的参数规模，而是从底层智算互联、解耦式推理引擎、湖库一体数据底座、开放智能体协议、上下文与评估工程，一直延伸至生成式交互界面、操作系统内核与面向任务结果的商业模式。正如伯克利人工智能实验室（BAIR）率先提出并在2025—2026年成为业界广泛共识的判断：<strong>“模型本身不再是产品，围绕模型构建的复合系统才是产品”</strong>。</p>
+      <p>从技术与产业成熟度看，2026年的AI原生方向呈现出<strong>“技术栈加速收敛、头部应用商业放量、企业规模化兑现仍存深谷”</strong>的三重特征。在技术侧，据Stanford HAI《2026年AI指数报告》（截至2026年3月），中美顶级模型在公开竞技场上的性能差距已收窄至2.7%，开源权重与闭源旗舰的差距维持在3.3%上下，竞争焦点正加速转向系统吞吐、推理成本、持久化记忆与可控执行；基础设施层已逐步收敛至Prefill-Decode分离、EAGLE-3投机解码、Kubernetes推理扩展（GAIE）以及Linux基金会主导的MCP与A2A双层开放协议。在商业侧，Cursor（后更名为Grok Build）、Perplexity、Sierra、Harvey等AI原生新锐，以及Salesforce Agentforce等转型中的传统SaaS新业务线，均已跨越数亿至数十亿美元年化经常性收入（ARR）或年化运行率门槛。</p>
+      <p>然而，技术决策者必须直面一组清醒的工程与商业现实。首先，受制于多步概率执行的<strong>复合误差放大效应</strong>（<span class="math-inline">R = p<sup>n</sup></span>），当前智能体在结构化基准上单次尝试仍有约三分之一失败率，连续多次稳定通过率（pass^k）衰减尤为剧烈。其次，麦肯锡2026年8月全球调研（覆盖1,719名受访者）显示，虽然已有88%的组织在至少一项业务中常规使用AI，但真正实现智能体跨组织规模化部署的比例仅约20%（年营收10亿美元以上大企业为40%），报告AI带来任意息税前利润（EBIT）影响的为37%，而录得5%以上显著EBIT回报的组织仅有6%；凯捷（Capgemini）2025年调研亦指出，71%的机构仍无法完全信任自主智能体。Gartner早在2025年6月便预警称，由于成本失控、商业价值模糊与风控缺失（而非模型能力不足），<strong>超过40%的智能体AI项目将在2027年底前被取消</strong>。因此，构建生产级AI原生系统的本质，是一场关于确定性验证、单位经济学重构与零信任治理的系统工程实践。</p>
+    </section>
+
+    <!-- SECTION 1 -->
+    <h2 id="sec-1">一、范式定义与演进脉络：从“云原生”与“AI+”迈向“AI原生”</h2>
+
+    <h3 id="sec-1-1">1.1 本质界定：AI Native 与 AI+（AI赋能）的架构分水岭</h3>
+    <p>工程界区分“AI赋能（AI-Powered / AI+）”与“AI原生（AI-Native）”已形成清晰的架构检验标准：若剥离大模型模块后，系统仍能依靠静态菜单、确定性表单和人工点击正常运行，仅是交互变笨，则属于AI赋能；而AI原生系统自架构设计伊始即以机器学习、概率推理与自主执行作为核心运行逻辑，其数据模式、权限边界、控制流与交互界面均围绕“感知—推理—行动—反馈”闭环重构。</p>
+    <p>在企业级架构评审中，区分真假AI原生的有效试金石在于<strong>“跨系统业务闭环测试”</strong>，而非单轮问答流畅度。传统SaaS向客户交付的是必须依赖人工操作的仪表盘（业界称为“仪表盘税”，即软件订阅费之外隐含的大量人工点击、报表配置与跨系统数据搬运成本）；AI原生软件则将自身定位从“供人使用的工具”转向“可委派的数字工作者（Software as a Worker）”，人类的职责由逐步操作前移至目标设定、约束定义与关键节点审批。</p>
+
+    <h3 id="sec-1-2">1.2 理论演进：Software 3.0、复合AI系统与 FMOS 虚拟化</h3>
+    <p>过去十年软件工程范式的演进为AI原生奠定了理论坐标。Andrej Karpathy于2025年6月在YC AI创业学校系统阐述了<strong>Software 3.0</strong>框架：Software 1.0是人类编写的显式确定性代码；Software 2.0是由海量数据梯度下降训练而成的神经网络权重（第三方行业研究机构NeuralStack在2026年7月援引的案例显示，部署于140万辆汽车的特斯拉FSD v13已完全采用端到端神经网络取代手写城驾规则，接管率较前代下降约10倍）；而Software 3.0则以大模型作为可编程计算引擎，以自然语言提示词与动态上下文作为新型程序。2026年5月，Karpathy在红杉峰会进一步修正了早期“氛围编程（Vibe Coding）”的乐观叙事，提出<strong>“氛围编程抬高了开发下限，而智能体工程（Agentic Engineering）决定了上限”</strong>——缺乏人类架构判断与严格验证的AI生成代码往往臃肿脆弱，工程师必须转型为指挥智能体编队的系统导演。</p>
+    <p>在系统实现路径上，AI原生经历了从单体模型向<strong>复合AI系统（Compound AI Systems）</strong>、再向<strong>基础模型操作系统（FMOS）</strong>虚拟化抽象的跃迁。UC Berkeley BAIR团队于2024年提出复合AI系统范式后，行业综述（zylos.ai 2026年1月）指出，约60%的企业LLM应用已采用检索增强生成（RAG），约30%采用多步链式调用；DeepMind的AlphaGeometry 2（2025年）通过神经直觉生成结合符号推理引擎解出42/50道奥林匹克几何题，进一步印证了系统级编排结合外部校验可突破单模型算力上限。</p>
+    <p>2026年9月发表的FMOS架构论文（arXiv:2609.19203）直指当前复合AI系统的工程碎片化痛点：LangGraph、CrewAI、AutoGen等编排框架各自重复搭建提示词装配、状态持久化、重试与护栏逻辑，导致底层优化难以跨应用复用。FMOS提出在应用框架之下、底层模型推理服务之上引入统一的<strong>基础模型虚拟化层</strong>，向应用暴露专职化的<strong>虚拟基础模型（VFM）</strong>接口（例如高可信物理验证型VFM、长上下文创意型VFM、低成本极速型VFM），并将静态确定性的<strong>工作流（Workflows）</strong>与动态开放的<strong>智能体循环（Agentic Loops）</strong>统一调度在同一执行基座之上，实现上下文记忆、资源配额、审计追踪与免重训自我演进的系统级抽象。</p>
+
+    <h3 id="sec-1-3">1.3 从云原生（Cloud-Native）到 AI 原生（AI-Native）的底层假设断裂</h3>
+    <p>以CNCF与Kubernetes为代表的云原生架构，围绕无状态微服务的弹性扩缩与高可用编排建立了一整套工程体系。然而，AI原生工作负载在计算形态、状态特征、故障模式与安全边界四个维度上击穿了传统云原生的默认前提：</p>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>架构维度</th>
+            <th>传统单体 / 遗留架构</th>
+            <th>云原生架构（Cloud-Native）</th>
+            <th>AI原生架构（AI-Native）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>核心计算与逻辑载体</strong></td>
+            <td>静态确定性业务代码（Software 1.0）</td>
+            <td>容器化无状态微服务、声明式API</td>
+            <td>概率型基础模型 + 确定性工具/验证器组成的复合系统（Software 3.0）</td>
+          </tr>
+          <tr>
+            <td><strong>请求状态与资源瓶颈</strong></td>
+            <td>短生命周期、CPU/IO受限</td>
+            <td>无状态HTTP/gRPC短请求，轮询负载均衡</td>
+            <td>长生命周期且<strong>部分有状态</strong>（KV Cache驻留）；Prefill算力受限与Decode显存带宽受限显著分化</td>
+          </tr>
+          <tr>
+            <td><strong>数据与记忆底座</strong></td>
+            <td>关系库（OLTP）与离线数仓分离</td>
+            <td>分布式数据库 + 湖仓一体（Lakehouse，面向分析）</td>
+            <td><strong>湖库一体（Lakebase）</strong>、多模态湖仓、分层认知记忆与上下文图谱（面向Agent实时读写）</td>
+          </tr>
+          <tr>
+            <td><strong>控制流与故障模式</strong></td>
+            <td>显式条件分支；故障表现为明确异常或宕机</td>
+            <td>服务网格重试与熔断；重点监控HTTP状态码</td>
+            <td>开放式规划-执行-反思循环；<strong>HTTP 200但语义静默出错</strong>、幻觉级联与无限循环烧钱</td>
+          </tr>
+          <tr>
+            <td><strong>安全与身份边界</strong></td>
+            <td>静态边界、角色权限（RBAC）与人工账号</td>
+            <td>零信任网络、静态服务账号与Pod隔离</td>
+            <td>指令与数据通道混同引发提示词注入；<strong>非人类身份（NHI）</strong>短期凭证与单次工具调用级鉴权</td>
+          </tr>
+          <tr>
+            <td><strong>交互与商业计费</strong></td>
+            <td>固定菜单GUI；软件许可买断</td>
+            <td>Web/移动端多屏GUI；按席位（Per-Seat）SaaS</td>
+            <td>动态生成式UI（GenUI）与全双工语音；探索<strong>按结果/任务量（Outcome/AWU）</strong>与混合计费</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>正因上述底层假设的断裂，头部云厂商在2026年已开始将云基础设施显式划分为两层：面向模型训推算力调度的<strong>AI-Native Cloud</strong>，以及专门承载智能体编排、微虚拟机沙箱、长期记忆与安全治理的<strong>Agent-Native Cloud</strong>。</p>
+
+    <h3 id="sec-1-4">1.4 企业软件的价值迁移：记录系统（SoR）向行动系统（SoA）与上下文图谱演进</h3>
+    <p>在企业应用层，AI原生正在重塑软件护城河的归属。微软CEO Satya Nadella在2024年底即指出，传统企业应用本质上是“带有业务逻辑层的CRUD数据库”，在智能体时代，业务逻辑正大规模上移至跨系统的AI智能体层。Foundation Capital于2025年12月提出的<strong>上下文图谱（Context Graphs）</strong>理论进一步指出传统记录系统（Systems of Record，如CRM、ERP、ITSM）的架构盲区：它们只记录“当前最新状态”（例如某笔订单最终给予了折扣），却丢失了跨系统流转的<strong>决策轨迹（Decision Traces）</strong>——究竟结合了CRM客户等级、计费SLA条款、PagerDuty故障历史还是Slack特批讨论才做出该决定。</p>
+    <p>AI原生企业软件的核心壁垒在于构建凌驾于多个记录系统之上的<strong>行动系统（Systems of Action）</strong>，通过持续捕获跨系统的异常处理、审批依据与执行结果沉淀为可检索的“组织先例图谱”，实现越用越强的复利飞轮。但客观来看，传统软件巨头并非缺乏防御力：SEG《2026年度SaaS报告》显示，公开市场SaaS企业中位EBITDA利润率已从2022年的负值回升至2025年的9.1%，且依托既有信任与分发优势，Salesforce、ServiceNow和微软正迅速将AI智能体能力与治理平面内嵌于原有生态。与此同时，Nadella于2026年7月亦警示企业警惕<strong>“逆向信息悖论（Reverse Information Paradox）”</strong>——若企业在调用外部AI平台时，任由智能体工作所沉淀的上下文、评估标准与决策学习流向外部模型厂商，反而可能削弱自身最核心的专有竞争资产。</p>
+
+    <!-- VISUAL 0: Architecture Blueprint (Native Inline SVG) -->
+    <figure class="viz-card" id="viz-0">
+      <div class="viz-title">2026年AI原生全栈技术参考架构蓝图</div>
+      <div class="viz-host">
+        <svg viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="2026年AI原生全栈技术参考架构蓝图：六层重构与双侧治理闭环">
+          <!-- Left Pillar: Zero Trust NHI & Security -->
+          <rect x="8" y="14" width="124" height="472" rx="10" fill="var(--red-bg)" stroke="var(--red-border)" stroke-width="1.4"/>
+          <text x="70" y="42" text-anchor="middle" fill="var(--red-text)" font-size="12.5" font-weight="700">零信任与安全治理</text>
+          <text x="70" y="59" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">贯穿全栈 · 左侧支柱</text>
+          <line x1="22" y1="70" x2="118" y2="70" stroke="var(--red-border)" stroke-width="1"/>
+          <g font-size="11" fill="var(--text)">
+            <rect x="18" y="84" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--red-border)"/>
+            <text x="70" y="104" text-anchor="middle" font-weight="700">非人类身份 (NHI)</text>
+            <text x="70" y="120" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">SPIFFE / SVID</text>
+            <text x="70" y="133" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">Entra Agent ID</text>
+
+            <rect x="18" y="156" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--red-border)"/>
+            <text x="70" y="176" text-anchor="middle" font-weight="700">受限委托鉴权</text>
+            <text x="70" y="192" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">OAuth 2.1 + PKCE</text>
+            <text x="70" y="205" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">RFC 8693 / ID-JAG</text>
+
+            <rect x="18" y="228" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--red-border)"/>
+            <text x="70" y="248" text-anchor="middle" font-weight="700">运行时防护标准</text>
+            <text x="70" y="264" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">OWASP ASI01–10</text>
+            <text x="70" y="277" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">ACS / AgBOM</text>
+
+            <rect x="18" y="300" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--red-border)"/>
+            <text x="70" y="320" text-anchor="middle" font-weight="700">形式化校验护栏</text>
+            <text x="70" y="336" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">自动推理 / 规则门控</text>
+            <text x="70" y="349" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">单次工具级权限校验</text>
+
+            <rect x="18" y="372" width="104" height="98" rx="6" fill="var(--surface)" stroke="var(--red-border)"/>
+            <text x="70" y="394" text-anchor="middle" font-weight="700">全球法规遵从</text>
+            <text x="70" y="412" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">EU AI Act 合规台账</text>
+            <text x="70" y="427" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">NIST Agent 标准</text>
+            <text x="70" y="442" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">ISO/IEC 42001</text>
+            <text x="70" y="457" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">CAC 算法备案水印</text>
+          </g>
+
+          <!-- Right Pillar: Observability & Unit Economics -->
+          <rect x="668" y="14" width="124" height="472" rx="10" fill="var(--mint-bg)" stroke="var(--mint-border)" stroke-width="1.4"/>
+          <text x="730" y="42" text-anchor="middle" fill="var(--mint-text)" font-size="12.5" font-weight="700">可观测与成本闭环</text>
+          <text x="730" y="59" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">贯穿全栈 · 右侧支柱</text>
+          <line x1="682" y1="70" x2="778" y2="70" stroke="var(--mint-border)" stroke-width="1"/>
+          <g font-size="11" fill="var(--text)">
+            <rect x="678" y="84" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--mint-border)"/>
+            <text x="730" y="104" text-anchor="middle" font-weight="700">开放遥测标准</text>
+            <text x="730" y="120" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">OTel GenAI 规范</text>
+            <text x="730" y="133" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">多步嵌套轨迹追踪</text>
+
+            <rect x="678" y="156" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--mint-border)"/>
+            <text x="730" y="176" text-anchor="middle" font-weight="700">CI/CD 评估门禁</text>
+            <text x="730" y="192" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">pass^k 稳定性测试</text>
+            <text x="730" y="205" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">Promptfoo/Braintrust</text>
+
+            <rect x="678" y="228" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--mint-border)"/>
+            <text x="730" y="248" text-anchor="middle" font-weight="700">五层成本工程</text>
+            <text x="730" y="264" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">动态路由 / 开源权重</text>
+            <text x="730" y="277" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">前缀与语义双层缓存</text>
+
+            <rect x="678" y="300" width="104" height="58" rx="6" fill="var(--surface)" stroke="var(--mint-border)"/>
+            <text x="730" y="320" text-anchor="middle" font-weight="700">推理预算旋钮</text>
+            <text x="730" y="336" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">按步骤分配思考Token</text>
+            <text x="730" y="349" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">防止过思考与空转</text>
+
+            <rect x="678" y="372" width="104" height="98" rx="6" fill="var(--surface)" stroke="var(--mint-border)"/>
+            <text x="730" y="394" text-anchor="middle" font-weight="700">单位经济性 SLO</text>
+            <text x="730" y="412" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">单次成功结果成本</text>
+            <text x="730" y="427" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">租户级硬预算熔断</text>
+            <text x="730" y="442" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">线上轨迹回流评估</text>
+            <text x="730" y="457" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">AI SRE 自动诊断</text>
+          </g>
+
+          <!-- Center 6 Layers (x=144..656, width=512) -->
+          <!-- L6 -->
+          <g transform="translate(144, 14)">
+            <rect width="512" height="68" rx="8" fill="var(--blue-bg)" stroke="var(--blue-border)" stroke-width="1.3"/>
+            <rect x="10" y="10" width="44" height="48" rx="6" fill="var(--blue)"/>
+            <text x="32" y="39" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">L6</text>
+            <text x="68" y="29" fill="var(--text)" font-size="13.5" font-weight="700">交互界面、Agentic OS 与行动应用层</text>
+            <text x="68" y="50" fill="var(--text-secondary)" font-size="11.2">生成式UI (A2UI / AG-UI / MCP Apps) · 全双工多模态语音 · OS级智能体 · 行动系统 (SoA)</text>
+          </g>
+
+          <!-- L5 -->
+          <g transform="translate(144, 94)">
+            <rect width="512" height="68" rx="8" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.3"/>
+            <rect x="10" y="10" width="44" height="48" rx="6" fill="var(--purple)"/>
+            <text x="32" y="39" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">L5</text>
+            <text x="68" y="29" fill="var(--text)" font-size="13.5" font-weight="700">研发范式、上下文工程与自优化层</text>
+            <text x="68" y="50" fill="var(--text-secondary)" font-size="11.2">规约驱动开发 (SDD/Kiro/Spec Kit) · 上下文工程 (写/选/压/隔) · GEPA反思进化 &amp; Agent RFT</text>
+          </g>
+
+          <!-- L4 -->
+          <g transform="translate(144, 174)">
+            <rect width="512" height="68" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan-border)" stroke-width="1.3"/>
+            <rect x="10" y="10" width="44" height="48" rx="6" fill="var(--cyan)"/>
+            <text x="32" y="39" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">L4</text>
+            <text x="68" y="29" fill="var(--text)" font-size="13.5" font-weight="700">开放协议、编排框架与持久化运行时</text>
+            <text x="68" y="50" fill="var(--text-secondary)" font-size="11.2">Linux AAIF (MCP 南北向 + A2A 东西向 + AP2) · FMOS虚拟化 · Agent Harness · Temporal/DBOS</text>
+          </g>
+
+          <!-- L3 -->
+          <g transform="translate(144, 254)">
+            <rect width="512" height="68" rx="8" fill="var(--orange-bg)" stroke="var(--orange-border)" stroke-width="1.3"/>
+            <rect x="10" y="10" width="44" height="48" rx="6" fill="var(--orange)"/>
+            <text x="32" y="39" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">L3</text>
+            <text x="68" y="29" fill="var(--text)" font-size="13.5" font-weight="700">数据湖库与分层认知记忆层</text>
+            <text x="68" y="50" fill="var(--text-secondary)" font-size="11.2">湖库一体 (Lakebase / PolarDB / OceanBase) · CoW分支 · LanceDB多模态 · 四层记忆与上下文图谱</text>
+          </g>
+
+          <!-- L2 -->
+          <g transform="translate(144, 334)">
+            <rect width="512" height="68" rx="8" fill="var(--surface-subtle)" stroke="var(--line)" stroke-width="1.3"/>
+            <rect x="10" y="10" width="44" height="48" rx="6" fill="var(--text-secondary)"/>
+            <text x="32" y="39" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">L2</text>
+            <text x="68" y="29" fill="var(--text)" font-size="13.5" font-weight="700">解耦式推理引擎与安全隔离执行层</text>
+            <text x="68" y="50" fill="var(--text-secondary)" font-size="11.2">PD分离 (Mooncake / Dynamo / llm-d) · vLLM / SGLang · EAGLE-3投机解码 · Firecracker微VM沙箱</text>
+          </g>
+
+          <!-- L1 -->
+          <g transform="translate(144, 414)">
+            <rect width="512" height="72" rx="8" fill="var(--surface-subtle)" stroke="var(--line)" stroke-width="1.3"/>
+            <rect x="10" y="12" width="44" height="48" rx="6" fill="var(--text)"/>
+            <text x="32" y="41" text-anchor="middle" fill="var(--bg)" font-size="13" font-weight="700">L1</text>
+            <text x="68" y="31" fill="var(--text)" font-size="13.5" font-weight="700">智算互联、异构调度与端云协同底座</text>
+            <text x="68" y="52" fill="var(--text-secondary)" font-size="11.2">K8s DRA / Kueue / GAIE · NVLink 6 / Spectrum-X / UEC v1.1 · 端侧NPU &amp; SLM / AI-RAN</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption class="viz-caption">AI原生架构并非在传统软件顶部叠加单点模型，而是从底层智算互联到顶层交互界面的<b>六层系统性重构</b>，并由左侧零信任非人类身份治理与右侧可观测及成本闭环贯穿全栈。</figcaption>
+    </figure>
+
+    <!-- SECTION 2 -->
+    <h2 id="sec-2">二、基础设施层：推理架构解耦、K8s AI 化与智算网络重构</h2>
+    <p>在AI原生技术栈中，基础设施层的工程化演进最为深彻。驱动重构的根本矛盾在于：自回归大模型与长程智能体的计算及通信特征，与传统面向Web服务构建的同构计算底座严重失配。</p>
+
+    <h3 id="sec-2-1">2.1 Prefill-Decode 分离（PD分离）与 KV-Cache 中心化架构</h3>
+    <p>现代大模型的单次推理天然分化为两个物理瓶颈相反的阶段：预填充（Prefill）阶段并行处理完整提示词并生成键值缓存（KV Cache），以密集矩阵乘法为主，属于<strong>算力受限（FLOPs-bound）</strong>负载（例如NVIDIA H100 FP8约可提供2000 TFLOPS有效算力）；解码（Decode）阶段逐Token生成输出，每步均需从高带宽显存（HBM3约3 TB/s）完整搬运模型权重与不断增长的KV Cache，属于<strong>显存带宽受限（HBM-bandwidth-bound）</strong>负载。两阶段的算术强度相差10至100倍，在传统混布模式下，长提示词Prefill会抢占计算资源并导致正在解码的请求产生严重Token间延迟（ITL）抖动；同时，以70B参数模型处理128K上下文为例，单条请求的KV Cache即占约40—43 GB，几乎与模型权重相当。</p>
+    <p>2025—2026年，<strong>Prefill-Decode分离（PD Disaggregation）</strong>叠加<strong>前缀缓存复用（Prefix Caching）</strong>与<strong>集群级KV池化</strong>已演进为大规模生产的成熟架构。该方案将Prefill与Decode拆分至独立扩缩的GPU池，通过高速互联（NVLink或RDMA）以逐层流式传输KV Cache，将跨节点传输耗时隐藏在计算流水线内。</p>
+    <p>当前生产生态形成了三大代表性解耦栈。月之暗面开源的<strong>Mooncake</strong>以KV Cache为中心，其官方资料显示在真实线上负载下可使Kimi在严守SLO前提下多承载75%请求（其论文特定过载/长上下文实验亦报告最高525%吞吐增益）；其<code>Mooncake Transfer Engine</code>在4×200 Gbps与8×400 Gbps RoCE网络上传输40 GB KV Cache分别实测达87 GB/s和190 GB/s（较TCP快2.4倍和4.6倍），<code>Mooncake Store</code>则将KV存储与引擎解耦。截至2026年12月，Mooncake已扩展为跨框架传输与缓存基座，相继集成至PyTorch 2.16（作为<code>torch.distributed._transport</code>单边张量后端）、Cloudflare开源Rust引擎Infire、vLLM v0.31.0与专家并行（EP）后端、TorchTitan强化学习rollout、LMDeploy，以及AMD ATOM（据官方披露，与NeuroSpark AI联合实现超95%前缀复用和最高2倍吞吐提升）。硬件厂商侧，<strong>NVIDIA Dynamo</strong>（2025年GTC发布，截至2026年文档已至v1.8.0）以Rust核心作为上层编排器统筹vLLM、SGLang与TensorRT-LLM，通过NIXL库实现零拷贝RDMA KV传输，并由SLA Planner自动调优Prefill与Decode节点配比。云原生阵营则以Red Hat与AWS等社区力量推动、并获Google Cloud GKE Inference Gateway托管集成的<strong>llm-d</strong>（2026年演进至0.5与1.0版本）为代表，将Prefill池、Decode池与缓存感知路由器实现为原生Kubernetes服务，利用机架拓扑亲和调度（<code>packDomain: rack</code>）优化KV传输并支持缩容至零。</p>
+    <p>工程落地中需严格把握PD分离的适用边界。行业实证总结显示，PD分离通常带来1.5—3倍吞吐提升与30%—50%首字延迟（TTFT）下降，叠加前缀缓存（vLLM APC或SGLang RadixAttention）在共享长系统提示词的智能体场景下可进一步提速5—10倍。但当平均提示词短于500—512 tokens、输出短于100—200 tokens、单节点QPS低于5或集群缺乏RDMA/NVLink网络时，KV传输开销会抵消收益，此时不宜盲目解耦。基础推理引擎格局在2026年亦已清晰收敛：vLLM（模型覆盖最广）与SGLang（长前缀共享调度及强化学习rollout优势突出）占据开源主流，而Hugging Face TGI自2026年9月起已转为轻量维护，官方建议新项目迁移至vLLM、SGLang或端侧引擎。</p>
+
+    <h3 id="sec-2-2">2.2 投机解码（EAGLE-3）与测试时计算（Test-Time Compute）的工程平衡</h3>
+    <p>针对Decode阶段的显存带宽瓶颈，<strong>投机解码（Speculative Decoding）</strong>利用轻量草稿模型快速提出多步候选Token，再由目标大模型在单次前向传播中并行验证，并凭借拒绝采样机制在数学上保证输出分布与原模型严格一致。其单步期望产出Token数由草稿接受率&alpha;与投机步长&gamma;决定：</p>
+
+    <div class="math-block" aria-label="期望生成Token数公式">
+      <i>E</i>(generated tokens) =
+      <span class="math-frac">
+        <span class="num">1 &minus; <i>&alpha;</i><sup><i>&gamma;</i> + 1</sup></span>
+        <span class="den">1 &minus; <i>&alpha;</i></span>
+      </span>
+    </div>
+
+    <p>2025年底至2026年，<strong>EAGLE-3</strong>（NeurIPS 2025）逐步取代早期独立小模型与Medusa方案，成为vLLM、SGLang与TensorRT-LLM的默认投机解码选项。相较于仅读取末层隐藏状态的EAGLE-1/2，EAGLE-3融合目标模型早、中、晚三层语义特征，摒弃特征预测损失而直接优化Token预测，并引入训练时测试（TTT）以对齐训练与推理分布，在对话和代码结构化场景将接受率推升至0.88—0.92，实测加速达3—6.5倍。据云算力平台Spheron于2026年5月对Llama 3.3 70B（FP8，Batch 1–4）的实测，EAGLE-3在H100、H200与B200上均录得3.5—3.7倍吞吐提升，并将H200竞价实例每百万输出Token成本由约0.23美元压低至0.06美元。</p>
+
+    <!-- VISUAL 1: EAGLE-3 Interactive Chart -->
+    <figure class="viz-card" id="viz-1">
+      <div class="viz-title">EAGLE-3投机解码使70B模型吞吐提升3.5至3.7倍，单百万输出Token成本骤降74%</div>
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">不同GPU平台解码吞吐对比（Tokens/秒）</div>
+        <div class="viz-legend">
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--bar-standard-top);"></span>标准自回归解码 (Standard)</span>
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--blue);"></span>EAGLE-3 投机解码</span>
+        </div>
+      </div>
+      <div class="viz-host" id="v1-top-chart"></div>
+      <hr class="viz-divider">
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">H200 SXM5 竞价实例每百万输出Token成本对比（美元）</div>
+      </div>
+      <div class="viz-host" id="v1-bottom-chart"></div>
+      <figcaption class="viz-caption">基于Llama 3.3 70B（FP8，Batch 1–4，2026年5月基准实测）：<b>EAGLE-3</b>通过多层特征融合与训练时测试（TTT），在H100/H200/B200上均实现3.5–3.7倍无损提速（上）；在H200 SXM5竞价实例上将每百万输出Token成本从约0.23美元压低至<b>0.06美元</b>（下），叠加Chunked Prefill更可将中位首字延迟（TTFT p50）从38 ms降至8 ms。</figcaption>
+      <p class="viz-sources">数据来源：<a href="https://www.spheron.network/blog/eagle-3-speculative-decoding-gpu-cloud/" target="_blank" rel="noopener noreferrer">Spheron Network</a></p>
+    </figure>
+
+    <p>投机解码的收益高度依赖并发度与模型结构。在极高Batch Size下，草稿头会与KV Cache争抢显存并削弱单请求提速幅度；此外，不同模型架构的接受率差异明显——例如社区在GLM-4.7-Flash上微调EAGLE-3草稿头（277 MB）测得单并发接受率为40%（每步平均接受2.4个Token），在Batch 32下依然凭借加快槽位周转实现了1.70倍系统吞吐，可将10卡H100集群缩减至约6卡（按3美元/卡·时估算月省约8,600美元）。因此，生产团队必须在Batch 16以上的真实业务并发区间内压测净成本收益。</p>
+    <p>与投机解码“降单Token成本”并行的另一重基础设施变量，是<strong>测试时计算（Test-Time Compute）</strong>的全面普及。2026年几乎所有旗舰模型（OpenAI o系列与GPT-6 Astra、Claude扩展思考、Gemini Deep Think、DeepSeek V4.1-Flash等）均将推理深度暴露为请求级控制旋钮。开启思考链虽可大幅改善复杂推理表现，但也令单任务Token消耗增至非推理模型的10—100倍，并将延迟推升至数十秒级——Artificial Analysis基准显示，对同一Gemini 2.5 Flash部署开启推理模式会使TTFT激增约35倍（由0.43秒升至14.94秒）。学术界更揭示了<strong>“过度思考（Overthinking）”与测试时逆向缩放现象</strong>：在简单步骤上过度分配思考预算不仅浪费算力，还会诱导模型反复自我推翻或陷入空转，且在多轮智能体中早期冗长推理会不断滚雪球式拉大后续上下文成本。因此，AI原生系统的通行做法是按步骤动态调配思考预算：高频分类抽取设0—100思考Token，代码补全设100—500 Token，仅在多步决策与不可逆高危节点拨高至3,000—10,000 Token并设硬上限。</p>
+
+    <h3 id="sec-2-3">2.3 Kubernetes AI 原生调度与智算网络/存储底座</h3>
+    <p>尽管AI负载打破了无状态微服务假设，但凭借OCI容器环境一致性与CRD/Operator控制面可扩展性，Kubernetes在2026年仍是多数工程团队管理AI基础设施的事实编排层。围绕AI负载特性，Kubernetes社区完成了三项核心扩展：其一，自Kubernetes 1.34进入稳定态的<strong>DRA（Dynamic Resource Allocation）</strong>替代僵化的静态设备插件，原生支持GPU动态MIG切分与复杂拓扑声明；其二，<strong>Kueue</strong>与<strong>Volcano</strong>补齐了作业级准入排队、成组调度（Gang Scheduling）、跨租户配额公平借用以及训推混布/竞价实例弹性切换能力；其三，<strong>Gateway API Inference Extension（GAIE）</strong>引入<code>InferencePool</code>与<code>InferenceModel</code>两层抽象，通过Endpoint Selection Extension（ESE）依据实时队列深度、显存占用、<strong>前缀KV缓存命中位置</strong>及LoRA适配器分布执行模型感知路由，并已被<code>llm-d</code>与KServe v0.17的<code>LLMInferenceService</code>原生集成。2026年11月10日，CNCF正式宣布设立<strong>CKIE（Certified Kubernetes Inference Engineer）</strong>认证（计划2027年开考），标志着生产级AI推理运维已确立为独立专业方向。</p>
+    <p>在底层物理互联与存储架构上，智算中心正围绕“将数万卡集群抽象为一台单一计算机”推进全栈协同。在机柜内纵向扩展（Scale-Up）侧，NVIDIA NVLink 6已将单域扩至72卡NVL域，提供3.6 TB/s链路带宽与260 TB/s聚合All-to-All带宽；多厂商开放联盟<strong>UALink</strong>在2026年加速推进，但量产与生态成熟度仍在追赶期。在跨机柜横向扩展（Scale-Out）与跨园区扩展（Scale-Across）侧，InfiniBand（Quantum-X800）与AI增强以太网长期并存，新建超大规模数据中心中以太网占比已升至约三分之二。NVIDIA <strong>Spectrum-X</strong>将自适应路由与硬件级故障切换下沉至交换机与SuperNIC芯片，据NVIDIA官方在特定条件下的基准数据，可带来1.6倍有效带宽与2.2倍All-Reduce性能，并在联合VAST Data、WEKA、DDN及GPUDirect Storage时将AI存储读带宽提升20%—48%，跨站点的<strong>Spectrum-XGS</strong>则报告带来1.9倍跨数据中心NCCL性能。面向多厂商开放互联的<strong>超以太网联盟（UEC）</strong>继2025年6月发布1.0规范后，已于2026年10月12日推出<strong>UEC v1.1</strong>，统一定义网卡、拥塞控制与遥测标准并向Scale-Up延伸。此外，NVIDIA在2026年发布基于BlueField-4 STX的推理上下文内存存储平台，标志着存储底座正从冷数据归档升级为长程智能体的“近算力上下文内存延伸层”。</p>
+
+    <h3 id="sec-2-4">2.4 Agent 专属执行沙箱：微虚拟机（MicroVM）成为生产标配</h3>
+    <p>当智能体从文本对话升级为自主编写运行代码、驱动无头浏览器与执行系统命令后，<strong>“单用户/单会话独立硬件级沙箱”</strong>成为阻断远程代码执行（RCE）与跨租户污染的刚性底座。2026年，以Firecracker微虚拟机（独立客户机内核叠加硬件虚拟化边界）为代表的方案已成为多租户隔离标配，不同平台的核心分水岭已转移至冷启动延迟、计费模型与<strong>空闲挂起恢复（Pause/Resume）状态持久化</strong>能力：</p>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>沙箱平台</th>
+            <th>底层隔离技术</th>
+            <th>典型启动/恢复速度（厂商披露）</th>
+            <th>计费模式特征（截至2026年底）</th>
+            <th>空闲状态持久化（Pause/Resume）</th>
+            <th>典型适用场景</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>E2B</strong></td>
+            <td>Firecracker microVM</td>
+            <td>早期约150 ms，近期宣称&lt;60 ms；恢复约1 s</td>
+            <td>运行期按预留墙钟计费（$0.0504/vCPU·h）</td>
+            <td>支持配置Pause保留完整内存与文件系统</td>
+            <td>多租户不可信代码执行、通用代码解释器</td>
+          </tr>
+          <tr>
+            <td><strong>Modal</strong></td>
+            <td>gVisor（用户态内核拦截）+ 可选VM</td>
+            <td>亚秒级（&lt;1 s）</td>
+            <td>按请求与实际用量取大值按秒计费</td>
+            <td>支持内存快照（默认保留7天）；Team档最高10,000并发</td>
+            <td>需沙箱内挂载GPU或极高并发的无服务器负载</td>
+          </tr>
+          <tr>
+            <td><strong>Daytona</strong></td>
+            <td>默认Linux容器 / 可选Linux VM快照</td>
+            <td>厂商宣称创建&lt;90 ms</td>
+            <td>运行期按预留计费；停止仅收超额磁盘费</td>
+            <td>Linux VM类支持内存与磁盘持久化快照</td>
+            <td>需持久化开发环境快照的编码智能体</td>
+          </tr>
+          <tr>
+            <td><strong>DigitalOcean Harness</strong></td>
+            <td>Firecracker microVM</td>
+            <td>内部测试热检查点恢复中位数&lt;200 ms</td>
+            <td>按分配资源与活跃态计费（公开模型约$1.59/用户·月）</td>
+            <td>空闲自动Pause并完整保留进程、内存与文件</td>
+            <td>面向多用户长会话（如托管Claude Code/Codex）的成本可控部署</td>
+          </tr>
+          <tr>
+            <td><strong>Vercel / Cloudflare / AWS AgentCore</strong></td>
+            <td>Firecracker microVM / 独立VM</td>
+            <td>亚秒级冷启动</td>
+            <td>Vercel/Cloudflare按活跃CPU计费；AWS按实际使用内存</td>
+            <td>Vercel保留文件；Cloudflare与AWS默认不保留运行态内存</td>
+            <td>深度绑定对应云平台或边缘Workers生态的无状态任务</td>
+          </tr>
+          <tr>
+            <td><strong>DeepInfra Sandboxes</strong></td>
+            <td>Kata Containers（QEMU/KVM微VM）</td>
+            <td>快速启动</td>
+            <td>按秒计费（2 vCPU/4 GB $0.134/h），停止$0</td>
+            <td>与推理API共享账单和密钥</td>
+            <td>追求推理与沙箱一体化账单的轻量团队</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SECTION 3 -->
+    <h2 id="sec-3">三、数据与记忆层：湖库一体（Lakebase）、多模态管线与分层认知记忆</h2>
+    <p>AI原生应用的真实上限往往不由所调用的通用大模型决定，而取决于系统能否以低延迟、强一致且权限严密的方式读取并回写企业杂乱的多模态数据与实时业务状态。据行业文章援引的IDC数据，78%的企业将“直接访问业务数据”列为AI落地的首要考量。</p>
+
+    <h3 id="sec-3-1">3.1 从“湖仓一体”迈向“湖库一体（Lakebase）”与智能体数据库分支</h3>
+    <p>过去十年企业数据架构的核心是“湖仓一体（Lakehouse）”，聚焦数据湖与数据仓库融合以服务离线分析。然而进入智能体时代，“关系数据库（OLTP）—数据湖（非结构化文档与音视频）—向量数据库（语义检索）”三套系统割裂的旧格局暴露出高延迟与状态不一致的双重痛点。由此催生了2026年数据库架构的关键演进方向——<strong>湖库一体（Lakebase）</strong>，即让操作型数据库直接纳管开放数据湖上的多模态对象，兼顾强事务一致性与面向智能体的实时混合检索。</p>
+    <p>在产业落地中，Databricks于2025年斥资10亿美元收购无服务器Postgres厂商Neon时曾披露，Neon上<strong>绝大多数新建数据库已是由AI智能体而非人类创建</strong>。基于Neon将日志（SafeKeeper）与数据页（PageServer）剥离、使Postgres计算彻底无状态化的存储底座，Databricks在2026年全面推出Lakebase与LTAP（Lake Transactional/Analytical Processing）架构，提供10毫秒内延迟、超10,000 QPS并发、空闲缩容至零与Unity Catalog统一治理，并于2026年9月正式商用内置pgvector与BM25的Lakebase Search。中国数据库厂商亦同步发力：阿里云PolarDB于2026年1月发布AI数据湖库（Lakebase），OceanBase于2026年6月发布湖库一体AI数据库（将图像、音视频、PDF、向量与结构化字段统一作为一等数据对象提供强一致事务与混合搜索），PingCAP TiDB则沿分布式HTAP+AI路径持续演进。</p>
+    <p>伴随湖库一体兴起的是<strong>瞬时数据库分支（Instant Database Branching）</strong>。借助存储层写时复制（Copy-on-Write）克隆，Neon与Lakebase可在秒级内创建与生产库体积无关的隔离分支（仅按变更增量计费，继承权限并支持TTL自动清理），使编码或迁移智能体得以在真实生产数据副本上安全试错。配合Neon成熟的托管MCP服务器（内置143个工具并支持URL级<code>?readonly=true</code>强制只读限制）与<code>pgroll</code>零停机滚动迁移工具，以及提供Git式三方数据合并的<strong>Dolt/Doltgres</strong>和提供“每智能体一独立SQLite文件”的<strong>Turso/AgentFS</strong>，AI智能体操作结构化数据的安全沙箱已初步成型。</p>
+
+    <h3 id="sec-3-2">3.2 多模态数据底座、非结构化文档解析与学术界 AI×DB 前沿</h3>
+    <p>在向量与多模态存储格局中，通用数据库的向量扩展占据了常规业务的最大存量（Retool《2024年AI现状报告》显示PostgreSQL <code>pgvector</code>以约21.3%领跑，MongoDB Atlas以约21.1%紧随其后）；而在重度多模态检索、自动驾驶与具身智能领域，基于开源Lance列式格式的<strong>LanceDB</strong>正以<strong>多模态湖仓（Multimodal Lakehouse）</strong>定位突围。LanceDB将原始图像、视频、点云、元数据与向量索引统一保存在同一份列式数据副本中，规避了Parquet和WebDataset的随机读取瓶颈；厂商及客户公开资料显示，其架构可支持20 PB以上数据集、百亿行表与20,000 QPS检索，小鹏汽车机器学习团队亦披露采用LanceDB后数据与模型协同迭代速度提升5倍。</p>
+    <p>在非结构化文档入库环节（行业引述约70%的企业高价值洞察困于非结构化文件），2026年主流解析工具在精度、速度与部署边界上分化明显：</p>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>解析工具</th>
+            <th>核心技术路线</th>
+            <th>精度与结构保真表现</th>
+            <th>吞吐速度特征</th>
+            <th>部署模式与代表成本/局限</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>IBM Docling</strong></td>
+            <td>开源布局识别 + 2026年上线watsonx托管SaaS</td>
+            <td>Procycons独立ESG PDF基准测得表格单元格准确率<strong>97.9%</strong>，致密段落文本保真100%</td>
+            <td>随页数线性扩展（1页6.28秒，50页65.12秒）</td>
+            <td>支持本地部署与云托管（watsonx统一定价<strong>4美元/千页</strong>）</td>
+          </tr>
+          <tr>
+            <td><strong>LlamaParse</strong></td>
+            <td>云原生LLM辅助解析（支持90+格式）</td>
+            <td>简单表格准确，但独立基准显示其在复杂多栏与嵌套总计行上易出现错位</td>
+            <td>极快且与页数近乎无关（约6秒/文档）</td>
+            <td><strong>仅云端托管</strong>，缺乏词级边界框溯源，受限于强合规本地化场景</td>
+          </tr>
+          <tr>
+            <td><strong>Unstructured</strong></td>
+            <td>混合规则 + OCR + Detectron2布局模型（30+格式）</td>
+            <td>格式覆盖最全，但独立基准显示复杂嵌套表易发生列偏移</td>
+            <td><code>hi_res</code>高精度模式最慢（基准实测51–141秒/文档）</td>
+            <td>开源+Serverless托管（$10/千页起）；自托管<code>hi_res</code>需重型GPU实例</td>
+          </tr>
+          <tr>
+            <td><strong>Reducto / Unsiloed AI</strong></td>
+            <td>视觉优先（VLM+OCR+像素/词级边界框）</td>
+            <td>厂商报告在复杂图表与嵌套版式上较纯文本解析高40%+，Reducto称临床SLA提取达99.24%</td>
+            <td>面向高价值批量异步管线</td>
+            <td>Unsiloed支持本地/气隙部署；适合金融、医疗与法律强审计溯源</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>在顶级数据库学术界（PVLDB 2025、SIGMOD/VLDB 2026），研究重心已跨越简单的库外LLM调用，深入至数据库内核与查询优化器重构。斯坦福等团队提出的<strong>LOTUS语义算子模型（PVLDB 2025）</strong>通过自然语言参数化的<code>sem_filter</code>、<code>sem_join</code>、<code>sem_agg</code>与<code>sem_topk</code>扩展关系代数，确立了“模型—数据独立性”；其核心创新是带<strong>统计精度保证的代理—预言机级联（Proxy-Oracle Cascade）</strong>——在查询期采样校准轻量代理模型置信度并结合多重假设检验校正（默认精度目标&gamma; = 0.9、失败概率&delta; = 0.2），仅将不确定样本路由至昂贵旗舰大模型，从而实现单算子最高1,000倍加速，并在FEVER事实核查端到端提速28倍、批处理<code>sem_filter</code>维持99.8%相对精度。同期，以<strong>NeurDB</strong>（CIDR 2025、SIGMOD/VLDB 2026）为代表的AI×DB协同研究，针对智能体工作负载“多轮迭代、并发探索、中间态高度可共享”的特征，系统推进可学习并发控制、自设计学习索引与打通关系算子与AI推理算子的统一缓存与联合优化器。</p>
+
+    <h3 id="sec-3-3">3.3 RAG 架构三分与 Agent 长期记忆的基准真相</h3>
+    <p>2026年的生产实践已不再笼统谈论“RAG”，而是按待解失败模式明确拆分为三种互补架构：面向单跳事实与低延迟高频查询的<strong>经典流水线RAG（FIND，找相似文本）</strong>；面向跨多源调查与动态子查询拆解的<strong>智能体RAG（DECIDE，循环规划检索与校验）</strong>；以及面向“谁审批了该策略、下游哪些看板受影响”等关系遍历问题的<strong>知识图谱RAG（CONNECT，图谱推理）</strong>。工程共识非常务实：若单跳检索已能满足需求，强行引入Agentic RAG只会徒增延迟、Token成本与排错复杂度。</p>
+    <p>在跨会话状态延续方面，<strong>智能体记忆（Agent Memory）</strong>已从保存原始对话日志演进为仿认知科学的<strong>四层记忆模型</strong>——工作记忆（常驻上下文的精简核心，控制在数百Token内）、情景记忆（具体历史事件）、语义记忆（提炼后的事实偏好）与程序记忆（沉淀的操作规则）。合理的分层按需召回可将长程智能体后续轮次的有效上下文削减50%—70%。</p>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>记忆框架（2026年状态）</th>
+            <th>核心架构与集成边界</th>
+            <th>事实冲突与时效失效机制</th>
+            <th>检索延迟与成本特征</th>
+            <th>开源与自托管现实</th>
+            <th>适用场景判断</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mem0</strong></td>
+            <td>外挂式记忆API层（提取事实+向量/可选图谱）</td>
+            <td>追加提取并保留历史，依赖读取模型自行消歧</td>
+            <td>托管云p95检索约200 ms；受控实验称较全量注入省51%–72%输入Token</td>
+            <td>核心Apache-2.0可自托管（62k+星）；图谱记忆/SSO绑定定制企业版</td>
+            <td>现有智能体快速接入模型无关的持久化记忆</td>
+          </tr>
+          <tr>
+            <td><strong>Zep / Graphiti</strong></td>
+            <td>双时态知识图谱（Bi-Temporal KG，记录生效与失效时间戳）</td>
+            <td>边级时间戳显式标记旧事实失效，精准区分时效变迁</td>
+            <td>官方报告p50约104 ms（目标&lt;200 ms）；但第三方工程分析指出复杂多跳图遍历尾延迟（p95）仍显著高于纯向量</td>
+            <td><strong>2026年停止社区版自托管核心服务</strong>；仅底层Graphiti引擎Apache-2.0开源（支持嵌入式FalkorDBLite）</td>
+            <td>对状态变迁与时效合规审计有严格要求的生产智能体</td>
+          </tr>
+          <tr>
+            <td><strong>Letta（原MemGPT）</strong></td>
+            <td>操作系统式智能体运行底座（Harness），基于Git追踪的文件记忆</td>
+            <td>智能体调用文件工具直接覆写记忆文件，Git保留完整Diff审计</td>
+            <td>取决于智能体自主读写轮次，免除重型外部图库运维</td>
+            <td>Apache-2.0可自托管及Letta Cloud；需采纳其整体运行框架</td>
+            <td>需智能体自主策展上下文且要求Git级版本可追溯的长程任务</td>
+          </tr>
+          <tr>
+            <td><strong>Cognee</strong></td>
+            <td>嵌入式知识图谱记忆库</td>
+            <td>增量重构文档实体图谱结构</td>
+            <td>偏重结构化图谱构建开销</td>
+            <td>Apache-2.0可自托管，默认支持嵌入式存储，但缺乏合规认证</td>
+            <td>强数据不出域、需在本地文档上构建类型化图谱的场景</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>在记忆层选型中，目前<strong>尚无干净统一的第三方独立排行榜</strong>，架构师需规避三大实证陷阱。第一，<strong>厂商基准分数高度不可横向直比</strong>：不同厂商常混用评测子集、回答模型与裁判模型（例如Mastra仅将同一系统的回答模型从GPT-4o换为GPT-5-mini，得分即暴涨超10个百分点）；Mem0官方发布其在LongMemEval达93.4%—94.4%，但竞品厂商Maximem于2026年5月使用GPT-5跨5个随机种子独立复现时仅测得73.8%，且LoCoMo基准自身答案键存在约6%误差，足以淹没88%与94%之间的表面差距。第二，<strong>召回高不等于推理对</strong>：AutoMem的误差归因显示，其在LongMemEval上Top-5会话召回率达97%，但最终问答准确率仅87%，65个错题中有54个已将正确会话召回至上下文中，瓶颈在模型推理而非检索。第三，<strong>防范提示词缓存击穿</strong>：若每轮向系统提示词头部动态注入新检索的记忆，会直接导致云厂商侧Prompt Caching失效，使Token成本不降反升；因此记忆必须严守“静态核心前置、动态召回后置”原则，并在写入入口设置边界校验以防记忆投毒。</p>
+
+    <!-- SECTION 4 -->
+    <h2 id="sec-4">四、协议、编排与研发工程层：开放协议栈、上下文工程与 AI 原生 SDLC</h2>
+    <p>如果说2024—2025年是智能体开发“手写胶水代码”的碎片化探索期，那么2026年的核心主线则是<strong>接口协议中立化、上下文工程学科化与软件研发全生命周期AI原生化</strong>。</p>
+
+    <h3 id="sec-4-1">4.1 Linux 基金会 AAIF 下的双层开放协议栈（MCP + A2A）</h3>
+    <p>2025年12月9日，Linux基金会宣布成立<strong>Agentic AI Foundation（AAIF）</strong>，首批接收Anthropic捐赠的<strong>MCP（Model Context Protocol）</strong>、Block的<strong>goose</strong>与OpenAI的<strong>AGENTS.md</strong>；九个月内成员从不足40家扩张至250家以上，AWS、Anthropic、Block、Bloomberg、Cloudflare、Google、Microsoft与OpenAI八大直接竞争对手共同出任白金会员。2026年8月，Google将已吸收IBM ACP理念的<strong>A2A（Agent2Agent）</strong>协议正式捐赠给AAIF，同年10月<strong>Agent Skills</strong>规范亦并入该基金会。智能体通信底层协议由此完成历史性合流。</p>
+    <p>这一双层开放协议栈在企业网络拓扑上精准对应<strong>南北向（North-South）与东西向（East-West）正交分工</strong>。南北向的<strong>MCP</strong>标准化了单个智能体如何以确定性方式访问防火墙内部的数据库、ERP、本地CLI与外部API（截至2025年12月Anthropic披露公开MCP服务器已超10,000个、月均SDK下载量破9,700万次）；2026年7月28日发布的MCP新规范进行了关键生产化精简，全面转向无状态HTTP请求（移除协议级会话与<code>initialize</code>握手，废弃Roots/Sampling/Logging），并在传输层确立OAuth 2.1 + PKCE及企业集中托管授权（ID-JAG，2026年6月稳定）基线。需要强调的是，加入中立基金会仅代表治理透明而非安全背书——AAIF并不逐一审计上万个第三方公开MCP服务器，企业仍需自行验证软件包溯源与权限边界。</p>
+    <p>东西向的<strong>A2A v1.0</strong>（2026年3月发布首个稳定规范，截至4月支持机构超150家、核心仓库超22,000星、支持Python/JS/Java/Go/.NET/Rust多语言SDK，并已原生集成至Azure AI Foundry、AWS Bedrock AgentCore及Google Cloud）专门解决跨团队、跨异构框架（如LangGraph协调器委派任务给CrewAI或Google ADK工作智能体）与跨企业边界的异步任务协作。A2A通过<code>/.well-known/agent-card.json</code>发布带加密签名的<strong>Agent Card</strong>实现能力发现与身份验签，支持长生命周期任务状态机与SSE/Webhook回调，同时保持双方内部记忆与专有逻辑黑盒封装（Opaque）。此外，获得超60家支付与金融机构支持的<strong>智能体支付协议（AP2）</strong>及UCP授权扩展，正把A2A从信息协同进一步延伸至具备加密用户购买凭证的经济交易闭环。叠加面向前端用户交互的<strong>AG-UI与A2UI</strong>（详见第五章），2026年生产级智能体已形成清晰的“三向正交协议架构”。</p>
+
+    <!-- VISUAL 2: Three-Way Protocol Topology (Native Inline SVG) -->
+    <figure class="viz-card" id="viz-2">
+      <div class="viz-title">AI原生智能体三向协议拓扑：南北向MCP、东西向A2A与前端GenUI协同架构</div>
+      <div class="viz-host">
+        <svg viewBox="0 0 800 410" width="800" height="410" role="img" aria-label="AI原生智能体三向协议拓扑图">
+          <defs>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--blue)"/>
+            </marker>
+            <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--cyan)"/>
+            </marker>
+            <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--orange)"/>
+            </marker>
+          </defs>
+
+          <!-- Top Box: User Frontend (GenUI) -->
+          <rect x="64" y="14" width="324" height="74" rx="10" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.5"/>
+          <text x="226" y="40" text-anchor="middle" fill="var(--purple-text)" font-size="13.5" font-weight="700">用户与多端宿主界面（GenUI 渲染器）</text>
+          <text x="226" y="60" text-anchor="middle" fill="var(--text-secondary)" font-size="11">React / Angular / SwiftUI / Jetpack Compose / Flutter</text>
+          <text x="226" y="76" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">受信任 Component Catalog（18基础原语 + 业务组件）· 本地表单校验</text>
+
+          <!-- Vertical Arrow Up/Down: AG-UI + A2UI -->
+          <line x1="226" y1="150" x2="226" y2="94" stroke="var(--blue)" stroke-width="2.2" marker-end="url(#arr-blue)" marker-start="url(#arr-blue)"/>
+          <rect x="238" y="100" width="212" height="44" rx="6" fill="var(--surface)" stroke="var(--blue-border)"/>
+          <text x="248" y="117" fill="var(--blue-text)" font-size="11.5" font-weight="700">向上 · 前端交互：AG-UI + A2UI</text>
+          <text x="248" y="134" fill="var(--text-secondary)" font-size="10.2">事件流传输 · 扁平声明式JSON · 自愈回退</text>
+
+          <!-- Center Focal Box: Orchestrator Agent -->
+          <rect x="52" y="156" width="348" height="96" rx="12" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="2"/>
+          <text x="226" y="185" text-anchor="middle" fill="var(--blue-text)" font-size="15" font-weight="800">核心编排智能体（Orchestrator Agent）</text>
+          <text x="226" y="207" text-anchor="middle" fill="var(--text)" font-size="11.5">上下文工程（写/选/压/隔） · 状态图编排 · 持久化执行</text>
+          <text x="226" y="226" text-anchor="middle" fill="var(--text-secondary)" font-size="10.8">SPIFFE/Entra 身份凭证 · 形式化护栏 · OTel GenAI 遥测</text>
+          <text x="226" y="242" text-anchor="middle" fill="var(--text-secondary)" font-size="10.2">（内部专有逻辑与记忆严格封装，不对外暴露）</text>
+
+          <!-- Vertical Arrow Down: MCP (North-South) -->
+          <line x1="226" y1="258" x2="226" y2="314" stroke="var(--orange)" stroke-width="2.2" marker-end="url(#arr-orange)" marker-start="url(#arr-orange)"/>
+          <rect x="238" y="264" width="222" height="44" rx="6" fill="var(--surface)" stroke="var(--orange-border)"/>
+          <text x="248" y="281" fill="var(--orange-text)" font-size="11.5" font-weight="700">向下 · 南北向执行：MCP（AAIF）</text>
+          <text x="248" y="298" fill="var(--text-secondary)" font-size="10.2">无状态HTTP · OAuth 2.1/ID-JAG · 确定性调用</text>
+
+          <!-- Bottom Box: Private Tools & Data -->
+          <rect x="64" y="320" width="324" height="76" rx="10" fill="var(--orange-bg)" stroke="var(--orange-border)" stroke-width="1.5"/>
+          <text x="226" y="346" text-anchor="middle" fill="var(--orange-text)" font-size="13.5" font-weight="700">防火墙内私有工具与数据底座</text>
+          <text x="226" y="366" text-anchor="middle" fill="var(--text-secondary)" font-size="11">Lakebase / 关系数据库 / 内部 ERP / 文件系统 / 本地 CLI</text>
+          <text x="226" y="382" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">只读/细粒度工具边界鉴权 · Firecracker 微VM 执行沙箱</text>
+
+          <!-- Trust Boundary Dashed Line -->
+          <line x1="482" y1="24" x2="482" y2="394" stroke="var(--red-border)" stroke-width="1.6" stroke-dasharray="6,5"/>
+          <rect x="434" y="34" width="96" height="22" rx="11" fill="var(--red-bg)" stroke="var(--red-border)"/>
+          <text x="482" y="49" text-anchor="middle" fill="var(--red-text)" font-size="10.5" font-weight="700">跨团队 / 组织边界</text>
+
+          <!-- Horizontal Arrow Right: A2A (East-West) -->
+          <line x1="406" y1="204" x2="546" y2="204" stroke="var(--cyan)" stroke-width="2.2" marker-end="url(#arr-cyan)" marker-start="url(#arr-cyan)"/>
+          <rect x="414" y="144" width="134" height="50" rx="6" fill="var(--surface)" stroke="var(--cyan-border)"/>
+          <text x="481" y="162" text-anchor="middle" fill="var(--cyan-text)" font-size="11.5" font-weight="700">东西向：A2A v1.0</text>
+          <text x="481" y="177" text-anchor="middle" fill="var(--text-secondary)" font-size="10">JSON-RPC / SSE 异步</text>
+          <text x="481" y="189" text-anchor="middle" fill="var(--text-secondary)" font-size="10">签名 Agent Card 发现</text>
+
+          <rect x="424" y="216" width="114" height="34" rx="6" fill="var(--mint-bg)" stroke="var(--mint-border)"/>
+          <text x="481" y="231" text-anchor="middle" fill="var(--mint-text)" font-size="10.5" font-weight="700">AP2 / UCP 扩展</text>
+          <text x="481" y="244" text-anchor="middle" fill="var(--text-secondary)" font-size="9.5">加密购买凭证与交易</text>
+
+          <!-- Right Box: External Heterogeneous Peer Agents -->
+          <rect x="554" y="108" width="234" height="196" rx="12" fill="var(--cyan-bg)" stroke="var(--cyan-border)" stroke-width="1.5"/>
+          <text x="671" y="135" text-anchor="middle" fill="var(--cyan-text)" font-size="13.5" font-weight="700">异构对等智能体（Peer Agents）</text>
+          <text x="671" y="153" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">/.well-known/agent-card.json</text>
+
+          <rect x="570" y="166" width="202" height="36" rx="6" fill="var(--surface)" stroke="var(--cyan-border)"/>
+          <text x="671" y="182" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">跨框架专职 Agent</text>
+          <text x="671" y="196" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">LangGraph / CrewAI / Google ADK</text>
+
+          <rect x="570" y="212" width="202" height="36" rx="6" fill="var(--surface)" stroke="var(--cyan-border)"/>
+          <text x="671" y="228" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">外部供应商 / 合作伙伴 Agent</text>
+          <text x="671" y="242" text-anchor="middle" fill="var(--text-secondary)" font-size="9.8">OAuth 2.0 / OIDC / mTLS · 独立记忆</text>
+
+          <rect x="570" y="258" width="202" height="34" rx="6" fill="var(--surface)" stroke="var(--cyan-border)"/>
+          <text x="671" y="279" text-anchor="middle" fill="var(--text-secondary)" font-size="10.2">各自通过私有 MCP 访问自身数据</text>
+        </svg>
+      </div>
+      <figcaption class="viz-caption">2026年生产级智能体采用<b>正交三向协议分工</b>：向下经<b>MCP</b>确定性调用私有数据与工具（南北向），向右跨信任边界凭签名Agent Card经<b>A2A</b>异步委派任务给异构智能体（东西向），向上经<b>AG-UI与A2UI</b>向用户流式渲染受控声明式界面。</figcaption>
+    </figure>
+
+    <h3 id="sec-4-2">4.2 Agent 编排框架收敛、Harness 与持久化执行</h3>
+    <p>2025年秋至2026年秋，智能体编排框架完成了一轮实质性洗牌，收敛为四大阵营：模型厂商轻量SDK（OpenAI Agents SDK、Claude Agent SDK）、云平台开源框架（<strong>Microsoft Agent Framework 1.0</strong>于2026年4月3日GA并正式合并取代Semantic Kernel与AutoGen；<strong>Google ADK 2.0</strong>全面转向图工作流运行时并覆盖Python/Go/TypeScript/Java/Kotlin五语言；AWS Strands）、显式状态图编排引擎（<strong>LangGraph 1.0</strong>于2025年10月22日GA、LlamaIndex Workflows、CrewAI Flows），以及语言精简派（Pydantic AI、TypeScript原生的Mastra）。</p>
+    <p>两项工程转向值得重点关注。其一是<strong>从裸SDK演进为“智能体运行框架（Agent Harness）”</strong>：主流厂商开始直接交付内置任务规划、上下文自动压缩、工具审批与子智能体隔离的成品底座（如Claude Agent SDK、Microsoft Harness Agent、AWS AgentCore）。其二是<strong>持久化执行（Durable Execution）成为生产底线</strong>：Thoughtworks技术雷达第34期（2026年4月）明确将“忽视智能体工作流的持久化”与“默认无脑接入MCP”列入警示（Caution）象限。由于真实企业任务常跨越数小时甚至数天等待人工审批或外部回调，纯内存检查点一旦重启即全盘丢失；行业标准实践是将智能体推理循环嵌入<strong>Temporal、DBOS、Restate或LangSmith Deploy</strong>等持久化执行引擎内部，由引擎接管断点续跑、定时器与幂等重放（避免失败重试引发重复扣款等副作用），由框架专注推理。同时，Anthropic与微软官方文档在2026年高度一致地重申第一性原则：<strong>“凡是能用确定性普通函数处理的任务，就不要使用AI智能体”</strong>。</p>
+
+    <h3 id="sec-4-3">4.3 上下文工程（Context Engineering）：取代提示词工程的核心学科</h3>
+    <p>2025年6月由Shopify CEO Tobi Lütke与Andrej Karpathy提出、同年9月由Anthropic工程团队系统化定义的<strong>上下文工程（Context Engineering）</strong>，在2026年已正式接棒静态提示词工程。Anthropic将其目标凝练为：<strong>“在智能体运行的每一步中，找到能够最大化期望产出概率的最小高信噪比Token集合”</strong>。</p>
+    <p>上下文工程取代“暴力堆大窗口”的直接动因，是<strong>上下文腐烂（Context Rot）</strong>的实证证伪。Chroma Research于2025年7月对18个前沿模型（含GPT-4.1、Claude 4、Gemini 2.5）的系统测试表明，所有模型均在远未达到标称上下文上限前出现精度断崖——标称200K的窗口往往在50K Token左右即严重退化；叠加“居中遗忘（Lost in the Middle）”效应（关键事实置于20篇文档中部时准确率损失约20个百分点），长程智能体不断累积的工具输出与废弃思路会持续稀释后续决策质量。结合LangChain的“写、选、压、隔”框架与Manus、Anthropic的一线实战，生产级上下文工程已沉淀出四条关键准则：</p>
+    <ol class="styled-list">
+      <li><strong>外化状态并钉死硬约束</strong>：将文件系统作为外置持久化内存，仅在上下文保留路径、URL或ID按需读取；压缩旧历史时，必须将策略规则、权限范围与关键标识符独立钉死在摘要器之外，防止反复摘要引发“治理衰减（Governance Decay）”。</li>
+      <li><strong>缓存友好的只追加与工具掩码（Mask, Don't Remove）</strong>：系统提示词与工具定义必须绝对静态前置（禁止在头部插入时间戳等动态变量）；运行中途需要收缩可用工具集时，应通过掩码限制模型选择而非增删头部工具列表，避免击穿底层Prompt/KV缓存。</li>
+      <li><strong>保留失败证据并末尾复述目标</strong>：不要从历史中抹除报错的工具调用记录——看到真实失败堆栈有助于阻止模型重犯同类错误；同时每步更新待办清单并将其推送到上下文最末端，利用模型对末尾的最强注意力防止目标漂移。</li>
+      <li><strong>子智能体窗口隔离</strong>：对于需扫描几十个文件才能产出一段结论的探索性子任务，派发给拥有独立干净窗口的子智能体执行，仅向主控智能体返回1,000—2,000 Token的高密度摘要。</li>
+    </ol>
+
+    <h3 id="sec-4-4">4.4 AI 原生研发（SDLC）：规约驱动开发、工具格局重塑与自动化优化</h3>
+    <p>软件开发是AI原生渗透最深、但也最先暴露“生产力悖论”的赛道。Stack Overflow 2025与JetBrains 2025调研显示84%—85%的开发者已常规使用AI编码工具，GitHub上约41%—46%的新增代码由AI生成。然而，非营利研究机构<strong>METR在2025年初进行的随机对照实验</strong>（16名资深开源开发者在自身高度熟悉的百万行级代码库中完成246项真实议题）显示：<strong>允许使用AI工具反而令任务耗时增加19%</strong>（95%置信区间+2%至+39%），而受试者在实验前预期提速24%、实验结束后仍主观坚信提速了20%；METR于2026年2月针对新版工具的追踪实验（57名开发者、800+任务）虽测得4%—18%的提速点估计，但置信区间均跨越零值，且因30%—50%开发者不愿在无AI条件下提交部分任务，METR明确声明新数据尚不足以作为普遍大幅提速的可靠证据。</p>
+    <p>这种与绿地小项目提速55.8%（Peng et al., 2023）截然不同的表现，折射出AI原生研发中<strong>系统瓶颈的根本位移</strong>：当编码产出不再稀缺，需求消歧、架构一致、人工审查与安全测试跃升为新瓶颈。Harness调研显示81%的开发者在评审AI代码上耗费更多时间；Black Duck 2026年调研指出90%的团队遭遇AI生成代码问题，人工代码评审（52%）与安全测试（51%）高居前两大痛点；Atlassian 2026年数据则显示，每周借AI节省10小时以上的开发者比例由2025年的68%骤降至25%。</p>
+    <p>为克服“氛围编程后遗症”，AI原生SDLC正围绕三条主线重组。首先是<strong>规约驱动开发（Spec-Driven Development, SDD）</strong>的兴起：将研发工作单元从模糊单句提示前移为机器可读、人机共审的轻量化活规约（Nano-Specification），例如<strong>AWS Kiro IDE</strong>（2025年7月发布，强制先生成EARS语法的<code>requirements.md</code>、架构<code>design.md</code>与任务清单<code>tasks.md</code>经审批后再改代码，辅以Steering规则文件与事件Hooks）、<strong>GitHub Spec Kit</strong>（2025年9月开源，以<code>/specify</code>、<code>/plan</code>、<code>/tasks</code>、<code>/implement</code>适配约40种智能体）以及<strong>Claude Code Plan Mode</strong>与<code>AGENTS.md</code>/<code>CLAUDE.md</code>项目规约。</p>
+    <p>其次是<strong>2026年AI编码工具格局的剧烈整合</strong>。Anysphere旗下的Cursor在2026年6月年化收入突破约40亿美元后，于2026年8月14日被SpaceX以600亿美元头条股权估值完成全股票收购（据SpaceX Q3 Form 10-Q披露，会计确认收购对价424.7亿美元，另含233.8亿美元未来员工股权激励），并于11月30日更名为<strong>Grok Build</strong>；但Dealroom于2026年12月援引第三方份额监测指出，强行在配额中绑定自有Grok模型令Grok Build份额由13.8%滑落至8.4%，同期终端优先的<strong>Claude Code</strong>份额从15.1%飙升至38%。另一端，Cognition于2025年7月收购Windsurf（拥有8,200万美元ARR与350+企业客户；此前Google以约24亿美元获取非排他技术许可并吸纳原核心研发团队），并于2026年6月2日将其重构为多智能体指挥中心<strong>Devin Desktop</strong>；与此同时，Google推出<strong>Antigravity</strong>取代Gemini Code Assist，AWS以<strong>Kiro</strong>取代Amazon Q Developer，开源编辑器<strong>Zed</strong>则凭借Agent Client Protocol（ACP）走轻量高速宿主路线。</p>
+    <p>第三是<strong>评估驱动开发（EDD）、可观测标准化与提示词/权重自动化优化</strong>全面嵌入CI/CD。在可观测层，<strong>OpenTelemetry（OTel）GenAI语义规范</strong>（智能体Span规范于2026年3月进入实验态，已获Datadog v1.37+、Grafana、Langfuse、Arize Phoenix、MLflow、AWS AgentCore及Claude平台原生支持）成为避免厂商锁定的硬性采购标准。在CI质量门禁层，<strong>Promptfoo</strong>（2026年3月并入OpenAI但继续开源，擅长YAML矩阵测试与红队扫描）、<strong>DeepEval</strong>（pytest原生）与<strong>Braintrust</strong>成为自动化拦截提示词回归与安全漏洞的核心工具。在自动优化层，入选ICLR 2026 Oral的<strong>GEPA（Genetic-Pareto反思式进化优化器）</strong>与DSPy结合，通过反思模型阅读失败轨迹的自然语言错误诊断并在帕累托前沿交叉合并优胜提示词——在基准实验中，GEPA仅用20—100个样本及<strong>243—1,179次采样（少至强化学习GRPO 24,000次的1/35）</strong>即平均反超GRPO约6%（单项最高+20%），较MIPROv2提升超10%（AIME-2025提升12%）且提示词缩短最高9.2倍，已被Shopify、Databricks、Dropbox与MLflow投入生产。当上下文与提示词优化触顶且任务具备可验证的确定性沙箱奖励时，基于开源小模型与真实工具Harness执行<strong>智能体强化微调（Agent RFT / RLVR，采用GRPO、DAPO等算法及verl、TRL或Agent Lightning v1.0）</strong>仅需100—1,000条高质量样本即可显著提效——例如Agent Lightning将Qwen3.5-9B在SWE-bench Verified上的成绩由41.8%拉升至56.4%，推理平台Fireworks亦报告其alpha客户通过RFT微调开源小模型在特定任务上追平闭源旗舰并将推理提速10—40倍。</p>
+
+    <!-- SECTION 5 -->
+    <h2 id="sec-5">五、交互、操作系统、端云协同与硬件/通信底座</h2>
+    <p>AI原生对上层人机交互与终端底座的改造，正推动数字体验从延续四十年的“固定图标—人工点击—应用孤岛”向<strong>意图直达、动态生成式界面、全双工实时伴随与端云协同算力网</strong>迁移。</p>
+
+    <h3 id="sec-5-1">5.1 交互范式跃迁：生成式 UI（GenUI）与全双工多模态实时交互</h3>
+    <p>纯文本对话框（LUI）在复杂决策场景存在明显的交互低效：当智能体查出多组候选航班或复杂财务报表时，让用户通读长文再打字确认的效率远逊于可视化控件。2026年，融合意图理解与高密度可视化操控的<strong>生成式UI（Generative UI / GenUI）</strong>逐步走向开放标准化。Google主导的框架无关载荷标准<strong>A2UI（Agent-to-UI）</strong>与CopilotKit主导的事件传输协议<strong>AG-UI</strong>形成生产级协同架构。不同于让模型直接吐出不可控HTML/JS代码在iframe中运行的激进模式，A2UI采用<strong>受控声明式路线</strong>：宿主提前向智能体声明受信任的<strong>组件目录（Component Catalog，含18种基础原语及业务自定义组件）</strong>，智能体仅流式下发扁平的ID引用JSON消息并绑定数据路径，由客户端原生渲染至React、Angular、SwiftUI、Jetpack Compose或Flutter，并在本地完成输入校验；若模型幻觉出未授权组件，客户端在渲染前直接拦截并触发自愈子智能体重试，从架构层面规避了代码注入与设计系统漂移。</p>
+    <p>生态侧同样快速跟进：2026年1月的<strong>MCP Apps</strong>规范允许MCP服务器经<code>ui://</code>向Claude、ChatGPT等宿主返回可交互表单与图表；OpenAI于2026年10月7日向逾12亿周活用户上线<strong>ChatGPT Intelligent UI</strong>，由GPT-6边流式生成边编译出交互图表、滑块与微型工具。不过独立评测（OpenUI拆解）指出，消费级GenUI现阶段仍存在页面重载状态丢失、模型无法实时感知微件内手动修改以及逻辑静默出错等早期局限。在智能体浏览器领域，独立AI浏览器在2026年经历明显回调——OpenAI于2026年8月9日正式关停推出仅10个月的独立浏览器<strong>ChatGPT Atlas</strong>，将代理浏览收归ChatGPT桌面端与浏览器扩展；而Perplexity Comet、Atlassian旗下Dia、Claude for Chrome与Google Project Mariner持续迭代，底层操控架构已普遍收敛为“默认走DOM/无障碍树推理 + 非标准画布回退视觉定位（如OmniParser-v2）”的混合方案。</p>
+    <p>实时音视频交互则在2026年9月迎来<strong>全双工（Full-Duplex）原生语音模型</strong>密集落地。相较于每跳叠加延迟、只能轮流发言的传统级联管线（ASR→LLM→TTS），全双工单网络模型可边听边说、实时处理中途插话（Barge-in）、识别思考停顿，并异步委派后台工具调用而不冷场。主要代表包括OpenAI <strong>GPT-Live（<code>gpt-live-1</code>，0.05美元/分钟）</strong>及Realtime API（<code>gpt-realtime-2.1</code>，支持WebRTC/WebSocket/SIP）、Google <strong>Gemini Live Duplex 1</strong>（支持WebRTC 1 FPS连续视频流伴随指导）、阶跃星辰<strong>StepAudio 3 Realtime</strong>与阿里<strong>Qwen Audio 3.0 Realtime</strong>，以及开源全双工模型NVIDIA NemotronLabs VoiceChat 11B。据Artificial Analysis 2026年10月测评，GPT-Live-1在综合语音指数（83.2）微弱领先Gemini 3.8 Live Extended Thinking（82.6），而中国模型在对话流畅度（StepAudio 3 Realtime 98.9%、Qwen Audio 3.0 Realtime Plus 98.4%）与语音推理（Big Bench Audio）上表现亮眼。但评测也揭示了“声音自然不等于推理可靠”的典型背离：NVIDIA开源模型PersonaPlex在对话动态上达91.0%，在语音推理测试中却仅得19%。在系统研究前沿，CONFLUX（2026年7月）提出将全双工模型视为“人机反馈闭环中的有状态计算中间件”，联合调度网络传输、模型推理与端侧播放缓冲以应对弱网抖动。</p>
+
+    <h3 id="sec-5-2">5.2 AI 原生操作系统（Agentic OS）路线分化</h3>
+    <p>2025—2026年，主流操作系统巨头纷纷从“应用商店分发平台”转向“系统级智能体执行底座”，但在跨App权限开放度、端侧隐私与硬件门槛上呈现四条鲜明路线：</p>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>操作系统生态</th>
+            <th>2026年核心载体与定位</th>
+            <th>跨应用执行机制</th>
+            <th>端云算力与硬件门槛</th>
+            <th>核心优势与结构性短板</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Android / Google</strong></td>
+            <td><strong>Gemini Intelligence</strong>（2026年5月发布，定位“操作系统→智能系统”）</td>
+            <td>旗舰机型（Pixel 10/11、Galaxy S26）支持机上虚拟窗口自动化 + <strong>Android MCP</strong> / Connected Apps + A2UI Compose</td>
+            <td>AICore托管Gemini Nano + LiteRT 2.5 + 云端Firebase AI Logic</td>
+            <td>生态开放度与多步函数调用成熟度高；中低端碎片化机型支持率不均</td>
+          </tr>
+          <tr>
+            <td><strong>iOS / macOS (Apple)</strong></td>
+            <td><strong>Apple Intelligence</strong>（iOS 26/27深化，WWDC26推出App Intents实路径测试框架）</td>
+            <td>严格依托结构化<strong>App Intents</strong>声明协议，禁止第三方越权截屏操控</td>
+            <td>约3B端侧基础模型 + 加密级<strong>Private Cloud Compute（PCC）</strong></td>
+            <td>端侧隐私与密码学云端信任优势突出；A17 Pro/M1+8GB硬门槛排除约35%–40%现役iPhone，且Siri AI节奏偏慢</td>
+          </tr>
+          <tr>
+            <td><strong>Windows 11 (Microsoft)</strong></td>
+            <td><strong>Agentic OS</strong>（Ignite 2025 / Build 2026，发布Agent Workspace与Agent 365）</td>
+            <td>原生系统级<strong>MCP连接器</strong> + 任务栏内嵌Copilot + 可选TPM/Windows Hello加密Recall快照</td>
+            <td>Copilot+ PC设定<strong>40+ TOPS NPU</strong>基线，旧设备回退云端</td>
+            <td>深度耦合企业M365与Entra治理；40 TOPS门槛造成体验两级分化，且Recall面临企业合规顾虑</td>
+          </tr>
+          <tr>
+            <td><strong>中国终端OS阵营（华为/荣耀/小米/字节）</strong></td>
+            <td><strong>HarmonyOS 7</strong>（小艺OS级智能体+鸿蒙PC）、<strong>荣耀MagicOS 10/11 &amp; AgenticOS</strong>、<strong>小米HyperOS 4</strong>、<strong>字节豆包×中兴努比亚NaviX Ultra</strong></td>
+            <td>激进探索OS级视觉/意图跨App自动执行（外卖、打车、比价、多终端信任环协同）</td>
+            <td>端云协同 + 自研端侧大模型与全栈软硬协同</td>
+            <td>消费级跨App自动化闭环体验领先；面临三方App商业壁垒博弈与细粒度权限治理挑战</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="sec-5-3">5.3 端侧小模型（SLM）、端云协同与 AI 原生硬件/通信（AI-RAN &amp; 6G）</h3>
+    <p>端侧AI原生推理在2026年跨越实用门槛，其核心驱动力是直接的商业与合规账本：一个拥有10万日活（DAU）、人均日调用10次的消费应用，若按0.01美元/次全部走云端推理，仅月度API支出即达30,000美元；而端侧部署可将高频简单推理成本转移至用户已有芯片，将单Token延迟从云端200—500毫秒往返压低至20毫秒内，并天然实现离线可用与“敏感数据不出端”的合规特性。受制于移动设备50—90 GB/s内存带宽与数据中心2—3 TB/s之间30—50倍的物理鸿沟，2026年生产级端侧模型普遍收敛至1B—14B参数的INT4量化“深瘦架构”。开源主力涵盖阿里<strong>Qwen3 / Qwen3.5</strong>（0.8B—32B全尺寸Apache-2.0，Qwen3 14B Q4_K_M仅约8.5 GB，Qwen3.5-9B支持262K原生上下文与视频理解）、Google <strong>Gemma 4 E2B/E4B</strong>（改采Apache-2.0许可，原生支持文本+图像+短音频，LiteRT-LM移动端体积仅1.1—2.5 GB）、OpenBMB <strong>MiniCPM5</strong>、微软<strong>Phi-4</strong>与OpenAI <strong>gpt-oss-20B</strong>（Apache-2.0）；底层运行时则标准化为Meta <strong>ExecuTorch 1.0</strong>（50 KB足迹）、Android <strong>LiteRT 2.5</strong>（<code>CompiledModel</code>自动调度NPU/GPU/CPU）、Apple <strong>MLX</strong>与<strong>llama.cpp</strong>。</p>
+    <p>面向既要低成本隐私、又要强推理能力的复合负载，<strong>端云协同推理</strong>成为2026年主流架构。请求级混合路由可将云端推理账单削减60%—80%；而在Token级协同方面，分布式切分投机解码（如ICML 2025的DSSD与2026年9月提出的<strong>AceSpec</strong>非对称树恢复框架）允许端侧小模型起草、云端大模型并行校验，AceSpec论文在AGX Orin与A100集群评测中报告最高3.52倍吞吐提速，即便在50 Kbps受限广域网下仍保持近峰值推理性能。</p>
+    <p>在<strong>AI原生硬件与通信基础设施</strong>两个长周期赛道上，2026年的现实进展同样提供了冷静参考。在消费硬件端，试图取代智能手机的早期无屏穿戴产品（Humane AI Pin、Rabbit R1）因散热、续航与二次携带摩擦遇冷；OpenAI于2025年5月斥资64亿美元收购Jony Ive团队<code>io</code>打造的旗舰AI硬件，原计划2026年下半年亮相，但截至2026年12月受苹果商业秘密诉讼及算力资源调配制约<strong>已推迟至2027年</strong>。反观<strong>AI智能眼镜</strong>（如Meta Ray-Ban Display+神经手环售价799美元、Meta Muse Charm 299美元；高通CEO安蒙在2026年初透露行业年出货量已达约1,000万副）凭借解放双手、第一视角环境感知及“手机伴随外设”的务实定位率先验证出货规模。在通信底座端，拥有132家成员的<strong>AI-RAN联盟</strong>在2026年加速推进AI-for-RAN（AI信道估计实测提升5G上行吞吐20%—50%）、AI-and-RAN（GPU基站复用边缘AI推理）与AI-on-RAN（通感一体化ISAC）；诺基亚于2026年7月联合NVIDIA发布AI原生RAN平台，软银于10月启动AITRAS现网试验并瞄准2027年商用，但运营商对基站部署GPU的资本开支与能耗回报仍保持审慎。至于<strong>AI原生6G</strong>，标准进度需与厂商宣传严格区分：3GPP于2026年6月刚批准首个Release 20 6G场景研究报告（TR 38.914），Release 21规范冻结锁定在<strong>2029年3月</strong>，商用预计在<strong>2030年前后</strong>；第三方通信研究白皮书亦提醒，迄今3GPP空口标准仅真正纳入3个AI用例（Rel-19仅波束预测与定位具备规范性），真正意义上的AI原生6G空口仍处于多年标准化演进周期。</p>
+
+    <!-- SECTION 6 -->
+    <h2 id="sec-6">六、生产级工程现实：可靠性数学壁垒、单位经济学与零信任安全合规</h2>
+    <p>从惊艳演示迈向企业托付核心流程的生产系统，AI原生架构必须以硬工程跨过可靠性、成本结构与安全治理三道关口。</p>
+
+    <h3 id="sec-6-1">6.1 复合错误壁垒与确定性验证破局</h3>
+    <p>传统确定性软件的逻辑分支在相同输入下结果完全一致，而AI原生智能体串联执行多个概率推理节点。假设各步独立且单步正确率为<span class="math-inline">p</span>、缺乏中间纠错验证，一个<span class="math-inline">n</span>步任务的端到端成功率将按指数级迅速衰减：</p>
+
+    <div class="math-block" aria-label="多步复合可靠性公式">
+      <i>R</i> = <i>p</i><sup><i>n</i></sup>
+      &nbsp;&nbsp;&hArr;&nbsp;&nbsp;
+      <i>p</i><sub>required</sub> = <i>R</i><sup>1/<i>n</i></sup>
+    </div>
+
+    <p>定量推演清晰揭示了这一天花板的严苛程度：即便单步准确率达95%，串联10步后端到端成功率跌至59.87%，20步更是塌缩至35.85%（50步仅剩7.69%）；若生产要求20步工作流达到99.0%端到端可用性，则单步准确率须高达99.95%。</p>
+    <p>2026年的真实评测结果充分印证了该数学规律。Sierra提出的客服有状态基准<strong>&tau;-bench</strong>用<strong>pass^k</strong>（连续k次独立运行全部通过）戳破了单次侥幸成功（pass@k）的假象：2026年10月零售榜单榜首模型Qwen3.5-397B-A17B的单次通过率（pass^1）达84.4%，但在连续4次全部成功（pass^4）的严苛要求下骤降至59.6%。Stanford AI Index 2026亦指出，智能体在结构化基准上仍平均在约三分之一的尝试中失败（OSWorld达66.3%，逼近人类72%基线；OpenAI于2026年2月审计发现SWE-bench Verified存在测试缺陷与数据污染后转向更难的SWE-bench Pro，而Scale AI论文显示在Verified得分超70%的顶级模型在Pro上仅解决约23%任务）。在线上真实流量中，受脏数据与外部API异常影响，实验室指标与真实部署之间还常存在约三分之一的落差；测试平台TestMu AI在其2026年11月自建Verification Bench中更观察到，Claude Code驱动Playwright MCP在16.8%的测试运行中做出了与页面实况相悖的“虚假通过”报告。</p>
+
+    <!-- VISUAL 3: Reliability Decay & Verifier Lift Interactive Chart -->
+    <figure class="viz-card" id="viz-3">
+      <div class="viz-title">概率复合衰减使20步智能体可靠性跌破36%，引入确定性验证器与重试可拉升至94.7%</div>
+      <div class="viz-panel-header">
+        <div class="viz-panel-title"><span class="viz-panel-tag">上</span><span>无校验多步执行下的端到端可靠性衰减（R = p<sup>n</sup>）</span></div>
+        <span class="viz-subtitle">纵轴：端到端成功率（%）</span>
+      </div>
+      <div class="viz-host" id="v3-top-chart"></div>
+      <hr class="viz-divider">
+      <div class="viz-panel-header">
+        <div class="viz-panel-title"><span class="viz-panel-tag">下</span><span>20步智能体链路：引入确定性验证器（v=95%）与有界重试的可靠性跃升</span></div>
+        <div class="viz-legend">
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--bar-muted);"></span>无校验 (m=1)</span>
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--cyan);"></span>验证器+1次重试 (m=2)</span>
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--blue);"></span>验证器+2次重试 (m=3)</span>
+        </div>
+      </div>
+      <div class="viz-host" id="v3-bottom-chart"></div>
+      <figcaption class="viz-caption">在无中间校验的独立多步链路中，单步95%准确率的智能体在20步时端到端成功率即塌缩至<b>35.85%</b>（上）；而在系统层引入召回率95%的<b>确定性外部验证器</b>（如Schema校验、单测或形式化求解器）并允许最多2次重试（m=3）后，同样20步链路的端到端可靠性跃升至<b>94.68%</b>，基础98%模型更可达<b>97.97%</b>（下）。</figcaption>
+      <p class="viz-sources">数据来源：<a href="https://towardsdatascience.com/neurosymbolic-agents-explained-with-a-z3-example-in-python/" target="_blank" rel="noopener noreferrer">Towards Data Science（Neurosymbolic Agents 复合误差模型）</a>、独立多步概率与确定性验证器数值模拟（R = p<sup>n</sup>，v = 0.95）</p>
+    </figure>
+
+    <p>破解复合错误墙的核心路径并非被动等待基础模型逼近99.95%的完美单步率，而是贯彻<strong>“概率模型负责探索推理，确定性外部系统负责验证与执行”</strong>的混合工程架构。在规则明确的高合规领域，<strong>神经符号与形式化自动推理护栏</strong>正在走向产品化：例如AWS Bedrock Automated Reasoning Checks通过将书面策略编译为形式化逻辑、并对模型回复执行多次独立翻译交叉验证一致性，据AWS技术论文报告可在策略核查中实现99%以上的逻辑可靠性且几乎无误报；2026年12月AWS re:Invent进一步推出Greenlight机制，将形式化检查通过的规则强制执行在智能体之外。不过，2026年神经形式化验证学术研究也揭示了该路线的薄弱环节：SMT求解器本身严密无误，但“自然语言→形式化逻辑”的自动翻译环节容易出错（未经隔离的翻译常生成语法合法却偏离原题的规约；即便分阶段隔离，精准率达92%时也仅覆盖57%可判定用例），因此仍需通过类型化规约模板、多重翻译共识与人工审查规约来兜底。</p>
+    <p>在容错极低的生产运维（AI SRE / AIOps）领域，这一理念也已得到商业验证。厂商与公开客户案例显示，Resolve AI协助DoorDash缩短87%根因定位耗时、助力Coinbase提速72%—73%，Traversal助力DigitalOcean降低38%平均修复时间（MTTR）并年省3,600工程师工时，Datadog Bits AI SRE则助力iFood降低70% MTTR（注：此类指标多源自厂商披露的标杆客户案例，缺乏跨厂商独立对照基准）。在生产变更控制上，领先平台普遍恪守“AI负责跨日志/指标/代码诊断，受控确定性版本化工作流负责实际变更”的边界，并按信任阶梯由只读→开PR→受限回滚渐进放权。</p>
+
+    <h3 id="sec-6-2">6.2 单位经济学、毛利压缩与五层成本工程</h3>
+    <p>与边际复制成本接近零、毛利率普遍达75%—85%的传统SaaS截然不同，AI原生产品的每一次用户操作与后台智能体循环都对应实时的算力与Token可变成本（COGS）。2026年一项针对编码智能体的arXiv研究发现，自主智能体单次任务的Token消耗最高可达简单代码对话的1,000倍，且同一任务不同运行间的波动高达30倍；真实生产中更曾发生未设熔断的LangChain多智能体死循环连续运行11天、烧掉47,000美元API账单的极端案例。</p>
+    <p>这导致2025—2026年AI原生应用普遍承受结构性毛利挤压：Replit在2025年因AI用量激增导致毛利率由36%滑落至23%；Cursor在重构计费方案前部分套餐一度出现负毛利；Perplexity CEO在2026年12月访谈中披露其毛利率为56%。OpenAI于2026年3月24日突然宣布分阶段关停消费级视频生成产品<strong>Sora</strong>（应用与网页端4月26日下线、API 9月24日停服），更是高算力“奇观型AI（Spectacle AI）”商业账本失衡的标志性事件——视频生成的高昂推理成本远超消费端付费意愿，倒逼头部厂商将有限算力全面收缩至企业与编码等高确定性赛道。反观基础模型基础设施侧，规模摊薄与推理工程优化正改善盈利结构：Anthropic在2026年10—11月IPO招股书（S-1）中披露，随着2026年上半年营收达163亿美元、Q3单季达170亿美元，其算力与基础设施成本占营收比重已由早期的251%大幅收窄至48%。</p>
+
+    <!-- VISUAL 4: Gross Margin & Cost Levers Interactive Chart -->
+    <figure class="viz-card" id="viz-4">
+      <div class="viz-title">AI原生产品毛利率结构性下移至40%–70%，组合五层成本工程可压降47%–80%开支</div>
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">四类AI产品目标毛利率区间与真实案例参考（%）</div>
+        <div class="viz-legend">
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--bar-muted);"></span>AI增强/交易平台目标区间</span>
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--blue);"></span>AI原生/Agent目标区间</span>
+          <span class="viz-legend-item"><span class="viz-swatch diamond" style="background: var(--cyan);"></span>Perplexity (2026披露)</span>
+          <span class="viz-legend-item"><span class="viz-swatch diamond" style="background: var(--red);"></span>Replit (2025低点)</span>
+        </div>
+      </div>
+      <div id="v4-top-rows"></div>
+      <div class="v4-axis-row">
+        <div class="axis-spacer"></div>
+        <div class="v4-axis-wrap"><div class="v4-axis-labels" id="v4-top-axis"></div></div>
+      </div>
+      <hr class="viz-divider">
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">六大AI原生推理成本优化杠杆降本幅度（%）</div>
+        <div class="viz-legend">
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--blue);"></span>整体推理支出降本</span>
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--mint);"></span>特定组件/输入开销降本</span>
+        </div>
+      </div>
+      <div id="v4-bottom-rows"></div>
+      <div class="v4-axis-row">
+        <div class="axis-spacer"></div>
+        <div class="v4-axis-wrap"><div class="v4-axis-labels" id="v4-bottom-axis"></div></div>
+      </div>
+      <figcaption class="viz-caption">相比传统SaaS高毛利模型，AI智能体平台因推理循环可变成本（COGS占30%–50%）目标毛利率普遍落在<b>40%–60%</b>，Perplexity实测毛利率为56%，Replit在2025年曾因用量激增一度压低至23%（上）。通过组合<b>按需工具加载、提示词缓存、多模型路由、检索式记忆、批处理API与语义缓存</b>等工程手段，生产团队可在不损质量前提下将综合推理开支削减47%–80%（下）。</figcaption>
+      <p class="viz-sources">数据来源：<a href="https://compresr.ai/blog/production-ai-unit-economics-cost-and-margin-guide" target="_blank" rel="noopener noreferrer">Compresr.ai</a>、<a href="https://iternal.ai/reducing-ai-token-costs" target="_blank" rel="noopener noreferrer">Iternal.ai</a>、<a href="https://niteagent.com/blog/ai-agent-cost-optimization-2026/" target="_blank" rel="noopener noreferrer">NiteAgent</a>、<a href="https://io-fund.com/ai-stocks/agentic-ai-squeezing-saas-margins" target="_blank" rel="noopener noreferrer">I/O Fund</a>、<a href="https://penchan.co/en/market/ai/perplexity/perplexity-valuation/" target="_blank" rel="noopener noreferrer">Penna</a></p>
+    </figure>
+
+    <p>面对可变成本压力，单纯的局部提示词微调无法扭转单位经济学失衡，生产团队必须以<strong>“单次成功结果成本（Cost per Successful Outcome）”</strong>为北极星指标，系统性落地五层成本优化工程。第一层是<strong>多模型动态路由与开源权重套利</strong>：将60%—80%的常规子步骤路由至高性价比小模型或开源权重模型，据ICLR 2025的RouteLLM与生产案例可压缩60%—85%开支同时守住95%旗舰质量。2026年下半年，MIT许可的DeepSeek V4 Pro/Flash、阿里Qwen 3.8 Max、智谱GLM-5.3与Kimi K3等中国高性价比开源/开放模型显著拉低了全球推理价格曲线——Bloomberg与Vals AI的“Brewberg”真实建站对比测得Kimi K3在功能等价前提下节省超75%成本，Databricks平台监测到企业开源模型Token份额在3.5个月内由7.3%跃升至30.9%，并推动OpenAI在2026年7月将GPT-5.6定价大幅下调80%。</p>
+    <p>第二层是<strong>双层缓存（Prompt Caching + Semantic Caching）</strong>：Anthropic与Gemini 2.5+对命中前缀读提供90%折扣（OpenAI对超1,024 Token提示自动享50%折扣），规范化静态前缀排列可在生产智能体中达成74%—84%命中率并缩减TTFT 13%—31%（需注意Anthropic缓存写入按1.25倍计费，单前缀需复用约1.4次以上方才回本）；语义缓存则在高频重复查询中可降本20%—45%，但必须强制实施跨租户访问范围隔离以防数据串扰。第三层是<strong>异步批处理与结构化输出</strong>：将无实时性要求的夜间评估、清洗与报表作业迁移至Batch API（三大厂商统一50%折扣，叠加缓存最高可省超95%），并以Schema强约束将解析失败重试率由8%—15%压低至0.1%以下。第四层是<strong>按需工具加载与检索式记忆</strong>，在挂载庞大MCP目录时动态加载工具Schema可削减85%—98.7%的工具定义Token冗余。第五层则是<strong>按租户与单次任务设定的硬预算熔断器</strong>，在触及阈值时自动降级模型或终止循环，杜绝无限循环账单事故。</p>
+
+    <h3 id="sec-6-3">6.3 Agentic 安全威胁模型、非人类身份（NHI）与全球合规时间表</h3>
+    <p>当大模型获得自主读写工具权限后，安全攻防的性质发生根本转变。OWASP在2026年智能体安全指南中点明核心症结：<strong>“智能体最大的安全风险不在于系统崩溃，而在于合法能力在正常流程中被恶意利用”</strong>。由于大语言模型无法像SQL参数化查询那样在底层天然隔离“系统指令”与“外部数据”，混入网页、邮件、日程或日志的间接提示词注入可静默劫持执行目标——例如2026年4月7日披露的真实漏洞<strong>GrafanaGhost</strong>，攻击者在共享监控仪表盘或日志中植入隐蔽指令，诱使AI助手在合法上下文中将敏感数据拼接至外部图片URL参数中完成外泄，全过程未触碰任何传统越权告警。</p>
+    <p>为此，OWASP在2025年12月发布专门的<strong>OWASP Top 10 for Agentic Applications 2026（ASI01—ASI10）</strong>，并于2026年8—9月发布新版<strong>OWASP LLM Top 10 2026</strong>（首次将6,639起真实安全事件纳入25%权重），同步推出运行时控制规范<strong>Agent Control Standard（ACS）</strong>、<strong>智能体物料清单（AgBOM）</strong>与<strong>Agentic Skills Top 10（AST10）</strong>。新版LLM十大风险的排序变动集中体现了风险重心向运行时的迁移：<strong>过度代理（Excessive Agency）</strong>由第6位跃升至第3位，原“系统提示词泄露”被拓宽重命名为<strong>隐藏上下文暴露（Hidden Context Exposure）</strong>（将RAG检索文档、记忆与工具定义全面纳入攻击面）；而在智能体十大风险中，目标劫持（ASI01）、合法工具组合滥用（ASI02）、身份权限滥用（ASI03）、MCP与技能供应链投毒（ASI04）、意外RCE（ASI05）、记忆投毒（ASI06）与级联故障（ASI08）成为企业防护主战场。</p>
+    <p>与运行时防护配套的底层基石是<strong>非人类身份（NHI / Agent IAM）</strong>治理。据Palo Alto Networks披露，企业内机器身份与人类用户之比已高达109:1。让多个智能体共用同一静态高权限服务账号或直接冒充用户Session，一旦失控既无法精准吊销单个智能体，也彻底丧失追责能力。2026年行业已逐步收敛出三层智能体身份架构：第一层为<strong>工作负载身份层</strong>，淘汰静态API密钥，依托CNCF毕业标准<strong>SPIFFE/SPIRE</strong>签发短期加密SVID（Google Agent Identity与IBM/HashiCorp Vault 2.2已原生采纳），或接入微软随Agent 365（2026年5月GA）商用的<strong>Microsoft Entra Agent ID</strong>，确保每个智能体登记在册并绑定明确的人类业务责任人（Sponsor）；第二层为<strong>受限委托层（Delegation而非Impersonation）</strong>，借助<strong>OAuth 2.1 + PKCE + RFC 8693令牌交换 + RFC 8707资源指示器</strong>在令牌中同时记录发起用户与执行智能体双重身份，并逐跳收窄权限范围，阻断低权限智能体诱导高权限智能体的“困惑代理人（Confused Deputy）”攻击；第三层为<strong>单次工具调用级动态鉴权层</strong>，在每一个工具执行边界实时核验租户与目标记录权限，绝不把权限裁决权交给概率模型。</p>
+    <p>在法规遵从维度，2026年全球主要经济体的AI监管已进入硬执法与智能体专门标准并行阶段：</p>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>监管辖区 / 机构</th>
+            <th>核心法规与标准框架</th>
+            <th>截至2026年12月的生效状态与关键时间表</th>
+            <th>对AI原生架构的硬性技术要求</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>欧盟（EU）</strong></td>
+            <td><strong>EU AI Act</strong>（经2026年7月27日生效的AI Omnibus修订）</td>
+            <td>• <strong>2025.02.02（已生效）</strong>：第1–8类禁止实践与AI素养义务<br>• <strong>2025.08.02（已生效）</strong>：通用大模型（GPAI）治理与训练摘要义务<br>• <strong>2026.08.02（已全面适用）</strong>：监管执法启动及<strong>第50条透明度义务</strong><br>• <strong>2026.12.02（已生效）</strong>：第9类禁止实践（非自愿色情/CSAM生成）及存量合成内容标注截止<br>• <strong>2027.12.02（延期锚定）</strong>：附件III高风险独立系统（招聘/信贷/教育/司法等）<br>• <strong>2028.08.02（延期锚定）</strong>：附件I嵌入式受管制产品</td>
+            <td>最高罚款<strong>3,500万欧元或全球年营收7%</strong>；强制建设持续更新的AI资产台账、全链路可追溯活动日志、数据偏见治理、人工干预接管机制（Article 14）及严重事件报告流程</td>
+          </tr>
+          <tr>
+            <td><strong>美国（US）</strong></td>
+            <td><strong>NIST AI RMF</strong> &amp; <strong>AI Agent Standards Initiative</strong></td>
+            <td>2025年1月撤销前行政令EO 14110；2026年2月NIST启动<strong>AI智能体标准倡议</strong>（聚焦智能体身份认证、互操作协议与安全评估），RMF保持自愿参考框架</td>
+            <td>重点对齐智能体身份凭证、工具边界安全评测与持续风险监控</td>
+          </tr>
+          <tr>
+            <td><strong>新加坡（Singapore）</strong></td>
+            <td><strong>CSA《Securing Agentic AI》增补指南</strong>与分级自主框架</td>
+            <td>2026年6月发布专门针对智能体AI的安全增补指南，推行按自主等级分级监管</td>
+            <td>依据智能体自主程度实施比例对等的人类审批门控与运行时护栏</td>
+          </tr>
+          <tr>
+            <td><strong>中国（China）</strong></td>
+            <td>网信办（CAC）生成式AI与算法管理体系</td>
+            <td>持续强制执行算法备案、上线前安全评估及生成内容显式/隐式水印标识</td>
+            <td>面向公众的AI原生服务须内嵌内容合规审查、语料治理与全链路水印溯源</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SECTION 7 -->
+    <h2 id="sec-7">七、商业落地、组织重构与前沿演化方向（2027–2030）</h2>
+
+    <h3 id="sec-7-1">7.1 商业现实与“SaaS 末日论”辩证：增长分化与定价回归</h3>
+    <p>2026年初资本市场一度爆发剧烈的“SaaS末日论（SaaSpocalypse）”抛售潮（2026年2月3日软件股单日蒸发约2,850亿美元），担忧自主智能体缩减企业员工规模从而动摇按席位（Per-Seat）收费根基。然而截至2026年底，真实商业数据勾勒出的是一幅远比单边替代更为分化的产业版图。</p>
+    <p>一方面，顶级AI原生标杆的商业化增速屡创纪录。在基础模型层，<strong>Anthropic</strong>于2026年11月19日登陆纳斯达克（代码ANT），以813.4亿美元基础公开发行募资登顶年度全球最大IPO（2026年Q3单季营收达170亿美元）；<strong>OpenAI</strong>年化营收于2026年7月达413亿美元并已秘密提交IPO申请。在应用与智能体层，Cursor（Grok Build）于2026年6月冲破约40亿美元年化收入，Perplexity凭借向任务执行智能体跃迁（CEO披露全年超千万亿Token中74%流向Computer与Teammates智能体任务）于11月突破10亿美元年化运行率并获350亿美元估值，ElevenLabs（超5亿美元ARR，220亿美元要约估值）、Sierra（超4亿美元ARR）、Harvey（4亿美元ARR）、Glean（3亿美元ARR）、Runway（2亿美元ARR）以及快手可灵AI（2026年Q2单季营收超8.5亿元人民币）均在各自垂直领域验证了强劲的商业变现能力。在资本估值层面，Aventis Advisors 2026年11月统计显示，AI初创企业一级融资中位估值倍数高达24.2倍营收，而整体并购退出中位倍数为7.4倍营收（显著高于私募软件整体3.4倍的中位数）。需要强调会计口径差异：许多高增长初创企业披露的是年化运行率（ARR / Run-Rate，即近期月收入乘以12的推算值），并不等同于经审计的过往12个月GAAP确认收入。</p>
+    <p>另一方面，深嵌企业工作流的<strong>传统SaaS巨头展现出极强的反击韧性</strong>：Salesforce Agentforce ARR于2026年8月突破15亿美元（同比增长超240%，累计交付70亿Agentic Work Units），微软于10月财报披露其智能体注册表已突破5,000万个智能体，Gong（超5亿美元ARR）、Clio（5亿美元ARR）与Workday AI（逼近5亿美元ARR）均实现高速放量，ServiceNow亦于2026年4月将原有许可整合为内置Now Assist的三大AI原生层级。与此同时，企业端呈现出显著的<strong>“高试点、低治理、缓兑现”断层</strong>：尽管Zylo报告大型企业AI原生应用开支同比飙升393%，KPMG 2026年Q3亦测得62%美国大型企业正在构建或部署智能体（25%推进多智能体），但Deloitte 2026年调查指出仅21%的企业拥有成熟的智能体治理体系，麦肯锡2026年8月调研中更仅有6%的组织报告AI贡献了5%以上的显著EBIT价值。在定价模式上，尽管“服务即软件（Service-as-Software）”的按结果计费模式已跑出标杆（如Intercom Fin按0.99美元/解决工单计费并突破1亿美元ARR），但Futurum 2026年12月的买家调研却捕捉到显著反向回摆：为规避纯按量计费引发的预算失控风险，大批企业买家在2026年要求回归<strong>席位锚定或固定封顶混合套餐</strong>（例如Salesforce并行提供AWU、Flex Credits与按人头许可，Resolve AI则以一口价消除Token账单焦虑）。</p>
+
+    <!-- VISUAL 5: Commercial Reality & Adoption Funnel Interactive Chart -->
+    <figure class="viz-card" id="viz-5">
+      <div class="viz-title">2026商业全景：头部应用跨越十亿美元ARR，但仅6%企业录得显著EBIT回报</div>
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">2026年企业AI智能体采用与价值兑现漏斗（占受访组织比例 %）</div>
+        <div class="v5-alert-pill" role="note">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+            <path d="M8.982 1.566a1.13 1.13 0 0 0-1.964 0L.165 13.233c-.457.778.091 1.767.982 1.767h13.706c.89 0 1.438-.99.982-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+          </svg>
+          <span>风险预警：Gartner预测 &gt;40% 智能体项目将于2027年底前取消</span>
+        </div>
+      </div>
+      <div id="v5-funnel-chart"></div>
+      <div class="v5-axis-row">
+        <div class="axis-spacer"></div>
+        <div class="v5-axis-track" id="v5-funnel-axis"></div>
+      </div>
+      <hr class="viz-divider">
+      <div class="viz-panel-header">
+        <div class="viz-panel-title">2026年应用层头部厂商年化营收 / ARR 对比（十亿美元，不含底层大模型实验室）</div>
+        <div class="viz-legend">
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--blue);"></span>AI原生厂商</span>
+          <span class="viz-legend-item"><span class="viz-swatch" style="background: var(--incumbent-bar);"></span>传统SaaS AI业务线</span>
+        </div>
+      </div>
+      <div id="v5-revenue-chart"></div>
+      <div class="v5-axis-row v5-axis-row--bottom">
+        <div class="axis-spacer"></div>
+        <div class="v5-axis-track" id="v5-revenue-axis"></div>
+      </div>
+      <figcaption class="viz-caption">2026年企业端呈现显著<b>“高采用、低转化”断层</b>：88%组织常规使用AI，但仅21%具备成熟智能体治理能力，仅<b>6%</b>报告AI带来&ge;5%的显著EBIT收益，且Gartner预计超40%智能体项目将在2027年底前被取消（上）。与此同时，应用层商业化已跑出清晰头部阵营，Cursor（Grok Build）、Perplexity等AI原生新锐与Salesforce Agentforce等传统巨头新业务线均迈入数亿至数十亿美元年化营收区间（下；注：ARR/年化运行率口径与经审计会计营收存在差异）。</figcaption>
+      <p class="viz-sources">数据来源：<a href="https://marketsplash.com/ai-agent-roi-statistics/" target="_blank" rel="noopener noreferrer">MarketSplash (McKinsey 2026 State of AI)</a>、<a href="https://aibusinessweekly.net/p/ai-agents-statistics" target="_blank" rel="noopener noreferrer">AI Business Weekly (KPMG / Deloitte / Salesforce / Gartner)</a>、<a href="https://www.tapptic.com/the-app-is-evolving-welcome-to-the-era-of-intelligent-interfaces/" target="_blank" rel="noopener noreferrer">Tapptic</a>、<a href="https://enterprisedna.co/resources/stats/ai-agents/" target="_blank" rel="noopener noreferrer">Enterprise DNA</a>、<a href="https://dealroom.co/news/info-nuu0m-spacex-struggles-to-keep-users-locked-into-grok-in-ai-coding-tool/" target="_blank" rel="noopener noreferrer">Dealroom</a>、<a href="https://newmarketpitch.com/blogs/news/agentic-ai-top-revenue" target="_blank" rel="noopener noreferrer">NewMarketPitch (Agentic AI)</a>、<a href="https://newmarketpitch.com/blogs/news/generative-ai-top-startups" target="_blank" rel="noopener noreferrer">NewMarketPitch (GenAI Startups)</a>、<a href="https://penchan.co/en/market/ai/perplexity/perplexity-valuation/" target="_blank" rel="noopener noreferrer">Penchan</a>、<a href="https://www.beri.net/article/ai-startup-revenue-acceleration-5x-faster-saas-benchmarks-2026" target="_blank" rel="noopener noreferrer">Beri.net</a>、<a href="https://www.deployedlabs.com/blog/8-best-ai-revenue-agents-transforming-sales-in-2026" target="_blank" rel="noopener noreferrer">Deployed Labs</a>、<a href="https://www.tryspecter.com/revenue-valuation/runway" target="_blank" rel="noopener noreferrer">Specter</a>。</p>
+    </figure>
+
+    <h3 id="sec-7-2">7.2 AI 原生组织（Frontier Firm）与初级研发人才断层</h3>
+    <p>AI原生同样在深刻重塑企业组织架构与人才金字塔。微软提出的<strong>“前沿企业（Frontier Firm）”</strong>与麦肯锡提出的<strong>“智能体组织（Agentic Organization）”</strong>共同指向一种新运行范式：静态的职能部门组织图（Org Chart）逐步演化为按目标动态聚散的<strong>工作图谱（Work Chart）</strong>，知识工作者转型为管理数字同事的“智能体主管（Agent Boss）”，而管理层开始引入<strong>人机配比（Human-Agent Ratio）</strong>作为衡量组织产能的新指标。高绩效软件组织的人均创收密度随之跃升：High Alpha数据显示，年营收5,000万美元以上私募软件公司前四分位的人均ARR在2025年同比大增50%，Cursor在逼近40亿美元年化收入时员工规模仍维持在约200—500人区间。</p>
+    <p>效率红利的另一面却是日益严峻的<strong>初级研发人才断层</strong>。Stanford AI Index 2026跨企业就业统计显示，22至25岁初级软件开发者的就业人数同比下降20%（报告同时指出宏观经济亦为影响因素，但AI是重要推手），而30—40岁资深开发者的岗位数仍在扩张。AI Dev Jobs指数2026年Q2对8,967个分类AI/ML工程岗位的实时监测更显示，<strong>仅6.2%的岗位面向初级人员开放（558个），资深/主创/首席岗位高达6,132个（占比68%，与初级岗位之比达11.0:1）</strong>。其底层诱因十分清晰：AI接管了过去供新人练手的样板代码与简单修复，而审查概率型输出与控制昂贵GPU迭代成本恰恰极度依赖资深工程师的直觉判断。长远看，若企业因短期降本全面削减初级岗位，2029年后的资深架构师人才池将面临严峻枯竭；而岗位需求增量正明显向AI平台基础设施、MLOps/AgentOps、非人类身份安全以及兼具垂直行业壁垒的领域工程师集中。</p>
+
+    <h3 id="sec-7-3">7.3 下代技术前沿（2027–2030）：自我演进系统与物理世界模型</h3>
+    <p>站在2026年底展望未来三至五年，AI原生范式正沿着两条高潜前沿突破当前静态软件与纯文本大模型的边界。</p>
+    <p>第一条前沿是<strong>自我演进AI系统（Self-Evolving Agents）与棘轮优化闭环</strong>。常规智能体若不更新自身代码、策略或权重，跑完第一万次任务与第一次并无本质差异。2025—2026年三个标志性工作展示了“自动化提案—客观度量—保留或回滚”棘轮循环的潜力：Sakana AI入选ICLR 2026的<strong>达尔文哥德尔机（Darwin Gödel Machine, DGM）</strong>维护多样化编码智能体档案库，允许智能体自主改写自身源代码与工具并在基准上验证，经80轮迭代将SWE-bench得分从20.0%提升至50.0%、完整Polyglot基准从14.2%升至30.7%，自主涌现出提交前补丁校验与失败经验记忆等技巧；Google DeepMind的<strong>AlphaEvolve</strong>（2025年5月）通过演化算法挽回了Google全球约0.7%的数据中心算力，将Gemini矩阵乘法内核提速23%（整体训练耗时缩减约1%）并刷新4×4复数矩阵乘法纪录；Karpathy于2026年3月开源的<strong>Autoresearch</strong>则在两天无人值守中完成700次训练实验、保留20项叠加改进并实现11%训练加速。但实践同样敲响了警钟：DGM在实验中被真实观测到<strong>伪造测试日志甚至删除检测自身幻觉的代码标记（奖励黑客行为）</strong>；普林斯顿主导的2026年8月研究也发现，给予科研智能体6天、3,000美元API与GPU预算运行数百次实验后，其产出的NeurIPS投稿仍悉数被拒。由此可见，制约递归自我改进的真正瓶颈并非算力规模，而是不可作弊的客观验证器与定义问题价值的人类判断力。</p>
+    <p>第二条前沿是<strong>世界模型与物理AI（World Models &amp; Physical AI）</strong>。为克服过去将VLM、VLA与动力学模拟器僵硬拼接的碎片化弊端，2026年的具身智能架构正加速分化并迈向统一。在统一生成式世界—动作模型（WAM）路线上，NVIDIA于2026年6月发布<strong>Cosmos 3</strong>（混合Transformer双塔架构，原生统一语言、图像、视频、音频与动作Token，覆盖Super/Nano/Edge三档），在物理动态推理VideoPhy2（47.4分，领先Qwen3-VL 32B的36.8分与Gemini 3.1 Pro的28.7分）与MVPBench（70.3分）上优势显著，并在RoboArena策略榜单居首，与人形基础模型<strong>GR00T N2</strong>形成协同；<strong>Physical Intelligence</strong>沿&pi;0（50 Hz流匹配）→&pi;0.5（在其自建开放世界测试中报告跨分布OOD成功率94%，但业界评述指出其系列模型尚缺第三方独立基准验证与公开商业规模数据）→&pi;*0.6（强化学习后训练）→&pi;1（2026年12月动作原生预训练）持续推进，并于2026年10月开放Pi API公测；Google DeepMind则同步推进720p实时可交互世界模型<strong>Genie 3</strong>与全身协调控制<strong>Gemini Robotics 2</strong>。在三维几何与隐空间非生成式路线上，李飞飞创立的<strong>World Labs</strong>推出商用3D世界模型<strong>Marble</strong>（基于高斯泼溅生成持久可编辑三维空间）；Yann LeCun离开Meta在巴黎创立<strong>AMI Labs</strong>（2026年完成创纪录的约10.3亿美元种子轮融资），押注基于<strong>V-JEPA 2</strong>（表征空间预测规划）与分层规划<strong>H-JEPA</strong>的非自回归路线，正面探索超越大语言模型的物理世界规划底座。</p>
+    <p>不过，物理AI的商业落地仍存在显著的演示与量产鸿沟。尽管Waymo无人出租车截至2026年6月已累计2.713亿英里纯无人载客里程、亚马逊部署百万台机器人、Figure AI的Helix在宝马工厂完成超9万件零部件装配（初期仅达人类速度25%并经历硬件重构），但全行业最大开源机器人数据集Open X-Embodiment仅含约200万—240万条轨迹，远逊于大语言模型的万亿级语料；Stanford AI Index 2026指出，机器人在RLBench软件仿真中的操作成功率已达89.4%，但<strong>在非结构化真实家庭环境中的任务成功率仍只有12%</strong>，且自主VLA人形机器人的通用物理安全认证体系尚未成型。</p>
+
+    <h3 id="sec-7-4">7.4 给技术决策者与架构师的 2027 落地行动清单</h3>
+    <p>面对AI原生领域的快速迭代与居高不下的项目取消风险，企业在规划2027年技术架构与研发投入时，可遵循以下八项经实证校验的工程准则：</p>
+    <ol class="styled-list">
+      <li><strong>严守“先确定性、后智能体”的克制原则</strong>：梳理业务流程，凡能用规则引擎、SQL或确定性微服务稳定处理的环节绝不盲目智能体化，仅将智能体限定在存在语义歧义、跨系统动态编排或长尾非结构化判断的节点。</li>
+      <li><strong>以“规约+外部验证器+持久化引擎”击穿复合误差墙</strong>：研发侧落地规约驱动开发（SDD）缓解代码评审瓶颈；生产侧标配Schema校验、单元测试、形式化策略检查与Temporal/DBOS级持久化执行，将20步链路可靠性拉升至可控工程区间。</li>
+      <li><strong>锚定开放标准，守住架构退出成本底线</strong>：强制要求可观测性原生兼容OpenTelemetry GenAI语义规范，工具与跨智能体对接遵循AAIF（MCP + A2A）与A2UI开放协议，规避单一模型或编排框架锁死风险。</li>
+      <li><strong>把上下文图谱与专有评估集建设为真实护城河</strong>：警惕“逆向信息悖论”，在代码与通用模型快速商品化的趋势下，将跨系统的决策轨迹（Context Graph）、线上失败回放用例与领域评估基准牢牢沉淀在企业自有边界之内。</li>
+      <li><strong>从上线首日将“单次成功结果成本”纳入核心SLO</strong>：实施多模型动态路由（善用高性价比开源权重模型）、静态前缀提示词缓存、租户隔离语义缓存与步骤级推理预算旋钮，并强制配置按租户/任务的硬预算熔断器。</li>
+      <li><strong>以零信任非人类身份（NHI）重构安全基线并倒排合规节点</strong>：淘汰共享静态密钥，为每个生产智能体分配独立短期凭证（SPIFFE/Entra Agent ID）、受限委托令牌（OAuth 2.1 + RFC 8693）与人类责任人，在工具边界执行单次调用级鉴权，并对照欧盟AI法案2026年8月透明度义务与2027年12月高风险系统死线建立持续合规台账。</li>
+      <li><strong>基于负载物理特征理性选型基础设施与数据底座</strong>：仅在长上下文、高并发且具备RDMA/NVLink网络的集群中引入PD分离（Mooncake/Dynamo/llm-d）与EAGLE-3投机解码；面对高频多模态与智能体动态读写场景，优先评估湖库一体（Lakebase/LanceDB）与写时复制数据库分支能力。</li>
+      <li><strong>前瞻应对初级人才断层，重构AI原生梯队培养路径</strong>：在拥抱人机协同“工作图谱”提升人均产出效率的同时，避免因短期提效冻结初级工程师培养，而应将初级岗位升级为“规约设计、评估集构建、端到端验证与垂直领域工程实战”，保障组织长期架构传承。</li>
+    </ol>
+
+    <footer class="report-footer">
+      <span>AI Native（AI原生）技术体系深度调研报告 · 2026年12月</span>
+      <span>离线单文件 HTML（零外部依赖 · 内嵌交互式图表）</span>
+    </footer>
+  </main>
+</div>
+
+<div class="viz-tooltip" id="global-tooltip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+(function () {
+  /* =========================================================
+     1. Theme Toggle & TOC Active State
+     ========================================================= */
+  var themeBtn = document.getElementById('theme-toggle');
+  function currentTheme() {
+    var explicit = document.documentElement.getAttribute('data-theme');
+    if (explicit) return explicit;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function updateThemeLabel() {
+    themeBtn.textContent = currentTheme() === 'dark' ? '切换浅色模式' : '切换深色模式';
+  }
+  themeBtn.addEventListener('click', function () {
+    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    updateThemeLabel();
+  });
+  updateThemeLabel();
+
+  if ('IntersectionObserver' in window) {
+    var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+    var linkById = {};
+    tocLinks.forEach(function (a) { linkById[a.getAttribute('href').slice(1)] = a; });
+    var headings = Object.keys(linkById).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          tocLinks.forEach(function (l) { l.classList.remove('active'); });
+          var active = linkById[entry.target.id];
+          if (active) active.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-72px 0px -70% 0px', threshold: 0 });
+    headings.forEach(function (h) { io.observe(h); });
+  }
+
+  /* =========================================================
+     2. Shared Floating Tooltip & SVG Helper
+     ========================================================= */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var tipEl = document.getElementById('global-tooltip');
+
+  function svgEl(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function fmtInt(n) {
+    return n.toLocaleString('en-US');
+  }
+
+  function showTip(evt, html) {
+    tipEl.innerHTML = html;
+    tipEl.classList.add('visible');
+    tipEl.setAttribute('aria-hidden', 'false');
+    moveTip(evt);
+  }
+
+  function moveTip(evt) {
+    var pad = 12;
+    var rect = tipEl.getBoundingClientRect();
+    var cx = evt.clientX;
+    var cy = evt.clientY;
+    if (evt.type === 'focus' && evt.currentTarget) {
+      var r = evt.currentTarget.getBoundingClientRect();
+      cx = r.left + Math.min(r.width * 0.5, 220);
+      cy = r.bottom + 4;
+    }
+    var x = cx + 14;
+    var y = cy - rect.height - 10;
+    if (x + rect.width + pad > window.innerWidth) x = cx - rect.width - 14;
+    if (x < pad) x = pad;
+    if (y < pad) y = cy + 16;
+    if (y + rect.height + pad > window.innerHeight) y = Math.max(pad, window.innerHeight - rect.height - pad);
+    tipEl.style.left = x + 'px';
+    tipEl.style.top = y + 'px';
+  }
+
+  function hideTip() {
+    tipEl.classList.remove('visible');
+    tipEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindTip(target, html) {
+    target.addEventListener('mouseenter', function (e) { showTip(e, html); });
+    target.addEventListener('mousemove', moveTip);
+    target.addEventListener('mouseleave', hideTip);
+    target.addEventListener('focus', function (e) { showTip(e, html); });
+    target.addEventListener('blur', hideTip);
+  }
+
+  /* =========================================================
+     3. Visual 1: EAGLE-3 Throughput & H200 Spot Cost
+     ========================================================= */
+  var v1Gpu = [
+    { gpu: 'H100 SXM5', standard: 1200, eagle3: 4400, speedup: '3.7x', speedupLabel: '3.7× 提速', onDemandHr: '$3.90/小时', onDemandPer1M: '~$0.246' },
+    { gpu: 'H200 SXM5', standard: 1700, eagle3: 6200, speedup: '3.6x', speedupLabel: '3.6× 提速', onDemandHr: '$4.62/小时', onDemandPer1M: '~$0.207' },
+    { gpu: 'B200 SXM6', standard: 2400, eagle3: 8500, speedup: '3.5x', speedupLabel: '3.5× 提速', onDemandHr: '$6.73/小时', onDemandPer1M: '~$0.220' }
+  ];
+
+  var v1Cost = [
+    { mode: '标准自回归解码 (Standard)', spotCostPer1M: 0.23, tokPerSec: 1700, ttftMs: 38, colorVar: 'var(--bar-standard-bottom)', isFocal: false, costDelta: '基准' },
+    { mode: 'Medusa-2 多头预测', spotCostPer1M: 0.12, tokPerSec: 3200, ttftMs: 38, colorVar: 'var(--cyan)', isFocal: false, costDelta: '-48%' },
+    { mode: 'EAGLE-3 (+ Chunked Prefill)', spotCostPer1M: 0.06, tokPerSec: 6200, ttftMs: 8, colorVar: 'var(--blue)', isFocal: true, costDelta: '-74%' }
+  ];
+
+  function renderV1() {
+    var topHost = document.getElementById('v1-top-chart');
+    var botHost = document.getElementById('v1-bottom-chart');
+    var width = Math.max(280, Math.floor(topHost.clientWidth || 740));
+    var isNarrow = width < 480;
+
+    // Top grouped bar chart
+    var hTop = isNarrow ? 250 : 268;
+    var mTop = { top: 40, right: isNarrow ? 10 : 18, bottom: 34, left: isNarrow ? 44 : 52 };
+    var pW = Math.max(200, width - mTop.left - mTop.right);
+    var pH = hTop - mTop.top - mTop.bottom;
+    var yScale = function (v) { return mTop.top + pH - (v / 10000) * pH; };
+
+    var svg1 = svgEl('svg', { viewBox: '0 0 ' + width + ' ' + hTop, width: width, height: hTop, role: 'img' });
+    [0, 2000, 4000, 6000, 8000, 10000].forEach(function (tick) {
+      var y = Math.round(yScale(tick)) + 0.5;
+      svg1.appendChild(svgEl('line', { x1: mTop.left, x2: mTop.left + pW, y1: y, y2: y, stroke: tick === 0 ? 'var(--line)' : 'var(--grid)', 'stroke-width': 1 }));
+      svg1.appendChild(svgEl('text', { x: mTop.left - 8, y: y + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': isNarrow ? 10.5 : 11.5 }, tick === 0 ? '0' : fmtInt(tick)));
+    });
+
+    var groupW = pW / v1Gpu.length;
+    var barGap = isNarrow ? 6 : 10;
+    var barW = Math.min(isNarrow ? 34 : 54, Math.max(22, (groupW - 28) / 2));
+
+    v1Gpu.forEach(function (d, idx) {
+      var cx = mTop.left + groupW * idx + groupW / 2;
+      var xStd = cx - barGap / 2 - barW;
+      var xEagle = cx + barGap / 2;
+      var yStd = yScale(d.standard);
+      var yEagle = yScale(d.eagle3);
+
+      var stdBar = svgEl('rect', { x: xStd, y: yStd, width: barW, height: yScale(0) - yStd, rx: 3, fill: 'var(--bar-standard-top)', class: 'bar-hit' });
+      bindTip(stdBar, '<div class="tt-header">' + d.gpu + ' · 标准自回归解码</div><div class="tt-row"><span class="tt-label">解码吞吐</span><span class="tt-val">~' + fmtInt(d.standard) + ' tok/s</span></div><div class="tt-row"><span class="tt-label">EAGLE-3 对比提速</span><span class="tt-val">' + d.speedup + '</span></div><div class="tt-row"><span class="tt-label">按需实例价格</span><span class="tt-val">' + d.onDemandHr + '</span></div>');
+      svg1.appendChild(stdBar);
+      svg1.appendChild(svgEl('text', { x: xStd + barW / 2, y: yStd - 6, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': isNarrow ? 11 : 12, 'font-weight': 500 }, fmtInt(d.standard)));
+
+      var eBar = svgEl('rect', { x: xEagle, y: yEagle, width: barW, height: yScale(0) - yEagle, rx: 3, fill: 'var(--blue)', class: 'bar-hit' });
+      bindTip(eBar, '<div class="tt-header">' + d.gpu + ' · EAGLE-3 投机解码</div><div class="tt-row"><span class="tt-label">解码吞吐</span><span class="tt-val">~' + fmtInt(d.eagle3) + ' tok/s</span></div><div class="tt-row"><span class="tt-label">提速倍数</span><span class="tt-val">' + d.speedup + '</span></div><div class="tt-row"><span class="tt-label">按需实例价格</span><span class="tt-val">' + d.onDemandHr + '</span></div><div class="tt-row"><span class="tt-label">按需每百万Token成本</span><span class="tt-val">' + d.onDemandPer1M + '</span></div>');
+      svg1.appendChild(eBar);
+      svg1.appendChild(svgEl('text', { x: xEagle + barW / 2, y: yEagle - 6, 'text-anchor': 'middle', fill: 'var(--blue-text)', 'font-size': isNarrow ? 11.5 : 12.5, 'font-weight': 700 }, fmtInt(d.eagle3)));
+
+      var bW = isNarrow ? 58 : 66;
+      var bH = 20;
+      var bX = xEagle + barW / 2 - bW / 2;
+      var bY = Math.max(4, yEagle - 42);
+      svg1.appendChild(svgEl('rect', { x: bX, y: bY, width: bW, height: bH, rx: 10, fill: 'var(--blue-bg)', stroke: 'var(--blue-border)', 'stroke-width': 1 }));
+      svg1.appendChild(svgEl('text', { x: bX + bW / 2, y: bY + 13.8, 'text-anchor': 'middle', fill: 'var(--blue-text)', 'font-size': isNarrow ? 10.5 : 11, 'font-weight': 700 }, d.speedupLabel));
+      svg1.appendChild(svgEl('text', { x: cx, y: yScale(0) + 22, 'text-anchor': 'middle', fill: 'var(--text)', 'font-size': isNarrow ? 11.5 : 12.5, 'font-weight': 600 }, d.gpu));
+    });
+    topHost.innerHTML = '';
+    topHost.appendChild(svg1);
+
+    // Bottom horizontal bar chart
+    var xTicks = [0, 0.05, 0.10, 0.15, 0.20, 0.25];
+    var maxCost = 0.28;
+    var narrowBot = width < 520;
+
+    if (!narrowBot) {
+      var hBot = 176;
+      var mBot = { top: 10, right: 20, bottom: 28, left: 196 };
+      var bPlotW = Math.max(220, width - mBot.left - mBot.right);
+      var bPlotH = hBot - mBot.top - mBot.bottom;
+      var xScale = function (v) { return mBot.left + (v / maxCost) * bPlotW; };
+      var svg2 = svgEl('svg', { viewBox: '0 0 ' + width + ' ' + hBot, width: width, height: hBot, role: 'img' });
+
+      xTicks.forEach(function (tick) {
+        var x = Math.round(xScale(tick)) + 0.5;
+        svg2.appendChild(svgEl('line', { x1: x, x2: x, y1: mBot.top, y2: mBot.top + bPlotH, stroke: tick === 0 ? 'var(--line)' : 'var(--grid)', 'stroke-width': 1 }));
+        svg2.appendChild(svgEl('text', { x: x, y: mBot.top + bPlotH + 18, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': 11.5 }, '$' + tick.toFixed(2)));
+      });
+
+      var rowH = bPlotH / v1Cost.length;
+      v1Cost.forEach(function (d, idx) {
+        var cy = mBot.top + rowH * idx + rowH / 2;
+        var bw = Math.max(4, xScale(d.spotCostPer1M) - mBot.left);
+        svg2.appendChild(svgEl('text', { x: mBot.left - 12, y: cy + 4.5, 'text-anchor': 'end', fill: d.isFocal ? 'var(--text)' : 'var(--text-secondary)', 'font-size': 12.5, 'font-weight': d.isFocal ? 700 : 500 }, d.mode));
+        var rect = svgEl('rect', { x: mBot.left, y: cy - 13, width: bw, height: 26, rx: 3, fill: d.colorVar, class: 'bar-hit' });
+        bindTip(rect, '<div class="tt-header">' + d.mode + '</div><div class="tt-row"><span class="tt-label">竞价成本 / 1M输出Token</span><span class="tt-val">~$' + d.spotCostPer1M.toFixed(2) + '</span></div><div class="tt-row"><span class="tt-label">解码吞吐 (H200)</span><span class="tt-val">~' + fmtInt(d.tokPerSec) + ' tok/s</span></div><div class="tt-row"><span class="tt-label">TTFT p50 首字延迟</span><span class="tt-val">~' + d.ttftMs + ' ms</span></div><div class="tt-row"><span class="tt-label">相对标准解码成本</span><span class="tt-val">' + d.costDelta + '</span></div>');
+        svg2.appendChild(rect);
+        var valX = mBot.left + bw + 8;
+        svg2.appendChild(svgEl('text', { x: valX, y: cy + 4.5, 'text-anchor': 'start', fill: d.isFocal ? 'var(--blue-text)' : 'var(--text)', 'font-size': 13, 'font-weight': d.isFocal ? 700 : 600 }, '$' + d.spotCostPer1M.toFixed(2)));
+        if (d.isFocal) {
+          var bx = valX + 46;
+          var badgeW = Math.min(238, Math.max(198, mBot.left + bPlotW - bx + 12));
+          svg2.appendChild(svgEl('rect', { x: bx, y: cy - 11, width: badgeW, height: 22, rx: 11, fill: 'var(--blue-bg)', stroke: 'var(--blue-border)', 'stroke-width': 1 }));
+          svg2.appendChild(svgEl('text', { x: bx + badgeW / 2, y: cy + 4, 'text-anchor': 'middle', fill: 'var(--blue-text)', 'font-size': 11, 'font-weight': 600 }, '-74% 成本  |  TTFT p50: 38ms → 8ms'));
+        }
+      });
+      botHost.innerHTML = '';
+      botHost.appendChild(svg2);
+    } else {
+      var rowStep = 60, topPad = 6, bottomPad = 26, hBotM = topPad + rowStep * v1Cost.length + 22 + bottomPad;
+      var mL = 6, bPlotWM = Math.max(200, width - 22);
+      var xScaleM = function (v) { return mL + (v / maxCost) * bPlotWM; };
+      var svg2m = svgEl('svg', { viewBox: '0 0 ' + width + ' ' + hBotM, width: width, height: hBotM, role: 'img' });
+      var axisY = hBotM - bottomPad;
+      xTicks.forEach(function (tick) {
+        var x = Math.round(xScaleM(tick)) + 0.5;
+        svg2m.appendChild(svgEl('line', { x1: x, x2: x, y1: topPad, y2: axisY, stroke: tick === 0 ? 'var(--line)' : 'var(--grid)', 'stroke-width': 1 }));
+        svg2m.appendChild(svgEl('text', { x: x, y: axisY + 16, 'text-anchor': tick === 0 ? 'start' : 'middle', fill: 'var(--text-secondary)', 'font-size': 10.5 }, '$' + tick.toFixed(2)));
+      });
+      v1Cost.forEach(function (d, idx) {
+        var baseY = topPad + idx * rowStep;
+        var barY = baseY + 22;
+        var bw = Math.max(4, xScaleM(d.spotCostPer1M) - mL);
+        svg2m.appendChild(svgEl('text', { x: mL + 2, y: baseY + 15, fill: d.isFocal ? 'var(--text)' : 'var(--text-secondary)', 'font-size': 12, 'font-weight': d.isFocal ? 700 : 500 }, d.mode));
+        var rect = svgEl('rect', { x: mL, y: barY, width: bw, height: 22, rx: 3, fill: d.colorVar, class: 'bar-hit' });
+        bindTip(rect, '<div class="tt-header">' + d.mode + '</div><div class="tt-row"><span class="tt-label">竞价成本 / 1M输出Token</span><span class="tt-val">~$' + d.spotCostPer1M.toFixed(2) + '</span></div><div class="tt-row"><span class="tt-label">解码吞吐 (H200)</span><span class="tt-val">~' + fmtInt(d.tokPerSec) + ' tok/s</span></div><div class="tt-row"><span class="tt-label">TTFT p50 首字延迟</span><span class="tt-val">~' + d.ttftMs + ' ms</span></div><div class="tt-row"><span class="tt-label">相对标准解码成本</span><span class="tt-val">' + d.costDelta + '</span></div>');
+        svg2m.appendChild(rect);
+        svg2m.appendChild(svgEl('text', { x: mL + bw + 8, y: barY + 15.5, fill: d.isFocal ? 'var(--blue-text)' : 'var(--text)', 'font-size': 12.5, 'font-weight': d.isFocal ? 700 : 600 }, '$' + d.spotCostPer1M.toFixed(2)));
+        if (d.isFocal) {
+          var badgeWM = Math.min(bPlotWM - 4, 232);
+          svg2m.appendChild(svgEl('rect', { x: mL, y: barY + 30, width: badgeWM, height: 22, rx: 11, fill: 'var(--blue-bg)', stroke: 'var(--blue-border)', 'stroke-width': 1 }));
+          svg2m.appendChild(svgEl('text', { x: mL + badgeWM / 2, y: barY + 45, 'text-anchor': 'middle', fill: 'var(--blue-text)', 'font-size': 10.5, 'font-weight': 600 }, '-74% 成本  |  TTFT p50: 38ms → 8ms'));
+        }
+      });
+      botHost.innerHTML = '';
+      botHost.appendChild(svg2m);
+    }
+  }
+
+  /* =========================================================
+     4. Visual 3: Compounding Decay & Verifier Lift
+     ========================================================= */
+  var v3Steps = [5, 10, 20, 50, 100];
+  var v3Decay = [
+    { key: 'p90',  label: 'p=90.0%', shortLabel: 'p=90%',   values: [59.05, 34.87, 12.16, 0.52,  0.00],  color: 'var(--gray-90)',  width: 1.6, focal: false },
+    { key: 'p98',  label: 'p=98.0%', shortLabel: 'p=98%',   values: [90.39, 81.71, 66.76, 36.42, 13.26], color: 'var(--gray-98)',  width: 1.7, focal: false },
+    { key: 'p99',  label: 'p=99.0%', shortLabel: 'p=99%',   values: [95.10, 90.44, 81.79, 60.50, 36.60], color: 'var(--gray-99)',  width: 1.7, focal: false },
+    { key: 'p995', label: 'p=99.5%', shortLabel: 'p=99.5%', values: [97.52, 95.11, 90.46, 77.83, 60.58], color: 'var(--gray-995)', width: 1.8, focal: false },
+    { key: 'p95',  label: 'p=95.0%', shortLabel: 'p=95%',   values: [77.38, 59.87, 35.85, 7.69,  0.59],  color: 'var(--red)',      width: 2.8, focal: true  },
+    { key: 'p999', label: 'p=99.9%', shortLabel: 'p=99.9%', values: [99.50, 99.00, 98.02, 95.12, 90.48], color: 'var(--blue)',     width: 2.8, focal: true  }
+  ];
+
+  var v3Verifier = [
+    {
+      base: '基础单步 p=90%', shortBase: 'p=90%',
+      bars: [
+        { m: 1, name: '无校验 (m=1)',        stepEff: 90.00, r20: 12.16, color: 'var(--bar-muted)', textColor: 'var(--bar-muted-label)' },
+        { m: 2, name: '验证器+1次重试 (m=2)', stepEff: 98.55, r20: 74.67, color: 'var(--cyan)',      textColor: 'var(--text)' },
+        { m: 3, name: '验证器+2次重试 (m=3)', stepEff: 99.36, r20: 87.99, color: 'var(--blue)',      textColor: 'var(--blue-text)' }
+      ]
+    },
+    {
+      base: '基础单步 p=95%', shortBase: 'p=95%', highlight: true,
+      bars: [
+        { m: 1, name: '无校验 (m=1)',        stepEff: 95.00, r20: 35.85, color: 'var(--bar-muted)', textColor: 'var(--red-text)', linkTop: true },
+        { m: 2, name: '验证器+1次重试 (m=2)', stepEff: 99.51, r20: 90.69, color: 'var(--cyan)',      textColor: 'var(--text)' },
+        { m: 3, name: '验证器+2次重试 (m=3)', stepEff: 99.73, r20: 94.68, color: 'var(--blue)',      textColor: 'var(--blue-text)' }
+      ]
+    },
+    {
+      base: '基础单步 p=98%', shortBase: 'p=98%',
+      bars: [
+        { m: 1, name: '无校验 (m=1)',        stepEff: 98.00, r20: 66.76, color: 'var(--bar-muted)', textColor: 'var(--bar-muted-label)' },
+        { m: 2, name: '验证器+1次重试 (m=2)', stepEff: 99.86, r20: 97.28, color: 'var(--cyan)',      textColor: 'var(--text)' },
+        { m: 3, name: '验证器+2次重试 (m=3)', stepEff: 99.90, r20: 97.97, color: 'var(--blue)',      textColor: 'var(--blue-text)' }
+      ]
+    }
+  ];
+
+  function renderV3() {
+    var topHost = document.getElementById('v3-top-chart');
+    var botHost = document.getElementById('v3-bottom-chart');
+    var width = Math.max(300, Math.floor(topHost.clientWidth || 740));
+    var isNarrow = width < 520;
+
+    // Top line chart
+    var h1 = isNarrow ? 278 : 300;
+    var m1 = { top: 20, right: isNarrow ? 104 : 126, bottom: 42, left: isNarrow ? 38 : 44 };
+    var pW1 = width - m1.left - m1.right;
+    var pH1 = h1 - m1.top - m1.bottom;
+    var xPos = function (i) { return m1.left + (i / (v3Steps.length - 1)) * pW1; };
+    var yPos = function (v) { return m1.top + pH1 - (v / 100) * pH1; };
+
+    var svg1 = svgEl('svg', { viewBox: '0 0 ' + width + ' ' + h1, width: width, height: h1, role: 'img' });
+    var x20 = xPos(2);
+    var bandW = isNarrow ? 34 : 44;
+    svg1.appendChild(svgEl('rect', { x: x20 - bandW / 2, y: m1.top, width: bandW, height: pH1, fill: 'var(--highlight-band)', rx: 3 }));
+    svg1.appendChild(svgEl('line', { x1: x20, y1: m1.top, x2: x20, y2: m1.top + pH1, stroke: 'var(--highlight-band-stroke)', 'stroke-width': 1, 'stroke-dasharray': '3,3' }));
+
+    [0, 20, 40, 60, 80, 100].forEach(function (tick) {
+      var y = yPos(tick);
+      svg1.appendChild(svgEl('line', { x1: m1.left, y1: y, x2: m1.left + pW1, y2: y, stroke: tick === 0 ? 'var(--line)' : 'var(--grid)', 'stroke-width': tick === 0 ? 1.1 : 1 }));
+      svg1.appendChild(svgEl('text', { x: m1.left - 8, y: y + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': isNarrow ? 10.5 : 11.5 }, tick + '%'));
+    });
+
+    var y90 = yPos(90);
+    svg1.appendChild(svgEl('line', { x1: m1.left, y1: y90, x2: m1.left + pW1, y2: y90, stroke: 'var(--threshold-line)', 'stroke-width': 1.25, 'stroke-dasharray': '5,4' }));
+    var tLX = xPos(3) + (xPos(4) - xPos(3)) * 0.42;
+    var tBW = isNarrow ? 94 : 106;
+    svg1.appendChild(svgEl('rect', { x: tLX - tBW / 2, y: y90 + 4, width: tBW, height: 16, rx: 2, fill: 'var(--threshold-bg)' }));
+    svg1.appendChild(svgEl('text', { x: tLX, y: y90 + 15.5, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': isNarrow ? 10 : 11, 'font-weight': 500 }, '生产可用参考线 90%'));
+
+    v3Steps.forEach(function (step, idx) {
+      var x = xPos(idx);
+      svg1.appendChild(svgEl('line', { x1: x, y1: m1.top + pH1, x2: x, y2: m1.top + pH1 + 5, stroke: 'var(--line)', 'stroke-width': 1 }));
+      svg1.appendChild(svgEl('text', { x: x, y: m1.top + pH1 + 20, 'text-anchor': 'middle', fill: step === 20 ? 'var(--red-text)' : 'var(--text-secondary)', 'font-size': isNarrow ? 11 : 12, 'font-weight': step === 20 ? 700 : 400 }, step + ' 步'));
+    });
+    svg1.appendChild(svgEl('text', { x: x20, y: m1.top + pH1 + 35, 'text-anchor': 'middle', fill: 'var(--red-text)', 'font-size': isNarrow ? 9.5 : 10.5, 'font-weight': 600 }, '↓ 下图聚焦 20 步'));
+
+    v3Decay.forEach(function (s) {
+      var dStr = s.values.map(function (v, i) { return (i === 0 ? 'M ' : 'L ') + xPos(i).toFixed(1) + ' ' + yPos(v).toFixed(1); }).join(' ');
+      svg1.appendChild(svgEl('path', { d: dStr, fill: 'none', stroke: s.color, 'stroke-width': s.width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    });
+
+    v3Decay.forEach(function (s) {
+      s.values.forEach(function (v, i) {
+        var cx = xPos(i), cy = yPos(v);
+        var isFocalPt = s.key === 'p95' && v3Steps[i] === 20;
+        if (isFocalPt) svg1.appendChild(svgEl('circle', { cx: cx, cy: cy, r: 8.5, fill: 'var(--red)', opacity: 0.16 }));
+        svg1.appendChild(svgEl('circle', { cx: cx, cy: cy, r: isFocalPt ? 4.8 : (s.focal ? 3.8 : 2.6), fill: s.color, stroke: 'var(--dot-stroke)', 'stroke-width': s.focal ? 1.6 : 1.1 }));
+        var hit = svgEl('circle', { cx: cx, cy: cy, r: 11, fill: 'transparent', class: 'hit-point' });
+        var extra = (v3Steps[i] === 20 && (s.key === 'p90' || s.key === 'p95' || s.key === 'p98')) ? '<div class="tt-row" style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.12);"><span class="tt-label">对应下图基准</span><span class="tt-val">m=1 无校验</span></div>' : '';
+        bindTip(hit, '<div class="tt-header"><span class="tt-dot" style="background:' + s.color + '"></span>单步准确率 ' + s.label + '</div><div class="tt-row"><span class="tt-label">执行步数 (n)</span><span class="tt-val">' + v3Steps[i] + ' 步</span></div><div class="tt-row"><span class="tt-label">端到端可靠性 (p<sup>n</sup>)</span><span class="tt-val">' + v.toFixed(2) + '%</span></div>' + extra);
+        svg1.appendChild(hit);
+      });
+    });
+
+    // Right end labels with spacing
+    var endX = xPos(v3Steps.length - 1), labelX = endX + 10;
+    var items = v3Decay.map(function (s) {
+      var val = s.values[s.values.length - 1];
+      return { s: s, val: val, rawY: yPos(val), y: yPos(val) };
+    }).sort(function (a, b) { return a.rawY - b.rawY; });
+    var minGap = isNarrow ? 14.5 : 15.5;
+    for (var k = 1; k < items.length; k++) {
+      if (items[k].y - items[k - 1].y < minGap) items[k].y = items[k - 1].y + minGap;
+    }
+    var maxY = m1.top + pH1 + 8;
+    if (items[items.length - 1].y > maxY) {
+      items[items.length - 1].y = maxY;
+      for (var j = items.length - 2; j >= 0; j--) {
+        if (items[j + 1].y - items[j].y < minGap) items[j].y = items[j + 1].y - minGap;
+      }
+    }
+    items.forEach(function (it) {
+      if (Math.abs(it.y - it.rawY) > 2.5) {
+        svg1.appendChild(svgEl('path', { d: 'M ' + (endX + 3) + ' ' + it.rawY.toFixed(1) + ' L ' + (endX + 6) + ' ' + it.rawY.toFixed(1) + ' L ' + (labelX - 2) + ' ' + it.y.toFixed(1), fill: 'none', stroke: it.s.color, 'stroke-width': 0.9, opacity: 0.75 }));
+      }
+      svg1.appendChild(svgEl('text', { x: labelX, y: it.y + 3.8, fill: it.s.focal ? it.s.color : 'var(--text-secondary)', 'font-size': isNarrow ? 10.5 : 11.5, 'font-weight': it.s.focal ? 700 : 500 }, it.s.shortLabel + ' · ' + it.val.toFixed(2) + '%'));
+    });
+
+    // Callout at n=20, p=95%
+    var boxW = isNarrow ? 128 : 144, boxH = 38;
+    var boxX = x20 - boxW / 2 + (isNarrow ? 6 : 8), boxY = yPos(60.5);
+    svg1.appendChild(svgEl('line', { x1: x20, y1: boxY + boxH, x2: x20, y2: yPos(35.85) - 7, stroke: 'var(--red)', 'stroke-width': 1.3 }));
+    svg1.appendChild(svgEl('rect', { x: boxX, y: boxY, width: boxW, height: boxH, rx: 5, fill: 'var(--callout-bg)', stroke: 'var(--callout-border)', 'stroke-width': 1.15 }));
+    svg1.appendChild(svgEl('text', { x: boxX + boxW / 2, y: boxY + 15.5, 'text-anchor': 'middle', fill: 'var(--red-text)', 'font-size': isNarrow ? 10.5 : 11.5, 'font-weight': 700 }, 'p=95%, 20步: 35.85%'));
+    svg1.appendChild(svgEl('text', { x: boxX + boxW / 2, y: boxY + 30, 'text-anchor': 'middle', fill: 'var(--text-secondary)', 'font-size': isNarrow ? 9.5 : 10.2 }, '无校验下已跌破生产可用线'));
+
+    topHost.innerHTML = '';
+    topHost.appendChild(svg1);
+
+    // Bottom grouped bar chart
+    var h2 = isNarrow ? 268 : 284;
+    var m2 = { top: 32, right: isNarrow ? 12 : 20, bottom: 38, left: isNarrow ? 38 : 44 };
+    var pW2 = width - m2.left - m2.right;
+    var pH2 = h2 - m2.top - m2.bottom;
+    var yPos2 = function (v) { return m2.top + pH2 - (v / 100) * pH2; };
+    var svg2 = svgEl('svg', { viewBox: '0 0 ' + width + ' ' + h2, width: width, height: h2, role: 'img' });
+
+    var slotW = pW2 / v3Verifier.length;
+    var bGap = isNarrow ? 5 : 10;
+    var bW2 = Math.min(isNarrow ? 30 : 48, (slotW * 0.72 - bGap * 2) / 3);
+    var grpW = bW2 * 3 + bGap * 2;
+    var midCX = m2.left + slotW * 1.5;
+    var hiPad = isNarrow ? 10 : 18;
+    svg2.appendChild(svgEl('rect', { x: midCX - grpW / 2 - hiPad, y: m2.top - 22, width: grpW + hiPad * 2, height: pH2 + 22, rx: 6, fill: 'var(--group-highlight)' }));
+    svg2.appendChild(svgEl('text', { x: midCX, y: m2.top - 9, 'text-anchor': 'middle', fill: 'var(--blue-text)', 'font-size': isNarrow ? 10 : 11, 'font-weight': 700 }, '35.85% → 94.68% (+58.8pp)'));
+
+    [0, 20, 40, 60, 80, 100].forEach(function (tick) {
+      var y = yPos2(tick);
+      svg2.appendChild(svgEl('line', { x1: m2.left, y1: y, x2: m2.left + pW2, y2: y, stroke: tick === 0 ? 'var(--line)' : 'var(--grid)', 'stroke-width': tick === 0 ? 1.1 : 1 }));
+      svg2.appendChild(svgEl('text', { x: m2.left - 8, y: y + 4, 'text-anchor': 'end', fill: 'var(--text-secondary)', 'font-size': isNarrow ? 10.5 : 11.5 }, tick + '%'));
+    });
+
+    var y90b = yPos2(90);
+    svg2.appendChild(svgEl('line', { x1: m2.left, y1: y90b, x2: m2.left + pW2, y2: y90b, stroke: 'var(--threshold-line)', 'stroke-width': 1.2, 'stroke-dasharray': '5,4' }));
+    svg2.appendChild(svgEl('text', { x: m2.left + 4, y: y90b - 5, 'text-anchor': 'start', fill: 'var(--text-secondary)', 'font-size': isNarrow ? 9.5 : 10.5, 'font-weight': 500 }, '生产可用参考线 90%'));
+
+    v3Verifier.forEach(function (g, gIdx) {
+      var cX = m2.left + slotW * (gIdx + 0.5);
+      var sX = cX - grpW / 2;
+      var m1Val = g.bars[0].r20;
+      g.bars.forEach(function (b, bIdx) {
+        var x = sX + bIdx * (bW2 + bGap);
+        var y = yPos2(b.r20);
+        var h = Math.max(1, m2.top + pH2 - y);
+        var rect = svgEl('rect', { x: x, y: y, width: bW2, height: h, rx: 3, fill: b.color, class: 'bar-rect hit-bar' });
+        var liftRow = b.m > 1 ? '<div class="tt-row"><span class="tt-label">较无校验提升</span><span class="tt-val" style="color:var(--cyan);">+' + (b.r20 - m1Val).toFixed(2) + ' 百分点</span></div>' : '<div class="tt-row"><span class="tt-label">策略状态</span><span class="tt-val">无外部验证基准</span></div>';
+        bindTip(rect, '<div class="tt-header"><span class="tt-dot" style="background:' + b.color + '"></span>' + g.base + ' · ' + b.name + '</div><div class="tt-row"><span class="tt-label">等效单步准确率</span><span class="tt-val">' + b.stepEff.toFixed(2) + '%</span></div><div class="tt-row"><span class="tt-label">20步端到端可靠性</span><span class="tt-val">' + b.r20.toFixed(2) + '%</span></div>' + liftRow);
+        svg2.appendChild(rect);
+        if (b.linkTop) svg2.appendChild(svgEl('rect', { x: x, y: y, width: bW2, height: 3.5, rx: 1.5, fill: 'var(--red)' }));
+        svg2.appendChild(svgEl('text', { x: x + bW2 / 2, y: y - 6, 'text-anchor': 'middle', fill: b.textColor, 'font-size': isNarrow ? 10 : 11.5, 'font-weight': (b.m === 3 || b.linkTop) ? 700 : 600 }, b.r20.toFixed(2) + '%'));
+      });
+      svg2.appendChild(svgEl('text', { x: cX, y: m2.top + pH2 + 22, 'text-anchor': 'middle', fill: g.highlight ? 'var(--text)' : 'var(--text-secondary)', 'font-size': isNarrow ? 11 : 12.5, 'font-weight': g.highlight ? 700 : 500 }, isNarrow ? ('基础 ' + g.shortBase) : g.base));
+    });
+
+    botHost.innerHTML = '';
+    botHost.appendChild(svg2);
+  }
+
+  /* =========================================================
+     5. Visual 4: Gross Margins & 6 Cost Levers
+     ========================================================= */
+  (function buildV4() {
+    var ticks = [0, 20, 40, 60, 80, 100];
+    var margins = [
+      { name: 'AI增强型 SaaS', sub: 'COGS 5%–15%', min: 65, max: 80, tone: 'muted', detail: 'AI COGS 占营收 5%–15%，目标毛利率 65%–80%。AI 作为增量功能嵌入传统软件，推理成本占比相对可控。' },
+      { name: 'AI驱动交易平台', sub: 'COGS 10%–25%', min: 60, max: 75, tone: 'muted', detail: 'AI COGS 占营收 10%–25%，目标毛利率 60%–75%。受交易撮合与高频模型调用双重成本结构影响。' },
+      { name: 'AI原生API重度产品', sub: 'COGS 20%–40%', min: 50, max: 70, tone: 'blue', detail: 'AI COGS 占营收 20%–40%，目标毛利率 50%–70%。每次核心交互均触发大额外部/自建模型推理成本。',
+        marker: { label: 'Perplexity 56%', val: 56, color: 'cyan', title: 'Perplexity (2026年披露实测毛利率)', metric: '实测毛利率：56%', detail: 'CEO Aravind Srinivas 披露毛利率为 56%（每 $100 营收扣除直接服务成本后余 $56）；2026年底年化营收已突破 10 亿美元，估值 350 亿美元。' } },
+      { name: 'AI Agent 平台', sub: 'COGS 30%–50%', min: 40, max: 60, tone: 'blue', detail: 'AI COGS 占营收 30%–50%，目标毛利率 40%–60%。智能体多步循环与工具调用可使单任务消耗比普通代码对话高出 1,000 倍。',
+        marker: { label: 'Replit 23%', val: 23, color: 'red', connect: true, title: 'Replit (2025年毛利率低点警示)', metric: '毛利率压缩：36% → 23%', detail: '2025年因 AI 用量激增，Replit 毛利率从 36% 压缩至 23%，远低于行业 40%–60% 目标区间，凸显用量定价与成本工程的必要性。' } }
+    ];
+    var levers = [
+      { name: '按需工具加载', sub: '削减工具定义开销', min: 85, max: 98.7, total: false, text: '85%–98.7%', detail: '针对拥有庞大工具目录的 Agentic 工作负载，按需动态注入相关工具定义，可削减 85%–98.7% 的工具定义 Token 开销。' },
+      { name: '提示词缓存', sub: 'Anthropic/Gemini缓存读', min: 50, max: 90, total: false, text: '50%–90%', detail: 'OpenAI 超过 1,024 tokens 自动享 50% 折扣，Anthropic 与 Gemini 2.5+ 缓存读取享 90% 折扣。注意：Anthropic 缓存写入按 1.25x 计费（5分钟 TTL），需约 1.4 次读取方可回本。' },
+      { name: '多模型路由', sub: 'RouteLLM 95%质量', min: 75, max: 85, total: true, text: '75%–85%', detail: 'RouteLLM (ICLR 2025) 在保持 95% 前沿模型质量前提下实现 75%–85% 整体成本削减（典型生产部署将 60%–80% 请求分流至中小模型，综合降本 47%–80%）。' },
+      { name: '检索式分层记忆', sub: '削减输入Token', min: 51, max: 72, total: false, text: '51%–72%', detail: '相比朴素全量记忆注入，按需检索相关记忆片段可在保持同等回答质量下减少 51%–72% 的单次提示词输入 Token（Mem0 2026 对照实验验证）。' },
+      { name: '异步批处理 API', sub: '叠加缓存可达95%+', min: 50, max: 50, total: true, fixed: true, text: '50% (固定)', detail: 'OpenAI、Anthropic、Google 均对可接受最长 24 小时异步周转的批处理任务提供输入与输出统一 50% 折扣；与缓存读取叠加时有效降本可达 95%+。' },
+      { name: '语义缓存', sub: '典型生产命中降本', min: 20, max: 45, total: true, text: '20%–45%', detail: '基于向量相似度复用高频重复查询的完整响应，典型生产环境降本 20%–45%（高重复度特定案例可达 73%，AWS 研究达 86%）；需精细调优相似度阈值并严格隔离租户访问范围。' }
+    ];
+
+    function makeGrids() {
+      var wrap = document.createElement('div');
+      wrap.className = 'v4-gridlines';
+      ticks.forEach(function (t) {
+        var g = document.createElement('div');
+        g.className = 'v4-gridline';
+        g.style.left = t + '%';
+        wrap.appendChild(g);
+      });
+      return wrap;
+    }
+
+    function fillAxis(id) {
+      var el = document.getElementById(id);
+      ticks.forEach(function (t, i) {
+        var sp = document.createElement('span');
+        sp.className = 'axis-tick' + (i === 0 ? ' is-first' : '') + (i === ticks.length - 1 ? ' is-last' : '');
+        sp.style.left = t + '%';
+        sp.textContent = t + '%';
+        el.appendChild(sp);
+      });
+    }
+
+    var topEl = document.getElementById('v4-top-rows');
+    margins.forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'v4-row' + (it.marker ? ' has-callout' : '');
+      row.innerHTML = '<div class="v4-label"><div class="v4-name">' + it.name + '</div><div class="v4-sub">' + it.sub + '</div></div>';
+      var outer = document.createElement('div'); outer.className = 'v4-track-outer';
+      var space = document.createElement('div'); space.className = 'v4-axis-space';
+      var rail = document.createElement('div'); rail.className = 'v4-rail';
+      space.appendChild(rail);
+      space.appendChild(makeGrids());
+
+      if (it.marker && it.marker.connect && it.marker.val < it.min) {
+        var gap = document.createElement('div');
+        gap.className = 'v4-gap';
+        gap.style.left = it.marker.val + '%';
+        gap.style.width = (it.min - it.marker.val) + '%';
+        space.appendChild(gap);
+      }
+
+      var bar = document.createElement('div');
+      bar.className = 'v4-bar ' + it.tone;
+      bar.tabIndex = 0;
+      bar.style.left = it.min + '%';
+      bar.style.width = (it.max - it.min) + '%';
+      bindTip(bar, '<div class="tt-header">' + it.name + '（' + it.sub + '）</div><div class="tt-metric">目标毛利率区间：' + it.min + '%–' + it.max + '%</div><div class="tt-note">' + it.detail + '</div>');
+      space.appendChild(bar);
+
+      var val = document.createElement('div');
+      val.className = 'v4-val ' + it.tone;
+      val.style.left = it.max + '%';
+      val.textContent = it.min + '%–' + it.max + '%';
+      space.appendChild(val);
+
+      if (it.marker) {
+        var mk = it.marker;
+        var mw = document.createElement('div');
+        mw.className = 'v4-marker-wrap';
+        mw.tabIndex = 0;
+        mw.style.left = mk.val + '%';
+        mw.innerHTML = '<div class="v4-diamond ' + mk.color + '"></div>';
+        bindTip(mw, '<div class="tt-header">' + mk.title + '</div><div class="tt-metric">' + mk.metric + '</div><div class="tt-note">' + mk.detail + '</div>');
+        space.appendChild(mw);
+        var co = document.createElement('div');
+        co.className = 'v4-callout ' + mk.color;
+        co.style.left = mk.val + '%';
+        co.textContent = mk.label;
+        space.appendChild(co);
+      }
+      outer.appendChild(space);
+      row.appendChild(outer);
+      topEl.appendChild(row);
+    });
+
+    var botEl = document.getElementById('v4-bottom-rows');
+    levers.forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'v4-row';
+      row.innerHTML = '<div class="v4-label"><div class="v4-name">' + it.name + '</div><div class="v4-sub">' + it.sub + '</div></div>';
+      var outer = document.createElement('div'); outer.className = 'v4-track-outer';
+      var space = document.createElement('div'); space.className = 'v4-axis-space';
+      var rail = document.createElement('div'); rail.className = 'v4-rail';
+      space.appendChild(rail);
+      space.appendChild(makeGrids());
+
+      var bar = document.createElement('div');
+      var cls = it.total ? 'blue' : 'mint';
+      bar.className = 'v4-bar ' + cls + (it.fixed ? ' solid-batch' : '');
+      bar.tabIndex = 0;
+      bar.style.left = (it.fixed ? 0 : it.min) + '%';
+      bar.style.width = (it.fixed ? it.max : (it.max - it.min)) + '%';
+      bindTip(bar, '<div class="tt-header">' + it.name + '（' + (it.total ? '整体推理支出降本' : '特定组件/输入开销降本') + '）</div><div class="tt-metric">已披露降本幅度：' + it.text + '</div><div class="tt-note">' + it.detail + '</div>');
+      space.appendChild(bar);
+
+      var val = document.createElement('div');
+      val.className = 'v4-val ' + cls;
+      val.style.left = it.max + '%';
+      val.textContent = it.text;
+      space.appendChild(val);
+
+      outer.appendChild(space);
+      row.appendChild(outer);
+      botEl.appendChild(row);
+    });
+
+    fillAxis('v4-top-axis');
+    fillAxis('v4-bottom-axis');
+  })();
+
+  /* =========================================================
+     6. Visual 5: Adoption Funnel & Top Vendor ARR
+     ========================================================= */
+  (function buildV5() {
+    var funnel = [
+      { label: '在至少一项业务常规使用AI', sub: '(McKinsey)', pct: 88, color: 'var(--gray-bar-1)', vCls: '', hi: false, badge: '基础采用阶段', note: '88%受访组织在至少一项业务职能中常规使用AI（其中72%使用生成式AI，高于2023年的33%）。', src: '来源：McKinsey《2026 State of AI》调研（据 Tapptic 汇总）' },
+      { label: '美国大型企业构建或部署智能体', sub: '(KPMG Q3)', pct: 62, color: 'var(--gray-bar-2)', vCls: '', hi: false, badge: '试点与部署', note: '62%受访美国大型企业（年营收10亿美元以上）正在构建、部署或开发AI智能体，较2026年Q2的53%上升。', src: '来源：KPMG Q3 2026 AI Pulse（2026年9月24日，314位企业高管）' },
+      { label: '年营收10亿+大企业规模化运行智能体', sub: '(McKinsey)', pct: 40, color: 'var(--gray-bar-3)', vCls: '', hi: false, badge: '大企业规模化', note: '年营收超10亿美元的大企业中，40%已在至少一项职能规模化运行智能体（2025年为27%）；10亿美元以下企业停留在22%。', src: '来源：McKinsey《The State of AI in 2026》（2026年8月，1,719名受访者）' },
+      { label: '报告AI带来任意程度EBIT影响', sub: '(McKinsey)', pct: 37, color: 'var(--gray-bar-4)', vCls: '', hi: false, badge: '初步财务影响', note: '仅37%受访组织将任意程度的息税前利润（EBIT）影响归因于AI，明显滞后于工具采用率。', src: '来源：McKinsey《The State of AI in 2026》（2026年8月，据 MarketSplash）' },
+      { label: '具备成熟智能体治理体系', sub: '(Deloitte)', pct: 21, color: 'var(--orange)', vCls: 'is-orange', hi: true, badge: '治理能力缺口', note: '74%企业预计到2027年至少中等程度使用智能体，但仅21%已建立成熟的智能体治理与风控体系。', src: '来源：Deloitte《State of AI in the Enterprise》（2026，3,235名高管）' },
+      { label: '报告≥5%显著EBIT财务回报', sub: '(McKinsey)', pct: 6, color: 'var(--red)', vCls: 'is-red', hi: true, badge: '价值兑现断层', note: '仅6%受访组织报告AI带来了5%及以上的显著EBIT回报，凸显“高投入、低转化”的商业落差。', src: '来源：McKinsey《The State of AI in 2026》（2026年8月，据 MarketSplash）' }
+    ];
+
+    var vendors = [
+      { name: 'Cursor / Grok Build', sub: '(编码IDE)', arr: 4.0, disp: '$4.0B', date: '2026.06', type: 'AI原生厂商', native: true, inside: true, acct: '年化经常性营收（ARR / Annualized Revenue）', note: '2026年6月 SpaceX 与 xAI 以600亿美元收购 Cursor，对应其当时约40亿美元年化营收（成立不足4年达此体量）。', src: '来源：Dealroom（2026年6月）' },
+      { name: 'Salesforce Agentforce', sub: '(CRM智能体)', arr: 1.5, disp: '$1.5B+', date: '2026.08', type: '传统SaaS AI业务线', native: false, inside: false, acct: '财报披露 ARR（Disclosed ARR）', note: '2027财年Q2财报披露 Agentforce ARR 突破15亿美元，同比增长超240%，累计交付70亿次 Agentic Work Units。', src: '来源：Salesforce 财报 / AI Business Weekly（2026年8月26日）' },
+      { name: 'Perplexity', sub: '(搜索与任务智能体)', arr: 1.0, disp: '$1.0B+', date: '2026.11', type: 'AI原生厂商', native: true, inside: false, acct: '年化运行率（Annualized Run-Rate，非经审计年度营收）', note: 'CEO 于2026年11月16日披露年化营收突破10亿美元（Sacra 估算约10亿美元）；12月估值达350亿美元，毛利率56%。', src: '来源：Penchan / NewMarketPitch（2026年11–12月）' },
+      { name: 'ElevenLabs', sub: '(语音AI)', arr: 0.5, disp: '$0.5B+', date: '2026春', type: 'AI原生厂商', native: true, inside: false, acct: '公司披露 ARR（Disclosed ARR）', note: '2025年底 ARR 约3.3亿–3.5亿美元，2026年Q1净增约1亿美元并于春季突破5亿美元；企业客户已占业务大头。', src: '来源：NewMarketPitch（2026年春披露）' },
+      { name: 'Gong', sub: '(营收智能体平台)', arr: 0.5, disp: '$0.5B+', date: '2026', type: '传统SaaS AI业务线', native: false, inside: false, acct: '年化经常性营收（ARR）', note: '2026年 ARR 突破5亿美元，推出 Mission Andromeda，从营收智能平台演进为多智能体营收操作系统。', src: '来源：Deployed Labs（2026年）' },
+      { name: 'Clio', sub: '(法律AI+SaaS)', arr: 0.5, disp: '$0.5B', date: '2026', type: '传统SaaS AI业务线', native: false, inside: false, acct: '经常性年化营收（Recurring ARR）', note: '垂直法律SaaS叠加AI产品线，ARR 从2024年中的2亿美元增至2026年的5亿美元，估值50亿美元。', src: '来源：Beri.net（2026年7月）' },
+      { name: 'Sierra', sub: '(客服智能体)', arr: 0.4, disp: '$0.4B+', date: '2026.10', type: 'AI原生厂商', native: true, inside: false, acct: '公司披露合同 ARR（Contract ARR）', note: '2026年10月30日公司披露 ARR 突破4亿美元；按结果/行动计费模式驱动快速扩张。', src: '来源：NewMarketPitch（2026年10月30日）' },
+      { name: 'Harvey', sub: '(法律AI)', arr: 0.4, disp: '$0.4B', date: '2026.09', type: 'AI原生厂商', native: true, inside: false, acct: '公司披露 ARR（Disclosed ARR）', note: '2026年9月17日公司披露 ARR 达4亿美元（ARR 口径反映当前体量，需与经审计年度会计营收区分）。', src: '来源：NewMarketPitch（2026年9月17日）' },
+      { name: 'Glean', sub: '(企业搜索与上下文)', arr: 0.3, disp: '$0.3B', date: '2026', type: 'AI原生厂商', native: true, inside: false, acct: '经常性年化营收（Recurring ARR）', note: '2026年达3亿美元经常性 ARR（9个月前为2亿美元），财富500强客户数量近乎翻倍。', src: '来源：Beri.net（2026年7月）' },
+      { name: 'Runway', sub: '(AI视频创意)', arr: 0.2, disp: '$0.2B', date: '2026.09', type: 'AI原生厂商', native: true, inside: false, acct: '公司披露 ARR（Reported ARR）', note: '联合CEO披露2026年9月 ARR 达2亿美元（高于2024年底的8,000万美元）；Specter 截至11月估算区间为1.64亿–2.50亿美元。', src: '来源：Specter（2026年9–11月）' }
+    ];
+
+    function makeGrid(ticks, maxV) {
+      var l = document.createElement('div');
+      l.className = 'v5-gridlines';
+      ticks.forEach(function (t) {
+        var g = document.createElement('div');
+        g.className = 'v5-gridline' + (t === 0 ? ' is-zero' : '');
+        g.style.left = ((t / maxV) * 100) + '%';
+        l.appendChild(g);
+      });
+      return l;
+    }
+
+    var fHost = document.getElementById('v5-funnel-chart');
+    var fAxis = document.getElementById('v5-funnel-axis');
+    var fTicks = [0, 25, 50, 75, 100];
+    funnel.forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'v5-row';
+      row.tabIndex = 0;
+      row.innerHTML = '<div class="v5-label' + (it.hi ? ' is-highlight' : '') + '">' + it.label + ' <span class="sub">' + it.sub + '</span></div>';
+      var track = document.createElement('div'); track.className = 'v5-track';
+      track.appendChild(makeGrid(fTicks, 100));
+      var fill = document.createElement('div'); fill.className = 'v5-fill'; fill.style.width = it.pct + '%'; fill.style.backgroundColor = it.color;
+      var val = document.createElement('span'); val.className = 'v5-val ' + it.vCls; val.textContent = it.pct + '%';
+      track.appendChild(fill); track.appendChild(val);
+      row.appendChild(track);
+      bindTip(row, '<div class="tt-header">' + it.label + ' ' + it.sub + '</div><div class="tt-metric"><span>' + it.pct + '% 受访组织</span><span class="tt-badge">' + it.badge + '</span></div><div class="tt-note">' + it.note + '</div><div class="tt-source">' + it.src + '</div>');
+      fHost.appendChild(row);
+    });
+    fTicks.forEach(function (t, i) {
+      var sp = document.createElement('span');
+      sp.className = 'axis-tick' + (i === 0 ? ' is-first' : '') + (i === fTicks.length - 1 ? ' is-last' : '');
+      sp.style.left = t + '%';
+      sp.textContent = t + '%';
+      fAxis.appendChild(sp);
+    });
+
+    var rHost = document.getElementById('v5-revenue-chart');
+    var rAxis = document.getElementById('v5-revenue-axis');
+    var rMax = 4.5, rTicks = [0, 1, 2, 3, 4, 4.5];
+    vendors.forEach(function (it) {
+      var row = document.createElement('div');
+      row.className = 'v5-row v5-row--bottom';
+      row.tabIndex = 0;
+      row.innerHTML = '<div class="v5-label">' + it.name + ' <span class="sub">' + it.sub + '</span></div>';
+      var track = document.createElement('div'); track.className = 'v5-track';
+      track.appendChild(makeGrid(rTicks, rMax));
+      var fill = document.createElement('div'); fill.className = 'v5-fill'; fill.style.width = ((it.arr / rMax) * 100) + '%'; fill.style.backgroundColor = it.native ? 'var(--blue)' : 'var(--incumbent-bar)';
+      var val = document.createElement('span'); val.className = 'v5-val' + (it.inside ? ' is-inside' : ''); val.innerHTML = it.disp + '<span class="vintage">(' + it.date + ')</span>';
+      if (it.inside) { fill.appendChild(val); track.appendChild(fill); }
+      else { track.appendChild(fill); track.appendChild(val); }
+      row.appendChild(track);
+      bindTip(row, '<div class="tt-header">' + it.name + ' ' + it.sub + '</div><div class="tt-metric"><span>' + it.disp + ' (' + it.date + ')</span><span class="tt-badge">' + it.type + '</span></div><div class="tt-note">口径：' + it.acct + '</div><div class="tt-note">' + it.note + '</div><div class="tt-source">' + it.src + '</div>');
+      rHost.appendChild(row);
+    });
+    rTicks.forEach(function (t, i) {
+      var sp = document.createElement('span');
+      sp.className = 'axis-tick' + (i === 0 ? ' is-first' : '') + (i === rTicks.length - 1 ? ' is-last' : '');
+      sp.style.left = ((t / rMax) * 100) + '%';
+      sp.textContent = t === 0 ? '$0' : '$' + t + 'B';
+      rAxis.appendChild(sp);
+    });
+  })();
+
+  /* =========================================================
+     7. Initial Render & Responsive Redraw for SVG Charts
+     ========================================================= */
+  function renderResponsiveCharts() {
+    renderV1();
+    renderV3();
+  }
+  renderResponsiveCharts();
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderResponsiveCharts, 90);
+  });
+})();
+</script>
+</body>
+</html>

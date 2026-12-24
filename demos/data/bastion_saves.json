@@ -1,0 +1,47 @@
+[
+  {
+    "id": "save_858ef5e2",
+    "name": "第2波 · 种子#2026",
+    "seed": 2026,
+    "wave": 2,
+    "difficulty": "standard",
+    "score": 2200,
+    "snapshot": {
+      "seed": 2026,
+      "difficulty": "standard",
+      "wave": 2,
+      "energy": 260,
+      "nexusHp": 20,
+      "nexusMaxHp": 20,
+      "score": 2200,
+      "kills": 10,
+      "relics": [
+        "rapid_servo"
+      ],
+      "towers": [
+        {
+          "key": "2,0",
+          "type": "pulse",
+          "level": 1,
+          "branch": null,
+          "invested": 65
+        },
+        {
+          "key": "5,-2",
+          "type": "pulse",
+          "level": 1,
+          "branch": null,
+          "invested": 65
+        },
+        {
+          "key": "2,1",
+          "type": "prism",
+          "level": 1,
+          "branch": null,
+          "invested": 110
+        }
+      ]
+    },
+    "saved_at": "2026-12-24T15:06:14.071246+00:00"
+  }
+]

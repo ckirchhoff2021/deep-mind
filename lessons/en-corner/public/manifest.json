@@ -1,0 +1,16 @@
+{
+  "name": "en-corner · 每日英语沉浸角",
+  "short_name": "en-corner",
+  "description": "面向职场与日常流利表达的每日 18 分钟英语听说读写闭环与 FSRS 复习应用",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EE",
+  "theme_color": "#1F6B52",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

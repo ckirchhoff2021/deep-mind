@@ -1,0 +1,3619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2025–2026图像生成模型前沿进展与核心技术方案深度调研</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --bg-page: #F8F9FB;
+    --surface: #FFFFFF;
+    --surface-subtle: #F4F6F9;
+    --surface-hover: #EEF2F7;
+    --text: #1B1C1D;
+    --text-secondary: #575B5F;
+    --text-muted: #74787C;
+    --border: #E2E6EC;
+    --border-strong: #C4C7C5;
+    --grid: #E8EAED;
+    --blue: #1A73E8;
+    --blue-soft: rgba(26, 115, 232, 0.10);
+    --cyan: #12B5CB;
+    --cyan-soft: rgba(18, 181, 203, 0.12);
+    --orange: #FA903E;
+    --orange-text: #D96B16;
+    --orange-soft: rgba(250, 144, 62, 0.14);
+    --orange-muted: #E3BCA0;
+    --pink: #F538A0;
+    --green: #34A853;
+    --green-bar: #81C995;
+    --red: #D93025;
+    --red-soft: rgba(217, 48, 37, 0.12);
+    --muted-dot: #AAAAAA;
+    --bar-other: #CCCCCC;
+    --bar-baseline: #C6CACF;
+    --bar-vae-1: #9AA0A6;
+    --bar-vae-2: #C8CCD0;
+    --whisker: #575B5F;
+    --overlap-band: rgba(18, 181, 203, 0.09);
+    --pill-bg: #F1F3F4;
+    --pill-text: #444746;
+    --pill-active-bg: #1B1C1D;
+    --pill-active-text: #FFFFFF;
+    --tooltip-bg: rgba(27, 28, 29, 0.96);
+    --tooltip-text: #FFFFFF;
+    --tooltip-muted: #C4C7C5;
+    --tooltip-border: rgba(255, 255, 255, 0.14);
+    --shadow-card: 0 1px 4px rgba(16, 24, 40, 0.05), 0 4px 16px rgba(16, 24, 40, 0.04);
+    --code-bg: #F1F3F5;
+    --gap-closed: #C4C7C5;
+    --gap-open: rgba(217, 48, 37, 0.45);
+    --delta-closed: #575B5F;
+    --delta-open: #D93025;
+    --badge-bg: #FCE8E6;
+    --badge-text: #C5221F;
+    --badge-border: rgba(217, 48, 37, 0.25);
+    --cell-highlight: #1B1C1D;
+    --tier-api: #9AA0A6;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141414;
+      --bg-page: #0F1012;
+      --surface: #181A1C;
+      --surface-subtle: #1F2225;
+      --surface-hover: #272B2F;
+      --text: #F1F3F4;
+      --text-secondary: #A8B0B8;
+      --text-muted: #868E96;
+      --border: #2C3035;
+      --border-strong: #4A5056;
+      --grid: #282B2E;
+      --blue: #4DA3FF;
+      --blue-soft: rgba(77, 163, 255, 0.14);
+      --cyan: #24C4DA;
+      --cyan-soft: rgba(36, 196, 218, 0.15);
+      --orange: #FA903E;
+      --orange-text: #FFB06B;
+      --orange-soft: rgba(250, 144, 62, 0.2);
+      --orange-muted: #9C7557;
+      --pink: #FF5DB1;
+      --green: #81C995;
+      --green-bar: #81C995;
+      --red: #F28B82;
+      --red-soft: rgba(242, 139, 130, 0.18);
+      --muted-dot: #6E747A;
+      --bar-other: #52585E;
+      --bar-baseline: #636A70;
+      --bar-vae-1: #7C838A;
+      --bar-vae-2: #585E64;
+      --whisker: #C4C7C5;
+      --overlap-band: rgba(18, 181, 203, 0.14);
+      --pill-bg: #232629;
+      --pill-text: #C4C7C5;
+      --pill-active-bg: #F1F3F4;
+      --pill-active-text: #141414;
+      --tooltip-bg: rgba(35, 38, 42, 0.98);
+      --tooltip-text: #FFFFFF;
+      --tooltip-muted: #B0B8C0;
+      --tooltip-border: #3F454C;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+      --code-bg: #25282C;
+      --gap-closed: #5F6368;
+      --gap-open: rgba(217, 48, 37, 0.55);
+      --delta-closed: #A2A9B0;
+      --delta-open: #F28B82;
+      --badge-bg: rgba(217, 48, 37, 0.18);
+      --badge-text: #F28B82;
+      --badge-border: rgba(242, 139, 130, 0.35);
+      --cell-highlight: #FFFFFF;
+      --tier-api: #8E959C;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #141414;
+    --bg-page: #0F1012;
+    --surface: #181A1C;
+    --surface-subtle: #1F2225;
+    --surface-hover: #272B2F;
+    --text: #F1F3F4;
+    --text-secondary: #A8B0B8;
+    --text-muted: #868E96;
+    --border: #2C3035;
+    --border-strong: #4A5056;
+    --grid: #282B2E;
+    --blue: #4DA3FF;
+    --blue-soft: rgba(77, 163, 255, 0.14);
+    --cyan: #24C4DA;
+    --cyan-soft: rgba(36, 196, 218, 0.15);
+    --orange: #FA903E;
+    --orange-text: #FFB06B;
+    --orange-soft: rgba(250, 144, 62, 0.2);
+    --orange-muted: #9C7557;
+    --pink: #FF5DB1;
+    --green: #81C995;
+    --green-bar: #81C995;
+    --red: #F28B82;
+    --red-soft: rgba(242, 139, 130, 0.18);
+    --muted-dot: #6E747A;
+    --bar-other: #52585E;
+    --bar-baseline: #636A70;
+    --bar-vae-1: #7C838A;
+    --bar-vae-2: #585E64;
+    --whisker: #C4C7C5;
+    --overlap-band: rgba(18, 181, 203, 0.14);
+    --pill-bg: #232629;
+    --pill-text: #C4C7C5;
+    --pill-active-bg: #F1F3F4;
+    --pill-active-text: #141414;
+    --tooltip-bg: rgba(35, 38, 42, 0.98);
+    --tooltip-text: #FFFFFF;
+    --tooltip-muted: #B0B8C0;
+    --tooltip-border: #3F454C;
+    --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+    --code-bg: #25282C;
+    --gap-closed: #5F6368;
+    --gap-open: rgba(217, 48, 37, 0.55);
+    --delta-closed: #A2A9B0;
+    --delta-open: #F28B82;
+    --badge-bg: rgba(217, 48, 37, 0.18);
+    --badge-text: #F28B82;
+    --badge-border: rgba(242, 139, 130, 0.35);
+    --cell-highlight: #FFFFFF;
+    --tier-api: #8E959C;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Top Navigation Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    min-width: 0;
+  }
+
+  .topbar-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    white-space: nowrap;
+  }
+
+  .topbar-title-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .action-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .action-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  .action-btn.primary {
+    background: var(--blue);
+    color: #FFFFFF;
+    border-color: var(--blue);
+  }
+
+  .action-btn.primary:hover {
+    opacity: 0.92;
+  }
+
+  /* Main Layout */
+  .page-shell {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 20px 64px;
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* Sidebar TOC */
+  .sidebar {
+    position: sticky;
+    top: 66px;
+    max-height: calc(100vh - 86px);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 14px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    padding-left: 8px;
+  }
+
+  .toc-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .toc-link {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border-left: 2px solid transparent;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .toc-link:hover {
+    background: var(--surface-subtle);
+    color: var(--text);
+  }
+
+  .toc-link.active {
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-weight: 600;
+    border-left-color: var(--blue);
+  }
+
+  .toc-sub {
+    padding-left: 18px;
+    font-size: 11.8px;
+    color: var(--text-muted);
+  }
+
+  /* Report Article */
+  .report-article {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 40px 44px 48px;
+    box-shadow: var(--shadow-card);
+    min-width: 0;
+  }
+
+  .hero-header {
+    padding-bottom: 24px;
+    margin-bottom: 26px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue);
+    margin-bottom: 10px;
+  }
+
+  .hero-title {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  /* Typography */
+  .report-article h2 {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--text);
+    margin-top: 40px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 72px;
+  }
+
+  .report-article h3 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--text);
+    margin-top: 26px;
+    margin-bottom: 12px;
+    scroll-margin-top: 72px;
+  }
+
+  .report-article p {
+    margin-bottom: 14px;
+    color: var(--text);
+    text-align: justify;
+  }
+
+  .report-article strong {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .report-article code {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    padding: 1.5px 5px;
+    border-radius: 4px;
+    color: var(--text);
+  }
+
+  .report-article ol {
+    margin: 12px 0 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .report-article li {
+    padding-left: 4px;
+  }
+
+  .section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 34px 0 8px;
+  }
+
+  /* Executive Summary Callout */
+  .exec-summary {
+    background: var(--surface-subtle);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 10px 10px 0;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+  }
+
+  .exec-summary p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Math Blocks */
+  .math-block {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 16px 0 18px;
+    overflow-x: auto;
+    text-align: center;
+  }
+
+  math {
+    font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Times New Roman", Georgia, serif;
+    font-size: 1.06em;
+    color: var(--text);
+  }
+
+  /* Data Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 18px 0 22px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.55;
+    text-align: left;
+  }
+
+  .report-table thead th {
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-weight: 700;
+    padding: 10px 12px;
+    border-bottom: 1.5px solid var(--border-strong);
+    white-space: nowrap;
+  }
+
+  .report-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text);
+  }
+
+  .report-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .report-table tbody tr:hover td {
+    background: var(--surface-subtle);
+  }
+
+  /* Visual Card Wrapper */
+  .viz-card {
+    margin: 24px 0 28px;
+    padding: 20px 20px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+    max-width: 100%;
+    break-inside: avoid;
+  }
+
+  .viz-title {
+    font-size: 18.5px;
+    font-weight: 600;
+    line-height: 1.38;
+    color: var(--text);
+    margin-bottom: 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .viz-title b {
+    font-weight: 700;
+  }
+
+  .viz-title b.accent-orange {
+    color: var(--orange);
+  }
+
+  .viz-caption {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--grid);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    text-align: left !important;
+  }
+
+  .viz-caption b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .viz-sources {
+    margin-top: 8px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  .viz-sources a {
+    color: var(--blue);
+    text-decoration: none;
+  }
+
+  .viz-sources a:hover {
+    text-decoration: underline;
+  }
+
+  /* Shared Global Tooltip */
+  .global-tooltip {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    border: 1px solid var(--tooltip-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-width: 210px;
+    max-width: 300px;
+    font-size: 12px;
+    line-height: 1.48;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    display: none;
+  }
+
+  .global-tooltip.visible {
+    display: block;
+  }
+
+  .tt-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .tt-title {
+    font-weight: 700;
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: #FFFFFF;
+  }
+
+  .tt-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 3px;
+  }
+
+  .tt-key {
+    color: var(--tooltip-muted);
+  }
+
+  .tt-val {
+    font-weight: 600;
+    color: #FFFFFF;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tt-note {
+    margin-top: 4px;
+    font-size: 11.2px;
+    color: var(--tooltip-muted);
+  }
+
+  .tt-pareto {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    font-size: 11px;
+    font-weight: 600;
+    color: #FFB06B;
+  }
+
+  .tt-delta {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tt-delta.better { color: #81C995; }
+  .tt-delta.close { color: #FCC934; }
+  .tt-delta.higher { color: #F28B82; }
+
+  /* ================= VIZ 0: Pareto + Editing ================= */
+  .v0-panel + .v0-panel {
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid var(--grid);
+  }
+
+  .v0-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .v0-panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .v0-panel-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .v0-filter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--pill-bg);
+    padding: 3px;
+    border-radius: 999px;
+  }
+
+  .v0-filter-btn {
+    border: none;
+    background: transparent;
+    color: var(--pill-text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .v0-filter-btn.active {
+    background: var(--pill-active-bg);
+    color: var(--pill-active-text);
+    font-weight: 600;
+  }
+
+  .v-legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .v-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .v-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .v-swatch {
+    width: 11px;
+    height: 9px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .v-dash-line {
+    width: 18px;
+    height: 0;
+    border-top: 2px dashed var(--orange);
+    flex-shrink: 0;
+  }
+
+  .v-whisker-icon {
+    display: inline-flex;
+    align-items: center;
+    width: 16px;
+    height: 8px;
+    position: relative;
+  }
+
+  .v-whisker-icon::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 1.5px;
+    background: var(--whisker);
+    transform: translateY(-50%);
+  }
+
+  .v-whisker-icon::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 1px; bottom: 1px;
+    border-left: 1.5px solid var(--whisker);
+    border-right: 1.5px solid var(--whisker);
+  }
+
+  .v0-svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    user-select: none;
+  }
+
+  .v0-node, .v0-bar-hit {
+    cursor: pointer;
+  }
+
+  /* ================= VIZ 1: 4 UMM Paradigms Offline Diagram ================= */
+  .v1-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .v1-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .v1-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .v1-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .v1-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .v1-flow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px dashed var(--border-strong);
+  }
+
+  .v1-box {
+    flex: 1 1 78px;
+    text-align: center;
+    padding: 6px 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+  }
+
+  .v1-box small {
+    display: block;
+    font-size: 9.8px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .v1-arrow {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .v1-meta {
+    font-size: 11.8px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .v1-meta strong {
+    color: var(--text);
+  }
+
+  /* ================= VIZ 2: RAE & 1-NFE FID ================= */
+  .v2-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .v2-kpi-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 74px;
+  }
+
+  .v2-kpi-val {
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    color: var(--blue);
+    margin-bottom: 4px;
+  }
+
+  .v2-kpi-card.tangerine .v2-kpi-val {
+    color: var(--orange-text);
+  }
+
+  .v2-kpi-label {
+    font-size: 11.3px;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .v2-panel {
+    margin-bottom: 20px;
+  }
+
+  .v2-panel-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 14px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .v2-panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .v2-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--pill-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .v2-sub {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .v2-grid-wrap {
+    position: relative;
+  }
+
+  .v2-grid-overlay {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 180px; right: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .v2-grid-overlay.b {
+    left: 248px;
+  }
+
+  .v2-gridline {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: var(--grid);
+  }
+
+  .v2-gridline.zero {
+    background: var(--border-strong);
+  }
+
+  .v2-pa-row {
+    display: grid;
+    grid-template-columns: 168px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 4px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  .v2-pa-row:hover {
+    background: var(--surface-subtle);
+  }
+
+  .v2-pa-label {
+    text-align: right;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .v2-pa-label.baseline {
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .v2-track-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .v2-bar-line {
+    display: flex;
+    align-items: center;
+    height: 14px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .v2-bar-fill {
+    height: 100%;
+    border-radius: 0 3px 3px 0;
+    flex-shrink: 0;
+  }
+
+  .v2-bar-val {
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    margin-left: 6px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .v2-bar-val.muted {
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .v2-axis-row {
+    display: grid;
+    grid-template-columns: 168px 1fr;
+    gap: 12px;
+    padding: 4px 4px 0;
+    margin-top: 2px;
+  }
+
+  .v2-axis-row.b {
+    grid-template-columns: 236px 1fr;
+  }
+
+  .v2-axis-ticks {
+    position: relative;
+    height: 20px;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .v2-axis-tick {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+
+  .v2-axis-tick:first-child { transform: translateX(0); }
+  .v2-axis-tick.last { transform: translateX(-100%); }
+
+  .v2-axis-cap {
+    text-align: right;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    padding-top: 3px;
+  }
+
+  .v2-ref-hdr {
+    display: grid;
+    grid-template-columns: 236px 1fr;
+    gap: 12px;
+    padding: 0 4px 4px;
+    height: 22px;
+    align-items: center;
+  }
+
+  .v2-ref-track {
+    position: relative;
+    height: 100%;
+  }
+
+  .v2-ref-badge {
+    position: absolute;
+    top: 0;
+    transform: translateX(-1px);
+    padding-left: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .v2-ref-badge::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--whisker);
+    margin-left: -9px;
+  }
+
+  .v2-ref-line {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 0;
+    border-left: 1.5px dashed var(--whisker);
+    opacity: 0.72;
+    z-index: 3;
+  }
+
+  .v2-pb-group {
+    margin-bottom: 10px;
+  }
+
+  .v2-pb-grp-hdr {
+    display: grid;
+    grid-template-columns: 236px 1fr;
+    gap: 12px;
+    padding: 3px 4px 4px;
+    align-items: center;
+  }
+
+  .v2-pb-grp-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .v2-pb-grp-div {
+    height: 1px;
+    background: var(--grid);
+  }
+
+  .v2-pb-row {
+    display: grid;
+    grid-template-columns: 236px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 3.5px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .v2-pb-row:hover {
+    background: var(--surface-subtle);
+  }
+
+  .v2-pb-label-cell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .v2-pb-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .v2-pb-row.focal .v2-pb-name { font-weight: 700; }
+
+  .v2-nfe-pill {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .v2-pb-row.focal .v2-nfe-pill {
+    background: var(--orange-soft);
+    color: var(--orange-text);
+    border-color: rgba(250, 144, 62, 0.35);
+  }
+
+  .v2-pb-track {
+    display: flex;
+    align-items: center;
+    height: 15px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .v2-pb-track .v2-bar-fill {
+    height: 13px;
+  }
+
+  /* ================= VIZ 3: Production Pipeline Offline Diagram ================= */
+  .v3-pipeline {
+    display: grid;
+    grid-template-columns: 1fr 22px 1.15fr 22px 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .v3-stage {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .v3-stage-head {
+    font-size: 12.5px;
+    font-weight: 700;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--blue);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .v3-stage.core .v3-stage-head { border-bottom-color: var(--cyan); }
+  .v3-stage.out .v3-stage-head { border-bottom-color: var(--orange); }
+
+  .v3-pill-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 11.8px;
+    line-height: 1.45;
+  }
+
+  .v3-pill-box strong {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 2px;
+    color: var(--text);
+  }
+
+  .v3-pill-box span {
+    color: var(--text-secondary);
+    font-size: 11px;
+  }
+
+  .v3-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  /* ================= VIZ 4: Speedup & Latency ================= */
+  .v4-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+
+  .v4-panel-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--grid);
+  }
+
+  .v4-panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .v4-panel-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .v4-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-bottom: 10px;
+  }
+
+  .v4-legend-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+  }
+
+  .v4-legend-btn:hover {
+    color: var(--text);
+    background: var(--surface-subtle);
+  }
+
+  .v4-legend-btn.dimmed {
+    opacity: 0.35;
+  }
+
+  .v4-rows-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .v4-grid-overlay {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 272px; right: 56px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .v4-row {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    align-items: center;
+    gap: 12px;
+    min-height: 26px;
+    padding: 2px 4px 2px 0;
+    border-radius: 4px;
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
+  }
+
+  .v4-row:hover {
+    background: var(--surface-subtle);
+  }
+
+  .v4-row.dimmed {
+    opacity: 0.28;
+  }
+
+  .v4-label {
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 4px;
+  }
+
+  .v4-track-wrap {
+    position: relative;
+    height: 20px;
+    padding-right: 52px;
+    display: flex;
+    align-items: center;
+  }
+
+  .v4-scale-area {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .v4-fill {
+    height: 16px;
+    border-radius: 0 3px 3px 0;
+    min-width: 3px;
+  }
+
+  .v4-val {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    margin-left: 7px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .v4-axis-row {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 12px;
+    margin-top: 6px;
+    padding-right: 4px;
+  }
+
+  .v4-axis-unit {
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-align: right;
+    padding-right: 6px;
+    line-height: 20px;
+  }
+
+  .v4-axis-track {
+    position: relative;
+    height: 20px;
+    margin-right: 52px;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .v4-axis-tick {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .v4-axis-tick.first { transform: translateX(0); }
+
+  /* ================= VIZ 5: T2I-CoReBench Dumbbell + Heatmap ================= */
+  .v5-panel {
+    margin-bottom: 18px;
+  }
+
+  .v5-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--grid);
+  }
+
+  .v5-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .v5-db-row {
+    display: grid;
+    grid-template-columns: 156px 1fr 44px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .v5-db-hdr {
+    font-size: 11px;
+    color: var(--text-secondary);
+    padding-bottom: 4px;
+  }
+
+  .v5-axis-hdr {
+    position: relative;
+    height: 16px;
+  }
+
+  .v5-axis-tick {
+    position: absolute;
+    transform: translateX(-50%);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+
+  .v5-db-item {
+    height: 31px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .v5-db-item:hover {
+    background: var(--blue-soft);
+  }
+
+  .v5-model-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .v5-open-badge {
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--badge-bg);
+    color: var(--badge-text);
+    border: 1px solid var(--badge-border);
+    flex-shrink: 0;
+  }
+
+  .v5-track {
+    position: relative;
+    height: 100%;
+  }
+
+  .v5-gridline {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: var(--grid);
+    pointer-events: none;
+  }
+
+  .v5-bar {
+    position: absolute;
+    top: 18px;
+    height: 4px;
+    border-radius: 2px;
+    transform: translateY(-50%);
+  }
+
+  .v5-bar.closed { background: var(--gap-closed); }
+  .v5-bar.open { background: var(--gap-open); height: 5px; }
+
+  .v5-dot {
+    position: absolute;
+    top: 18px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+  }
+
+  .v5-dot.comp { background: var(--blue); }
+  .v5-dot.reas { background: var(--pink); }
+
+  .v5-val {
+    position: absolute;
+    top: 18px;
+    transform: translateY(-50%);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    z-index: 2;
+  }
+
+  .v5-val.reas { color: var(--pink); text-align: right; }
+  .v5-val.comp { color: var(--blue); text-align: left; }
+
+  .v5-delta {
+    position: absolute;
+    top: 1px;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    z-index: 3;
+  }
+
+  .v5-delta.closed { color: var(--delta-closed); }
+  .v5-delta.open { color: var(--delta-open); }
+
+  .v5-overall {
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .v5-sep {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 5px 0;
+  }
+
+  .v5-sep-line {
+    flex: 1;
+    border-top: 1px dashed var(--border-strong);
+  }
+
+  .v5-sep-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .v5-scale-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .v5-scale-bar {
+    width: 96px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+  }
+
+  .v5-hm-grid {
+    display: grid;
+    grid-template-columns: 152px repeat(4, minmax(0, 1fr)) 7px repeat(8, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .v5-hm-ghdr {
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    padding: 3px 0 4px;
+    border-bottom: 2px solid var(--border-strong);
+    margin-bottom: 2px;
+  }
+
+  .v5-hm-ghdr.comp { grid-column: 2 / span 4; border-bottom-color: var(--blue); color: var(--blue); }
+  .v5-hm-ghdr.reas { grid-column: 7 / span 8; border-bottom-color: var(--pink); color: var(--pink); }
+
+  .v5-hm-chdr {
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    padding: 3px 1px 5px;
+    color: var(--text-secondary);
+  }
+
+  .v5-hm-chdr.active-col {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .v5-hm-mcell {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-right: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    height: 28px;
+  }
+
+  .v5-hm-mcell.active-row {
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .v5-hm-cell {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--bg);
+    border-radius: 2px;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  .v5-hm-cell.dimmed { opacity: 0.7; }
+  .v5-hm-cell.active-cell {
+    outline: 2px solid var(--cell-highlight);
+    outline-offset: -1px;
+    z-index: 4;
+    font-weight: 700;
+  }
+
+  .v5-hm-sep {
+    grid-column: 1 / -1;
+    height: 8px;
+    display: flex;
+    align-items: center;
+  }
+
+  .v5-hm-sep-line {
+    width: 100%;
+    border-top: 1px dashed var(--border-strong);
+  }
+
+  .v5-dim-legend {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: var(--surface-subtle);
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .v5-dim-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+  }
+
+  .v5-dim-cat {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .v5-dim-item b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Footer */
+  .report-footer {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Responsive Breakpoints */
+  @media (max-width: 1020px) {
+    .page-shell {
+      grid-template-columns: 1fr;
+      padding: 16px 12px 48px;
+    }
+    .sidebar {
+      position: static;
+      max-height: none;
+    }
+    .toc-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 2px 8px;
+    }
+    .report-article {
+      padding: 26px 22px 34px;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .hero-title { font-size: 22px; }
+    .report-article { padding: 20px 14px 28px; }
+    .viz-card { padding: 14px 12px 12px; }
+    .v1-grid { grid-template-columns: 1fr; }
+    .v2-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .v3-pipeline { grid-template-columns: 1fr; }
+    .v3-connector { transform: rotate(90deg); height: 22px; }
+
+    .v2-pa-row, .v2-axis-row, .v2-ref-hdr, .v2-pb-grp-hdr, .v2-pb-row, .v2-axis-row.b {
+      grid-template-columns: 1fr;
+      gap: 3px;
+    }
+    .v2-pa-label, .v2-axis-cap, .v2-pb-grp-title {
+      text-align: left;
+      justify-content: flex-start;
+    }
+    .v2-pb-label-cell { justify-content: space-between; }
+    .v2-pb-grp-div { display: none; }
+    .v2-grid-overlay, .v2-grid-overlay.b { left: 4px; right: 4px; }
+
+    .v4-row, .v4-axis-row { grid-template-columns: 1fr; gap: 3px; }
+    .v4-label { white-space: normal; padding-left: 0; }
+    .v4-grid-overlay { left: 2px; right: 50px; }
+    .v4-axis-unit { display: none; }
+
+    .v5-db-row { grid-template-columns: 102px 1fr 34px; gap: 4px; }
+    .v5-hm-grid { grid-template-columns: 94px repeat(4, minmax(0, 1fr)) 4px repeat(8, minmax(0, 1fr)); }
+    .v5-hm-cell { font-size: 8.5px; height: 24px; }
+    .v5-hm-mcell { font-size: 10px; height: 24px; padding-right: 4px; }
+    .topbar-title-text { display: none; }
+  }
+
+  /* Print / Export PDF Styles */
+  @media print {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      background: #FFFFFF !important;
+      color: #1B1C1D !important;
+      font-size: 11.5pt;
+    }
+    .topbar, .sidebar, .global-tooltip, .v0-filter-group {
+      display: none !important;
+    }
+    .page-shell {
+      display: block !important;
+      padding: 0 !important;
+      max-width: 100% !important;
+    }
+    .report-article {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+    .viz-card, .table-wrap {
+      box-shadow: none !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    h2, h3 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <span class="topbar-badge">离线深度调研报告</span>
+    <span class="topbar-title-text">2025–2026图像生成模型前沿进展与核心技术方案</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="action-btn" id="theme-toggle" type="button" title="切换深色/浅色主题">切换深色/浅色</button>
+    <button class="action-btn primary" type="button" onclick="window.print()">打印 / 导出 PDF</button>
+  </div>
+</header>
+
+<div class="page-shell">
+  <!-- Sidebar Table of Contents -->
+  <nav class="sidebar" aria-label="报告目录">
+    <div class="sidebar-title">报告目录</div>
+    <ul class="toc-list" id="toc-list">
+      <li><a class="toc-link" href="#sec-overview">核心摘要</a></li>
+      <li><a class="toc-link" href="#sec-1">1. 商业与开源竞争格局</a></li>
+      <li><a class="toc-link" href="#sec-2">2. 生成范式与主干架构演进</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-2-1">2.1 紧凑单流与动态稀疏路由</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-2-2">2.2 MLLM 条件注入与多维 RoPE</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-2-3">2.3 统一多模态模型四大路线</a></li>
+      <li><a class="toc-link" href="#sec-3">3. 潜空间革命与一步生成突破</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-3-1">3.1 从 VA-VAE 到 RAE</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-3-2">3.2 MeanFlow 与 Drifting Models</a></li>
+      <li><a class="toc-link" href="#sec-4">4. 后训练 RL 与推理时计算</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-4-1">4.1 Flow-GRPO 与 DiffusionNFT</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-4-2">4.2 奖励模型升维与防坍塌</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-4-3">4.3 推理时扩展与 CoCo</a></li>
+      <li><a class="toc-link" href="#sec-5">5. 生产级可控生成与原生编辑</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-5-1">5.1 上下文多图编辑与多主体解耦</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-5-2">5.2 JSON 控图、RGBA 与 SVG</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-5-3">5.3 复杂文字排版与数据工程</a></li>
+      <li><a class="toc-link" href="#sec-6">6. 全栈推理加速与端侧部署</a></li>
+      <li><a class="toc-link" href="#sec-7">7. 评测体系与“推理鸿沟”</a></li>
+      <li><a class="toc-link" href="#sec-8">8. 内容溯源、合规与版权博弈</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-8-1">8.1 强制标识法规与 37 款审计</a></li>
+      <li><a class="toc-link toc-sub" href="#sec-8-2">8.2 欧美版权司法分化</a></li>
+      <li><a class="toc-link" href="#sec-9">9. 未来演进趋势（2027前瞻）</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Article -->
+  <main class="report-article">
+    <div class="hero-header" id="sec-overview">
+      <div class="hero-kicker">前沿技术调研报告 · 2025–2026 年度全景综述</div>
+      <h1 class="hero-title">2025–2026图像生成模型前沿进展与核心技术方案深度调研</h1>
+      <div class="hero-meta">
+        <span>数据截止：2026年12月</span>
+        <span>覆盖：顶会论文（ICLR / CVPR / NeurIPS / ECCV / EMNLP）· 权威盲测榜单 · 商业与开源技术报告</span>
+        <span>离线自包含版（含 6 组内嵌图表）</span>
+      </div>
+    </div>
+
+    <div class="exec-summary">
+      <p>2025年至2026年末，图像生成领域完成了一次决定性的范式跃迁：核心命题已从“依据文本生成高美感静态像素”全面转向<strong>集多模态理解、逻辑推理、多图上下文编辑与原生结构化输出于一体的统一视觉智能系统</strong>。截至2026年12月，主流技术方案在五个维度上实现了系统性重构：主干架构从早期的百亿级双流稠密扩散模型（MMDiT）分化出轻量化紧凑统一架构（5.6B–8B，涵盖单流与两阶段混合块）、稀疏混合专家（MoE/MoT）以及脱离迭代采样的原生一步生成模型（MeanFlow、Drifting Models）；潜空间表示借助表征自编码器（RAE）与语义对齐变分自编码器（VA-VAE/FLUX.2 VAE），大幅缓解了困扰多年的“可学习性—重建质量—压缩率”三角权衡难题；后训练全面进入在线强化学习（从逆向 SDE 路径的 Flow-GRPO 演进至前向无似然的 DiffusionNFT）与显式思维链/可执行代码规划阶段；生产级可控性跃升至原生 4K–8K/16MP 输出、10–16 张多图参考融合、原生 RGBA 透明图层分解与场景感知可编辑 SVG；全栈加速与低比特量化则将高清生成推入数据中心亚秒级（厂商实测低至 0.55 秒）与智能手机端侧秒级（1.4–3.52 秒）。</p>
+      <p>然而，穿透密集的模型迭代与工程红利，当前前沿仍存在两道深刻的结构性裂谷。其一是<strong>开源与闭源之间的“推理鸿沟”</strong>：在表层构图、多对象绘制与中英文文字渲染上，开源权重模型已将差距缩小至约 5 个百分点，但在覆盖隐式世界知识、反事实推演与逆向因果重构的综合评测（如 T2I-CoReBench，统计截至 2026 年初发布的主流模型）中，开源顶尖模型在深度推理维度仍落后顶尖闭源模型约 29–35 个百分点，且视频/动态场景中的力学、热力学与材料物理常识仅靠扩大参数规模难以根治。其二是<strong>强制合规与技术鲁棒性的落差</strong>：中国《人工智能生成合成内容标识办法》及配套强制国标 GB 45438-2025（2025年9月1日生效）与欧盟《人工智能法案》第50条（2026年8月2日适用）已将机器可读溯源标识确立为法律义务，但第三方机构 Koncile 于 2026 年 11 月对 37 款主流模型的实测审计表明，现有元数据签名与像素水印在截图、重存或简单裁剪下仍普遍脆弱，且开源权重可在剥离水印后自由部署。</p>
+      <p>本报告基于截至 2026 年 12 月的顶会研究（ICLR、CVPR、NeurIPS、ECCV、EMNLP 2025–2026）、独立盲测榜单（Artificial Analysis、Arena、T2I-CoReBench）及主流实验室技术报告，系统拆解图像生成模型在竞争格局、主干架构、潜空间与一步生成、后训练与推理扩展、可控生产管线、推理加速、评测盲区、合规治理及世界模型融合九大维度的前沿技术方案与工程取舍。</p>
+    </div>
+
+    <!-- ==================== SECTION 1 ==================== -->
+    <h2 id="sec-1">一、商业与开源竞争格局：性价比帕累托重塑与紧凑化逆转</h2>
+    <p>2026年下半年，图像生成市场打破了“单一闭源霸主垄断高画质”的旧格局，演化出“高算力旗舰精度梯队”、“极致性价比商用梯队”与“紧凑化全能开源梯队”三足鼎立的竞争态势。综合 Artificial Analysis（AA-Image-T2I v2.1 与 AA-Image-Editing v2.1，2026年12月快照）与 Arena（截至2026年12月16日累计 739.5 万次盲测投票、覆盖 90 款模型）两大独立人类偏好榜单，商业定价与模型质量之间的性价比边界正经历剧烈重塑。</p>
+
+    <!-- VISUAL 0 -->
+    <figure class="viz-card" id="viz0">
+      <div class="viz-title">2026年末图像生成性价比<b class="accent-orange">帕累托前沿</b>与图像编辑榜首易主</div>
+      <div class="v0-panel">
+        <div class="v0-header">
+          <div>
+            <div class="v0-panel-title">A. 文生图 Elo 与 API 参考成本帕累托前沿</div>
+            <div class="v0-panel-sub">AA-Image-T2I v2.1（2026年12月快照，横轴为每千张美元成本对数坐标）</div>
+          </div>
+          <div class="v0-filter-group" role="tablist" aria-label="模型类型筛选">
+            <button class="v0-filter-btn active" data-v0-filter="all" type="button">全部模型</button>
+            <button class="v0-filter-btn" data-v0-filter="Closed" type="button">仅闭源</button>
+            <button class="v0-filter-btn" data-v0-filter="Open-Weight" type="button">仅开源权重</button>
+          </div>
+        </div>
+        <div class="v-legend-row">
+          <span class="v-legend-item"><span class="v-dot" style="background:var(--blue);"></span>闭源 API</span>
+          <span class="v-legend-item"><span class="v-dot" style="background:var(--cyan);"></span>开源权重</span>
+          <span class="v-legend-item"><span class="v-dash-line"></span>帕累托前沿</span>
+          <span class="v-legend-item"><span class="v-dot" style="background:transparent;border:2px solid var(--orange);width:10px;height:10px;"></span>前沿最优节点</span>
+        </div>
+        <div id="v0-scatter-wrap"><svg class="v0-svg" id="v0-scatter-svg" role="img" aria-label="文生图成本与Elo散点图"></svg></div>
+      </div>
+
+      <div class="v0-panel">
+        <div class="v0-header">
+          <div>
+            <div class="v0-panel-title">B. 指令图像编辑 Elo 排名与 95% 置信区间</div>
+            <div class="v0-panel-sub">AA-Image-Editing v2.1 Top 10（浅色阴影带标示前四名置信区间高度重叠区）</div>
+          </div>
+        </div>
+        <div class="v-legend-row">
+          <span class="v-legend-item"><span class="v-swatch" style="background:var(--cyan);"></span>微软 MAI 系列</span>
+          <span class="v-legend-item"><span class="v-swatch" style="background:var(--blue);"></span>OpenAI GPT Image 系列</span>
+          <span class="v-legend-item"><span class="v-swatch" style="background:var(--bar-other);"></span>其他厂商（BFL / Google）</span>
+          <span class="v-legend-item"><span class="v-whisker-icon"></span>95% 置信区间</span>
+        </div>
+        <div id="v0-editing-wrap"><svg class="v0-svg" id="v0-editing-svg" role="img" aria-label="图像编辑Elo水平条形图"></svg></div>
+      </div>
+
+      <figcaption class="viz-caption">
+        上图基于 Artificial Analysis AA-Image-T2I v2.1（2026年12月快照）绘制每千张 API 参考成本（对数坐标）与文生图 Elo 分数关系，虚线标注成本—质量帕累托前沿，可见 <b>Muse Image 2（$10/千张）</b>、<b>FLUX 3.1 Fast（$15/千张）</b>与 <b>Nano Banana 3（$33.6/千张）</b>以 GPT Image 2.6 Sunburst（$210.72/千张）约 1/21 至 1/6 的价格逼近顶尖质量；开源权重以 Ming-Image-0.2-Design（1094）与 H3-Image（1063）领跑。下图基于 AA-Image-Editing v2.1 展示指令编辑 Elo 及 95% 置信区间，<b>微软 MAI-Image-2.7（1220±13）</b>以约低 83.5% 的单张成本反超 GPT Image 2.6 系列位居第一，但前四名置信区间高度重叠。
+      </figcaption>
+      <div class="viz-sources">
+        数据来源：<a href="https://artificialanalysis.ai/image/leaderboard/text-to-image" target="_blank" rel="noopener noreferrer">Artificial Analysis AA-Image-T2I v2.1</a>、<a href="https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights" target="_blank" rel="noopener noreferrer">AA-Image-T2I v2.1（开源权重）</a>、<a href="https://artificialanalysis.ai/image/leaderboard/editing" target="_blank" rel="noopener noreferrer">AA-Image-Editing v2.1</a>
+      </div>
+    </figure>
+
+    <p>从商业竞争的深层逻辑看，2026年闭源厂商已不再仅仅比拼单张出图的美学上限，而是转向<strong>算力分级定价、外部知识接地与生产级工作流耦合</strong>。OpenAI 将 GPT Image 2.5/2.6 拆分为低延迟的 <strong>Flare</strong> 与高精度的 <strong>Sunburst</strong> 两条产品线，并新增超越 <code>high</code> 档位的 <code>xhigh</code>、<code>max</code> 质量档位及独立的 <code>reasoning_effort</code> 参数，把推理时计算量直接转化为细粒度排版与多轮保真度优势，从而使 <code>GPT Image 2.6 Sunburst (max)</code> 以 1265±13 Elo 稳居 Artificial Analysis 文生图榜首；在 Arena 上，由于 GPT Image 2.6 参评的是 <code>Medium</code> 档位（1415 分），榜首则由 <code>GPT-Image-2.5 Sunburst</code> 以 1428 分保持（领先第二名 13 分）。但这种“以算力换精度”路线的代价极为高昂：其 <code>max</code> 档位每千张参考 API 成本高达 210.72 美元，且复杂提示词生成耗时最高可达约 2 分钟，必须通过异步任务队列调用。</p>
+
+    <p>与之形成鲜明对比的是 Google、Microsoft 与 Meta 发起的帕累托效率突围。据 Google 在 2026 年 I/O 公布的数据，Nano Banana 系列累计生图量已突破 500 亿张（较 2025 年 10 月的 50 亿张增长十倍）；2026 年 12 月 8 日发布的 <strong>Nano Banana 3</strong> 以 33.60 美元/千张（不足 GPT Image 2.6 Sunburst 价格的六分之一）斩获 1213±13 Elo，将 Gemini 的世界知识理解与交互式编辑、图层分解及场景感知可编辑 SVG 融为一体（Google 官方公布的精确编辑评分 Precise Edit Score 达 0.824，高于 GPT-Image-2.5 Sunburst 的 0.794；第三方评测平台亦报告其支持最高 8K 输出，而此前 Nano Banana Pro 与 2.1 已率先集成 Google Search 实时检索接地）。Microsoft 凭借 Azure AI Foundry 生态下的 <strong>MAI-Image-2.7</strong>（34.82 美元/千张）在 AA-Image-Editing v2.1 榜单以 1220±13 Elo 反超 OpenAI（1213±12），尽管前四名 95% 置信区间高度重叠、微小分差不能视作绝对质量胜出，但其较 GPT Image 2.6 Max 低约 83.5% 的成本以及 MAI-Image-2.7-Flash 仅 10.24 美元/千张的定价，在企业级批量修图场景极具竞争力。2026 年 12 月 16 日 Meta 发布的 <strong>Muse Image 2</strong> 更将商用前沿 API 定价压低至 10.00 美元/千张（单张 0.01 美元），同时取得 AA 1185±15 Elo 与 Arena 第 7 名（1368 分），与 Black Forest Labs 的 <strong>FLUX 3.1 Image Fast</strong>（15.00 美元/千张，1185±12 Elo）共同改写了高并发商业视觉生成的成本基线。此外，中国商业阵营在垂直生产场景形成鲜明差异化：快手 <strong>Kling Image 4.0</strong>（1177±12 Elo，63.00 美元/千张）主攻原生 8K、单图最高 2,000 字符密集文本与网页/电商长图模式；字节跳动 <strong>Seedream 5.5</strong>（1134±11 Elo，20.00 美元/千张）聚焦低漂移多轮精修与原生 RGBA 透明资产；Midjourney 则坚持不参与公开盲测榜单且无官方 API 的独立产品路线，于 2026 年 12 月 9 日将 V9 设为默认版本，尽管该公司从未公布经审计财报，但据行业研究机构（Contrary Research）及诉讼文件中的第三方估算，其约 60 人的自筹资金团队年化营收已由 2025 年约 5 亿美元增至 2026 年逼近 6 亿美元。</p>
+
+    <p>开源权重生态在 2025 年底至 2026 年底则经历了一场显著的<strong>“参数规模逆转”与“生图编辑一体化”重构</strong>。2025 年下半年，开源阵营一度沿着百亿级稠密扩参路线冲顶——阿里巴巴 Qwen-Image 生成器达 20.43B（总规模 28.85B）、Black Forest Labs FLUX.2 [dev] 达 32B（耦合 24B Mistral-3 VLM）、腾讯 HunyuanImage 3.0 达到超 80B 总参数 MoE。而到了 2026 年下半年，新一代开源领跑者普遍收敛至 <strong>5.6B–8B 紧凑型统一架构</strong>，并在盲测偏好中全面反超早先的 20B–32B 巨型底座。</p>
+
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>开源权重模型</th>
+            <th>发布机构与时间</th>
+            <th>生成器参数 / 核心架构</th>
+            <th>文本 / 视觉编码器</th>
+            <th>原生分辨率与多图参考</th>
+            <th>步数与硬件门槛</th>
+            <th>开源许可协议</th>
+            <th>核心技术亮点与榜单表现</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Ming-Image-0.2-Design</strong></td>
+            <td>蚂蚁 InclusionAI (2026.11)</td>
+            <td>6B 紧凑设计专精架构（社区标注 0.2 为 6B）</td>
+            <td>未公开</td>
+            <td>原生 RGBA 透明输出（0.1 系列确认特性）</td>
+            <td>12 步级别（0.1 基准）</td>
+            <td>MIT（0.1 确认，0.2 需核验）</td>
+            <td><strong>AA 开源权重榜 #1</strong>（Elo 1094±12），专精 UI、信息图、海报密集排版</td>
+          </tr>
+          <tr>
+            <td><strong>MiniMax H3-Image</strong></td>
+            <td>MiniMax (2026.11)</td>
+            <td>大规模稠密 Transformer</td>
+            <td>长上下文编码器（4,096 token / 32,000 字符）</td>
+            <td><strong>原生 16 MP (4K)</strong> 无超分，最高 <strong>16 张参考图</strong></td>
+            <td><strong>6 步蒸馏</strong>（第三方评测指 CFG=1.0，BF16 估需 70–80 GB、4-bit 约 20–24 GB）</td>
+            <td>开源权重（商用条款需核验）</td>
+            <td><strong>AA 开源权重榜 #2</strong>（Elo 1063±13），摆脱平滑“AI 感”，潜空间直出 4096×4096</td>
+          </tr>
+          <tr>
+            <td><strong>Qwen-Image-2.1</strong></td>
+            <td>阿里巴巴 Qwen (2026.09)</td>
+            <td><strong>7B</strong>，32 层单流 DiT（混合粒度注意力）</td>
+            <td>Qwen-VL 多模态编码器</td>
+            <td>原生 2K（Turbo 变体实证），最高 <strong>10 张参考图</strong>，原生 RGBA</td>
+            <td>静态参考图与编辑指令支持 <strong>KV Cache 复用</strong></td>
+            <td>开源权重（商用前需核验许可）</td>
+            <td><strong>Arena 开源模型 #1</strong>（达闭源前沿 86% 评分），AA 开源 #3（1046±11），支持透明层直接编辑与主体抠取</td>
+          </tr>
+          <tr>
+            <td><strong>FLUX 3 Image Klein</strong></td>
+            <td>Black Forest Labs (2026.10)</td>
+            <td><strong>5.6B</strong>（5 层分模态 + 28 层联合块），4D RoPE</td>
+            <td><strong>Qwen3-VL</strong>（抽取 8 个中间层拼接）</td>
+            <td>原生 4K，最高 <strong>10 张参考图</strong>，支持边界框控位</td>
+            <td>蒸馏版 16 步无 CFG；<strong>INT8 最低 8 GB 显存</strong>；厂商测 GB300 NVFP4 仅 0.55 秒</td>
+            <td>FLUX Kommunity（年营收 &lt;500 万美元免费商用）</td>
+            <td>AA 开源 #4（1037±11），较 9B 的 FLUX.2 Klein 少 38% 参数却在 AA 独立榜高 +109 Elo（厂商自测 +91 Elo）</td>
+          </tr>
+          <tr>
+            <td><strong>Bria Fibo 2.0 (Dev / Edit Turbo)</strong></td>
+            <td>Bria AI (2026.10)</td>
+            <td><strong>8B</strong> 统一生成 + 编辑架构</td>
+            <td>1,000+ 词结构化 JSON VLM 管线</td>
+            <td>支持掩码与多图参考</td>
+            <td>Edit Turbo <strong>4 步无 CFG</strong></td>
+            <td>CC BY-NC 4.0（商用需授权）</td>
+            <td>AA 开源 #5（1036±11），<strong>100% 版权授权约 10 亿图像训练</strong>，JSON 单变量解耦控图</td>
+          </tr>
+          <tr>
+            <td><strong>Ideogram 4.0 (Quality)</strong></td>
+            <td>Ideogram (2026.06)</td>
+            <td><strong>9.3B</strong> 开放权重架构</td>
+            <td>结构化 JSON 字幕训练管线</td>
+            <td>强于海报、字体与多栏配色控制</td>
+            <td>衍生 Instant / Fast 加速版</td>
+            <td>开源权重（非无限制商用）</td>
+            <td>AA 开源 #6（1024±10），据官方技术报告达 <strong>0.97 X-Omni 英文 OCR 精度</strong></td>
+          </tr>
+          <tr>
+            <td><strong>FLUX.2 [dev]</strong></td>
+            <td>Black Forest Labs (2025.11)</td>
+            <td><strong>32B</strong> 潜空间 Rectified Flow</td>
+            <td><strong>Mistral-3 24B VLM</strong> + Apache 2.0 FLUX.2 VAE</td>
+            <td>最高 4 MP，10 张参考图</td>
+            <td>全精度 &gt;80 GB；FP8/4-bit 配合卸载可运行于 18–24 GB</td>
+            <td>FLUX.2-dev 非商用许可（VAE 为 Apache 2.0）</td>
+            <td>2025 年末开源标杆（AA Elo 1000），T2I-CoReBench 开源最高（64.4）</td>
+          </tr>
+          <tr>
+            <td><strong>Z-Image / Z-Image-Turbo</strong></td>
+            <td>阿里通义 MAI (2025.11–2026.01)</td>
+            <td><strong>6B</strong> 可扩展单流 <strong>S3-DiT</strong></td>
+            <td>文本 + 视觉语义 + VAE 序列拼接</td>
+            <td>512×512 至 2048×2048 任意比例</td>
+            <td>Turbo 仅 <strong>8 NFE</strong>；FP16 约 16 GB，社区 GGUF/SVDQ 可压至 <strong>4–6 GB</strong></td>
+            <td><strong>Apache 2.0</strong>（完全可商用）</td>
+            <td>Decoupled-DMD + DMDR 联合优化，GenEval 0.84、DPG-Bench 88.14，极高批量自托管性价比</td>
+          </tr>
+          <tr>
+            <td><strong>HunyuanImage 3.0</strong></td>
+            <td>腾讯混元 (2025.09)</td>
+            <td><strong>超 80B 总参 / 13B 激活</strong> 解码器 MoE（64 专家选 8）</td>
+            <td>共享权重原生自回归 + 扩散（Transfusion 式）</td>
+            <td>16× 下采样 32 通道 VAE</td>
+            <td>支持 CoT 规划后生图</td>
+            <td>开源权重与技术报告</td>
+            <td>首个超大规模开源原生多模态 MoE 图像模型，MixGRPO + SRPO + DPO 后训练</td>
+          </tr>
+          <tr>
+            <td><strong>BAGEL-7B-MoT</strong></td>
+            <td>字节跳动 Seed (2025.05)</td>
+            <td><strong>14B 总参 / 7B 激活</strong> 双专家 MoT</td>
+            <td>SigLIP2-so400m + FLUX VAE 双编码</td>
+            <td>理解、生成、编辑与世界导航统一</td>
+            <td>推荐 40 GB+ 显存（支持社区量化）</td>
+            <td><strong>Apache 2.0</strong></td>
+            <td>开源统一多模态里程碑，开启 CoT 后 GenEval 0.88、WISE 0.70</td>
+          </tr>
+          <tr>
+            <td><strong>Emu3.5</strong></td>
+            <td>智源研究院 BAAI (2025.10)</td>
+            <td><strong>34.1B</strong> 纯自回归多模态世界模型</td>
+            <td>IBQ 视觉分词器 + 扩散解码器</td>
+            <td>512–1024，支持长程图文交错</td>
+            <td>纯 AR 较慢；<strong>DiDA 离散扩散适配提速约 20×</strong></td>
+            <td>开源权重与代码</td>
+            <td>13 万亿 token（含约 790 年视频）预训练，图文交错生成能力匹敌 Gemini 2.5 Flash</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>开源生态的授权边界也随之分化：以 Z-Image、Qwen-Image（2512/2511 及更早版本）和 BAGEL 为代表的 <strong>Apache 2.0</strong> 彻底商用开源阵营，与以 FLUX 3 Image Klein（年营收 500 万美元上限）、FLUX.2 [dev]（非商用）、Bria Fibo 2.0（CC BY-NC 4.0）为代表的<strong>“开放权重—分层商用（Open-Core）”</strong>模式并存。企业在技术选型时，必须将许可条款与“单位可用出图成本（总支出除以通过验收的成品数）”一并纳入核算，而非仅看公开榜单的原始 Elo 分数。</p>
+
+    <!-- ==================== SECTION 2 ==================== -->
+    <h2 id="sec-2">二、生成范式与主干架构演进：效率重构与多模态深度融合</h2>
+    <p>回溯 2021 至 2026 年的底层架构脉络，视觉生成主干在突破 U-Net 约 2.6B 参数扩展上限（SDXL）并全面迈入 Diffusion Transformer（DiT）与 Rectified Flow 时代后，于 2025–2026 年进入了紧凑化重构与跨模态原生统一的深水区。</p>
+
+    <h3 id="sec-2-1">2.1 从双流 MMDiT 到紧凑单流与动态稀疏路由</h3>
+    <p>早期的 SD3、FLUX.1 与 Qwen-Image 普遍采用双流多模态 DiT（Double-Stream MMDiT），为文本与图像分支维护独立权重以保障跨模态交互，但参数冗余与高分辨率下的二次注意力开销成为扩展瓶颈。2025 年末至 2026 年的主干演进呈现出三条清晰路径：</p>
+    <p>在<strong>序列级单流统一与分阶段混合块</strong>方向，阿里通义团队的 <strong>Z-Image</strong> 提出可扩展单流 DiT（S3-DiT），经轻量级模态特定处理器后将文本 token、视觉语义 token 与图像 VAE token 直接在序列维度拼接，在 6B 参数下实现极高参数利用率；<strong>Qwen-Image-2.1</strong> 同样收敛至 7B 参数的 32 层单流 DiT，并通过混合粒度注意力压缩多图编辑计算量；<strong>FLUX 3 Image Klein</strong>（5.6B）则采取两阶段折中设计——前 5 层为分模态独立块（Per-Mode Blocks），文本、噪声图与参考图各自内部自注意力，后 28 层转为共享权重的联合块（Joint Blocks）对拼接序列 <code>[text | image | reference]</code> 执行全跨模态注意力。</p>
+    <p>在<strong>条件稀疏激活与状态路由</strong>方向，为了在不成倍增加单步计算量的前提下扩充世界知识容量，<strong>HiDream-I1</strong>（17.11B 生成器）引入稀疏 DiT 结构，每次前向传播仅激活部分 Transformer 块；腾讯 <strong>HunyuanImage 3.0</strong> 直接在解码器 MoE 主干（Hunyuan-A13B，总参超 80B、64 个专家动态选 8 加 1 个共享 MLP，单 token 激活 13B）上统一语言自回归与图像扩散；更具创新性的 <strong>Mixture of States（MoS）</strong> 架构则针对扩散过程在不同去噪时间步语义与细节需求动态变化的特性，设计了依赖时间步与 token 粒度的稀疏状态路由器以融合非对称文本与视觉主干，使仅 5B 参数的 MoS-Image 在生成与编辑任务上追平甚至超越 4 倍参数量的 20B Qwen-Image。</p>
+    <p>在<strong>理论尺度律</strong>方向，ICLR 2026 论文 <em>Scaling Laws for Diffusion Transformers</em> 在 1×10<sup>17</sup> 至 6×10<sup>18</sup> FLOPs 范围内首次系统拟合了 DiT 的等算力帕累托包络线，并在 1.5×10<sup>21</sup> FLOPs 预算（对应最优规模 958.3M 参数）下验证了幂律外推：</p>
+
+    <div class="math-block">
+      <math display="block">
+        <msub><mi>N</mi><mtext>opt</mtext></msub><mo>=</mo><mn>0.0009</mn><mo>&middot;</mo><msup><mi>C</mi><mn>0.5681</mn></msup><mo>,</mo>
+        <mspace width="1.2em"></mspace>
+        <mi>L</mi><mo>=</mo><mn>2.3943</mn><mo>&middot;</mo><msup><mi>C</mi><mrow><mo>&minus;</mo><mn>0.0273</mn></mrow></msup><mo>,</mo>
+        <mspace width="1.2em"></mspace>
+        <mtext>FID</mtext><mo>=</mo><mn>2.2566</mn><mo>&times;</mo><msup><mn>10</mn><mn>6</mn></msup><mo>&middot;</mo><msup><mi>C</mi><mrow><mo>&minus;</mo><mn>0.234</mn></mrow></msup>
+      </math>
+    </div>
+
+    <p>该研究同时提出了一套架构与数据效率诊断准则：固定数据时，更高效的架构会呈现更低的模型缩放指数与更高的数据缩放指数；固定模型时，更高质量的数据则会降低数据缩放指数并提升容量利用率。但需审慎看待其外推边界——同行评审指出其基础扫描实验模型上限集中在约 1B 参数与三个数量级算力跨度内，具体幂律指数能否无损外推至 10B–30B 级现代多模态流匹配架构，仍有待更大规模实证检验。</p>
+
+    <h3 id="sec-2-2">2.2 条件注入革命：MLLM 编码器、深度融合与多维位置编码</h3>
+    <p>驱动 2026 年 5.6B–8B 紧凑模型反超 2024 年 12B–20B 模型的决定性杠杆，很大程度上不在去噪网络本身，而在<strong>条件语义侧的升维</strong>。文本编码器已彻底告别早期 CLIP（0.12B–0.82B）与纯文本 T5-XXL（4.76B），全面转向<strong>大参数量视觉语言模型（VLM/MLLM）</strong>，如 Qwen-Image 采用 8.29B 的 Qwen2.5-VL，FLUX.2 耦合 24B 的 Mistral-3 VLM，FLUX 3 Klein 则采用 36 层的 Qwen3-VL。其中极具价值的工程细节是<strong>跨层特征拼接</strong>：FLUX 3 Klein 摒弃仅提取 LLM 末层隐状态的传统做法，同步抽取 Qwen3-VL 第 4、8、12、16、20、24、28、32 共 8 个中间层拼接为 20,480 维向量再线性投影至 3,072 维，同时保留浅层词法字形与深层语义逻辑。</p>
+    <p>在机理研究层面，CVPR 2025 的 <strong>FuseDiT</strong> 在 1,090 万 CC12M 图文对上开展了严格的控制变量实验，对比了传统单层特征注入（浅层融合）与冻结 Gemma 2B 同可训练 DiT 之间的逐层共享自注意力（深层融合），表明深层融合能更自然地弥合自回归 LLM 目标与扩散判别条件之间的失配。2026 年 7 月字节跳动 Seed 团队在 <em>Scaling Properties of Text Conditioning in Visual Generation</em> 中进一步提出核心洞见：端到端生成质量取决于<strong>“可扩散性（Diffusability）”与“可提示性（Promptability）”的协同作用</strong>——真正随文本条件扩展的并非字幕 token 长度，而是其中能被扩散模型有效吸收的结构化视觉信息密度。与此相呼应，多模态旋转位置编码也走向高维统一：Seedream 3.0 的 <strong>Cross-Modality RoPE</strong> 将文本视为 <code>[1, L]</code> 二维实体；Qwen-Image 的 <strong>MSRoPE</strong> 从图像中心起始编码并将文本置于网格对角线，兼顾分辨率外推与文本 1D-RoPE 等价性；FLUX 3 Klein 更进一步设计了 <strong>4D RoPE</strong> <code>(t, h, w, l)</code>，将 128 维注意力头均分为 4 个 32 维子空间，把文本索引在 <code>(0, 0, 0, i)</code>、目标画布索引在 <code>(0, row/2, col/2, 0)</code>、第 k 张参考图负向索引在 <code>(0, row/2, col/2, -(k+1))</code>，以简洁的几何坐标实现任意数量参考图与目标画布的空间解耦。</p>
+
+    <h3 id="sec-2-3">2.3 统一多模态模型（UMM）的四大技术路线与协同局限</h3>
+    <p>随着原生图像理解与生成走向合流，2025–2026 年的统一多模态模型（Unified Multimodal Models, UMMs）收敛出四大主流架构范式。下图呈现了四类范式在视觉编码通道、跨模态注意力机制与生成解码目标上的结构差异。</p>
+
+    <!-- VISUAL 1 (Offline Architecture Diagram) -->
+    <figure class="viz-card" id="viz1">
+      <div class="viz-title">2025–2026统一多模态理解与生成模型的<b>四大核心架构范式</b>对比</div>
+      <div class="v1-grid">
+        <div class="v1-card">
+          <div class="v1-card-head">
+            <span class="v1-card-title">① 浅层串行连接（Shallow Fusion）</span>
+            <span class="v1-tag" style="background:var(--blue-soft);color:var(--blue);">低成本复用</span>
+          </div>
+          <div class="v1-flow">
+            <div class="v1-box">冻结 MLLM<small>文本/图像理解</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box" style="border-color:var(--blue);">MLP / Queries<small>条件投影瓶颈</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box">后置 DiT<small>流匹配去噪</small></div>
+          </div>
+          <div class="v1-meta">
+            <strong>代表模型：</strong>BLIP3-o、MetaQueries、UniWorld-V1、Qwen-Image<br>
+            <strong>权衡特点：</strong>复用成熟 VLM 与 DiT 成本最低、收敛快；但定长连接器形成信息瓶颈，制约长程交错推理与精细编辑。
+          </div>
+        </div>
+
+        <div class="v1-card">
+          <div class="v1-card-head">
+            <span class="v1-card-title">② 双专家深度融合（MoT）</span>
+            <span class="v1-tag" style="background:var(--cyan-soft);color:var(--cyan);">无瓶颈解耦</span>
+          </div>
+          <div class="v1-flow">
+            <div class="v1-box">双视觉编码<small>SigLIP2 + VAE</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box" style="border-color:var(--cyan);">理解专家 &harr; 生成专家<small>逐层共享广义因果注意力</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box">AR 文本 + Flow<small>协同涌现</small></div>
+          </div>
+          <div class="v1-meta">
+            <strong>代表模型：</strong>BAGEL-7B-MoT、LightBagel、NVIDIA Cosmos 3<br>
+            <strong>权衡特点：</strong>独立专家参数规避多任务梯度冲突，逐层全 token 交互消除瓶颈，可涌现自由操控与世界建模能力。
+          </div>
+        </div>
+
+        <div class="v1-card">
+          <div class="v1-card-head">
+            <span class="v1-card-title">③ 单主干混合范式（Native AR + Flow）</span>
+            <span class="v1-tag" style="background:var(--orange-soft);color:var(--orange-text);">极致权重共享</span>
+          </div>
+          <div class="v1-flow">
+            <div class="v1-box">统一序列输入<small>离散文本 + 连续潜变量</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box" style="border-color:var(--orange);">单一 Transformer / MoE<small>文本因果 + 图像全向</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box">LM Head + Flow Head<small>联合双目标</small></div>
+          </div>
+          <div class="v1-meta">
+            <strong>代表模型：</strong>HunyuanImage 3.0 (80B MoE)、Show-o2、NextStep-1/1.1<br>
+            <strong>权衡特点：</strong>文本自回归与图像连续流匹配同炉训练，规避 VQ 失真并原生兼容多轮 CoT，但联合优化与算力门槛高。
+          </div>
+        </div>
+
+        <div class="v1-card">
+          <div class="v1-card-head">
+            <span class="v1-card-title">④ 全离散掩码扩散（Unified Discrete Diffusion）</span>
+            <span class="v1-tag" style="background:var(--red-soft);color:var(--pink);">单一目标并行</span>
+          </div>
+          <div class="v1-flow">
+            <div class="v1-box">统一离散词表<small>文本 ID + VQ 图像码</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box" style="border-color:var(--pink);">共享 dLLM / MM-DiT<small>吸收态 [Mask] 预测</small></div>
+            <span class="v1-arrow">&rarr;</span>
+            <div class="v1-box">双向并行解码<small>单目标全模态</small></div>
+          </div>
+          <div class="v1-meta">
+            <strong>代表模型：</strong>Lumina-DiMOO、Muddit (Meissonic II)、Emu3.5 (DiDA)<br>
+            <strong>权衡特点：</strong>彻底统一文本与图像的训练目标与并行采样框架，架构极简；但高细节重建仍受制于离散码本容量。
+          </div>
+        </div>
+      </div>
+      <figcaption class="viz-caption">
+        四大统一多模态路线在“表示统一”与“参数解耦”之间做出不同权衡：<b>浅层串行连接</b>（如 BLIP3-o、Qwen-Image）复用预训练底座成本最低，但存在连接器信息瓶颈；<b>双专家深度融合 MoT</b>（如 BAGEL、Cosmos 3）通过逐层共享自注意力消除瓶颈并规避梯度冲突；<b>单主干混合范式</b>（如 HunyuanImage 3.0、Show-o2、NextStep-1）以广义因果注意力在同一序列内统一离散文本预测与连续流匹配；<b>全离散掩码扩散</b>（如 Lumina-DiMOO、Muddit）实现文本与图像并行解码的极致统一，但仍受限于离散词表容量。
+      </figcaption>
+    </figure>
+
+    <p>这四条技术路线本质上都在试图调和<strong>“理解重高层语义、生成重低层像素细节”的固有表征冲突</strong>。<strong>浅层串行连接（Shallow Fusion）</strong>以 BLIP3-o、MetaQueries、UniWorld-V1 及 Qwen-Image 为代表，将预训练 MLLM 作为冻结编码器，通过 MLP 或可学习查询向量驱动后置 DiT 生成器。其中全开源的 BLIP3-o 创新性地使用流匹配 DiT 直接预测语义丰富的 CLIP 特征而非传统 VAE 潜变量，获得更高训练效率，其 8B 版本在 GenEval 取得 0.84、WISE 取得 0.62；但浅层连接往往将条件压缩至固定长度，制约了长程多轮交错推理与精细编辑。</p>
+
+    <p>为消除连接器瓶颈同时规避多任务梯度干扰，<strong>双专家深度融合（Mixture-of-Transformers, MoT）</strong>成为 2025–2026 年的标志性突破。字节跳动的 <strong>BAGEL-7B-MoT</strong>（14B 总参 / 7B 激活，基于 Qwen2.5-7B-Instruct、SigLIP2-so400m 与冻结 FLUX VAE）为理解与生成分配两套独立 Qwen2.5 专家权重，在每一层通过广义因果注意力实现全 token 无瓶颈交互。经万亿级多模态交错语料预训练后，BAGEL 在多数视觉理解基准上超越专用模型 Qwen2.5-VL-7B（如 MMBench 85.0 对 83.5、MathVista 73.1 对 68.2、MME 2388 对 2347，仅 MMMU 55.3 略低于后者的 58.6），开启思维链后 GenEval 达 0.88、WISE 达 0.70，并涌现出自由视觉操纵、多视角合成与世界导航等能力。后续的 <strong>LightBagel</strong> 进一步表明，无需昂贵的从头预训练，只需在冻结预训练 VLM 与 DiT 之间逐层插入零初始化多模态自注意力块，便可用少一个数量级的训练 token 取得超越 BAGEL（0.88）与 OmniGen2（0.86）的 GenEval 表现；NVIDIA 的 <strong>Cosmos 3</strong> 则将双塔 MoT 拓展至物理世界模型，强制生成器依赖推理器以落实“先理解、再推演”。</p>
+
+    <p><strong>原生单主干混合（Native AR + Continuous Flow）</strong>则追求更极致的参数共享：<strong>Show-o2</strong>（NeurIPS 2025）采用 3D 因果 VAE 搭配语义/低层双路径空间融合与轻量 Flow Head，以全向注意力原生覆盖文本、图像与视频；<strong>HunyuanImage 3.0</strong> 以 80B MoE 共享主干融合 Transfusion 式扩散与自回归；阶跃星辰的 <strong>NextStep-1 / 1.1</strong>（ICLR 2026 Oral）另辟蹊径，以 14B Qwen2.5 因果主干统一自回归预测离散文本与经通道归一化及随机扰动正则化的连续 FLUX VAE token，视觉端仅挂载 157M 参数的 12 层 MLP 流匹配头，规避了向量量化（VQ）失真与序列膨胀，配合 Self-CoT 取得 GenEval 0.73、DPG-Bench 85.28，在 OneIG-Bench（0.417）上显著领先纯离散自回归模型 Emu3（0.311）与 Janus-Pro（0.267）。在纯自回归分支内部，<strong>Infinity</strong>（CVPR 2025 Oral）通过二值球面量化（BSQ）无限词表分类器与按位自纠错显著拉升多尺度生成质量（GenEval 0.70、DPG-Bench 83.46），<strong>HART</strong>（ICLR 2025）以离散 VAR 结合连续残差扩散实现以少 10.7× 的 MACs 追平 MAR-L（ImageNet FID 1.77 对 1.78），而智源 <strong>Emu3.5</strong>（34.1B）借助离散扩散适配（DiDA）将逐 token 串行解码转为双向并行预测，提速约 20×。第四条路线<strong>全离散掩码扩散（Unified Discrete Diffusion）</strong>以 <strong>Lumina-DiMOO</strong> 与 <strong>Muddit</strong>（Meissonic II，ICLR 2026）为代表，用单一吸收态掩码扩散目标同时建模文本与 VQ 图像词表——Muddit 仅凭 1B 参数就在 MS-COCO（CIDEr 59.9）与 VQAv2（68.2%）上超越 Show-o 与 D-DiT，而 Lumina-DiMOO 整合了任意分辨率表示、最大 Logit 缓存与 Self-GRPO 自改进，展示了全扩散大语言模型（dLLM）的统一潜力。</p>
+
+    <p>但近期研究也对“共享架构即自动带来双向协同增益”提出了重要反证。2026 年 11 月针对预训练 BAGEL 的细粒度诊断（UniMore）暴露出显著的<strong>“宏观物体与微观细节断裂”</strong>：在 GenEval 双物体颜色测试集上，BAGEL 能在 88.50% 的生成图中正确画出两个目标物体，却仅有 53.75% 同时满足两者的颜色约束（如要求“粉色西兰花与红色水槽”时仍把西兰花画成绿色）；在 DOCCI 自由描述任务中，模型保留了 56.95% 的物体事实，却仅保留 28.22% 的细节属性。这说明统一主干仅提供能力承载空间，精细化的区域级跨任务后训练监督与潜空间对齐仍不可或缺。</p>
+
+    <!-- ==================== SECTION 3 ==================== -->
+    <h2 id="sec-3">三、潜空间革命与一步生成突破：重构视觉生成的数学地基</h2>
+    <p>过去三年，潜在扩散模型（LDM）长期默认沿用 SD-VAE 架构；直到 2025–2026 年，社区才系统剖析了视觉分词器的<strong>“可学习性—重建质量—压缩率（Learnability–Quality–Compression）”三角权衡</strong>，并同步迎来脱离多步迭代的原生一步（1-NFE）生成突破。</p>
+
+    <h3 id="sec-3-1">3.1 缓解重建与生成的冲突：从 VA-VAE 到表征自编码器（RAE）</h3>
+    <p>设自编码器空间下采样倍率为 <em>f</em>、潜空间通道数为 <em>c</em>，则像素压缩比定义为 <math><mi>r</mi><mo>=</mo><mrow><mn>3</mn><msup><mi>f</mi><mn>2</mn></msup></mrow><mo>/</mo><mi>c</mi></math>。多项研究表明，单纯降低压缩比 <em>r</em> 或只优化像素重建损失（L1 + LPIPS + GAN）虽能压低重建误差（rFID），却会产生维度更高、高斯混合模态更分散且缺乏语义组织的潜空间，导致下游扩散模型极难学习（gFID 反而恶化），呈现明显的抛物线权衡。围绕这一核心矛盾，2025–2026 年形成了五条高影响力技术路径：</p>
+
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>技术路线</th>
+            <th>代表工作与发表节点</th>
+            <th>核心机制与关键数学/架构改造</th>
+            <th>代表量化指标与局限权衡</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>语义对齐 VAE 与端到端微调</strong></td>
+            <td><strong>VA-VAE + LightningDiT</strong> (CVPR 2025)、<strong>REPA</strong> (ICLR 2025)、<strong>REPA-E</strong> (ICCV 2025)、<strong>PAE</strong> (2026)、<strong>FLUX.2 VAE</strong> (2025.11)</td>
+            <td>将 VAE 潜空间或 DiT 中间特征与 DINOv2 等视觉基础模型对齐，或端到端联合微调编码器与扩散头；FLUX.2 VAE 采用 8× 下采样 32 通道（2×2 打包为 128 通道）加语义正则</td>
+            <td>LightningDiT ImageNet-256 gFID <strong>1.35</strong>；PAE 达 rFID <strong>0.26</strong>、gFID <strong>1.03</strong>（45 步 gFID 1.05），较 RAE 少 <strong>13×</strong> epoch；FLUX.2 VAE 在重建与可学习性上均优于 FLUX.1/SD-VAE，但 BFL 坦言更低重建保真的潜空间仍更易学</td>
+          </tr>
+          <tr>
+            <td><strong>表征自编码器 (RAE)</strong></td>
+            <td><strong>RAE</strong> (Zheng/谢赛宁, ICLR 2026)、<strong>Scaling RAE</strong> (2026.01)、<strong>RAEv2</strong> (2026)</td>
+            <td>抛弃传统卷积 VAE 编码器，直接复用冻结预训练语义编码器（DINOv2/DINOv3/SigLIP-2/WebSSL），仅训轻量 ViT 解码器；配套宽扩散头（<code>DiT^DH</code>）、维度相关噪声偏移与加噪解码</td>
+            <td>编解码 GFLOPs 较 SD-VAE 省 <strong>6×/3×</strong>；ImageNet-256 FID <strong>1.18</strong> / 512 FID <strong>1.13</strong>，较 SiT-XL 收敛快 <strong>47×</strong>；文生图收敛快 <strong>4.0×–4.6×</strong>，但文本域重建仍逊于 FLUX-VAE</td>
+          </tr>
+          <tr>
+            <td><strong>极致高倍压缩潜空间</strong></td>
+            <td><strong>DC-AE</strong> (f32/f64) + <strong>DC-Gen</strong> (2025–2026)、<strong>MAETok</strong> (2025)</td>
+            <td>将空间下采样推至 32× 乃至 64×（或掩码自编码器仅用 128 token），利用 DC-Gen 后训练潜空间迁移避免从头重训</td>
+            <td>DC-Gen 仅耗 40 H100 GPU-天将 FLUX.1-Krea 迁至 f64，<strong>4K 延迟降低 53×</strong>；MAETok 512×512 gFID <strong>1.69</strong>，训练提速 <strong>76×</strong>、吞吐提速 <strong>31×</strong></td>
+          </tr>
+          <tr>
+            <td><strong>统一理解 + 生成分词器</strong></td>
+            <td><strong>UniTok</strong> (NeurIPS 2025 Spotlight)、<strong>UniFlow</strong> (ICLR 2026)、<strong>dRAE</strong> (2026.07)</td>
+            <td>UniTok 提出多码本量化（MCQ）突破离散瓶颈；UniFlow 结合层级自适应自蒸馏与补丁级像素流解码器；dRAE 提出超球面量化（HSQ）解决 VQRAE 码本坍塌</td>
+            <td>UniTok rFID <strong>0.38</strong>、ImageNet 零样本 <strong>78.6%</strong>、无 CFG gFID 由 14.65 降至 <strong>2.51</strong>；UniFlow 150M 解码器 rFID <strong>0.26</strong> 且反哺 MME-P 理解分数由 1464.9 升至 <strong>1505.16</strong></td>
+          </tr>
+          <tr>
+            <td><strong>原生像素空间复兴</strong></td>
+            <td><strong>JiT</strong> (何恺明团队, 2025–2026)、<strong>pMF</strong> (2026)、<strong>PixelGen</strong> (2026)</td>
+            <td>彻底去除 VAE，直接以朴素 ViT 处理大补丁原始像素，核心改动是将噪声/速度预测转为<strong>干净图像 x-预测</strong>（依托自然图像低维流形假设）</td>
+            <td>消除潜空间重建天花板与伪影；pMF 将 x-预测与 MeanFlow 融合，打通一步像素级生成</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>其中，<strong>RAE（Representation Autoencoders）</strong> 带来的工程启示尤为深刻。谢赛宁团队证明，传统认知中“高维语义特征难以用于重建和扩散”实为未适配的工程假象，只要落实三项关键改造即可释放显著优势：第一是<strong>宽度匹配约束</strong>，即 DiT 隐藏层宽度须大于或等于 RAE token 维度；在小规模模型中可外挂 2 层宽 DDT 扩散头（<code>DiT^DH</code>，如宽度 d = 2688）以规避全局二次计算量膨胀——在 0.5B 规模下带来 +11.2 分 GenEval 跃升，但在主干扩至 2.4B 及以上后，原生宽度已足够承载高维特征，该附加头增益自然收敛。第二是<strong>维度相关噪声调度偏移</strong>，按有效输入维度缩放时间步 <math><msub><mi>t</mi><mi>m</mi></msub><mo>=</mo><mfrac><mrow><mi>&alpha;</mi><msub><mi>t</mi><mi>n</mi></msub></mrow><mrow><mn>1</mn><mo>+</mo><mo>(</mo><mi>&alpha;</mi><mo>&minus;</mo><mn>1</mn><mo>)</mo><msub><mi>t</mi><mi>n</mi></msub></mrow></mfrac></math>（其中 <math><mi>&alpha;</mi><mo>=</mo><msqrt><mrow><mi>m</mi><mo>/</mo><mi>n</mi></mrow></msqrt></math>），仅此一项改动即将 RAE 在文生图预训练中的 GenEval 分数从 23.6 拉升至 49.6（DPG-Bench 从 54.8 升至 76.8）。第三是<strong>加噪增强解码与领域数据匹配</strong>，解码器训练时注入扰动以容忍扩散采样误差，且需混入网页与文本数据——在 7,300 万混合数据上训练解码器后，SigLIP-2 RAE 的文本域重建指标由纯 ImageNet 时的 2.640 改善至 1.621，已全面优于 SDXL-VAE（2.057），但仍落后于 FLUX-VAE（0.638），表明高保真文字重建仍是 RAE 亟待补齐的短板。此外，RAE 让统一模型天然在共享语义空间中实现“所见即所画”，为生成过程中的自我验证提供了优雅底座。</p>
+
+    <h3 id="sec-3-2">3.2 摆脱多步迭代：MeanFlow 与 Drifting Models 开启原生一步生成时代</h3>
+    <p>在加速采样领域，传统路线高度依赖“先训多步教师、再做少步蒸馏”（如连续时间一致性蒸馏 sCM、分布匹配蒸馏 DMD2 或对抗蒸馏 LADD）的两阶段流程。2025–2026 年，何恺明团队接连推出的 <strong>MeanFlow / iMeanFlow</strong> 与 <strong>Drifting Models（漂移模型）</strong> 改写了生成建模的底层数学范式，使<strong>从头训练的原生单步（1-NFE）生成器</strong>首次在 ImageNet 256×256 基准上逼近 50–400 步多步扩散模型。</p>
+    <p><strong>MeanFlow</strong> 将传统流匹配学习瞬时速度场 <math><mi>v</mi><mo>(</mo><msub><mi>x</mi><mi>&tau;</mi></msub><mo>,</mo><mi>&tau;</mi><mo>)</mo></math> 的目标，转化为直接学习任意时间区间 [<em>t</em>, <em>r</em>] 上的<strong>平均速度场</strong>：</p>
+
+    <div class="math-block">
+      <math display="block">
+        <mi>u</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><mi>t</mi><mo>,</mo><mi>r</mi><mo>)</mo>
+        <mo>:=</mo>
+        <mfrac><mn>1</mn><mrow><mi>r</mi><mo>&minus;</mo><mi>t</mi></mrow></mfrac>
+        <msubsup><mo>&int;</mo><mi>t</mi><mi>r</mi></msubsup>
+        <mi>v</mi><mo>(</mo><msub><mi>x</mi><mi>&tau;</mi></msub><mo>,</mo><mi>&tau;</mi><mo>)</mo><mspace width="0.16em"></mspace><mi>d</mi><mi>&tau;</mi>
+        <mo>,</mo><mspace width="1.4em"></mspace>
+        <msub><mi>x</mi><mi>r</mi></msub><mo>=</mo><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><mo>(</mo><mi>r</mi><mo>&minus;</mo><mi>t</mi><mo>)</mo><mi>u</mi><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>,</mo><mi>t</mi><mo>,</mo><mi>r</mi><mo>)</mo>
+      </math>
+    </div>
+
+    <p>通过雅可比向量积（JVP）或有限差分恒等式约束平均速度与瞬时速度的自洽性，并结合 <strong>iMeanFlow</strong> 的改进与去编码器 AdaLN 简化（以及与 RAE 结合的 <strong>MF-RAE</strong>），从头训练的 1-NFE FID 从 MeanFlow-XL/2 的 3.43 大幅降至 iMF-XL/2 的 <strong>1.72</strong>（2 步达 1.54）。</p>
+
+    <p>更具颠覆性的是获选 NeurIPS 2026 Oral 的 <strong>Drifting Models</strong>（arXiv:2602.04770）。扩散与流匹配将分布推进（pushforward）的迭代过程放在<strong>推理时</strong>，导致每次出图必须反复运行网络；而深度学习的随机梯度下降（SGD）训练本身就是天然的迭代演化——Drifting Models 干脆将分布演化彻底前移至<strong>训练时</strong>。网络 <math><msub><mi>f</mi><mi>&theta;</mi></msub></math> 在推理时仅做单次前向映射 <math><mi>x</mi><mo>=</mo><msub><mi>f</mi><mi>&theta;</mi></msub><mo>(</mo><mi>e</mi><mo>)</mo></math>，训练阶段则在多尺度特征空间中为每个生成样本计算反对称<strong>漂移场（Drifting Field）</strong>：</p>
+
+    <div class="math-block">
+      <math display="block">
+        <msub><mi>V</mi><mrow><mi>p</mi><mo>,</mo><mi>q</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>
+        <mo>=</mo>
+        <msubsup><mi>V</mi><mi>p</mi><mo>+</mo></msubsup><mo>(</mo><mi>x</mi><mo>)</mo>
+        <mo>&minus;</mo>
+        <msubsup><mi>V</mi><mi>q</mi><mo>&minus;</mo></msubsup><mo>(</mo><mi>x</mi><mo>)</mo>
+        <mo>,</mo><mspace width="1.4em"></mspace>
+        <msub><mi>V</mi><mrow><mi>p</mi><mo>,</mo><mi>q</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>
+        <mo>=</mo>
+        <mo>&minus;</mo><msub><mi>V</mi><mrow><mi>q</mi><mo>,</mo><mi>p</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>
+      </math>
+    </div>
+
+    <p>其中吸引项 <math><msubsup><mi>V</mi><mi>p</mi><mo>+</mo></msubsup><mo>(</mo><mi>x</mi><mo>)</mo></math> 将生成样本拉向邻近真实数据分布 <math><msub><mi>p</mi><mtext>data</mtext></msub></math>，排斥项 <math><msubsup><mi>V</mi><mi>q</mi><mo>&minus;</mo></msubsup><mo>(</mo><mi>x</mi><mo>)</mo></math> 将其推离同批次拥挤的生成样本分布 <em>q</em>，从而在无需 GAN 对抗判别器的前提下天然抑制模式坍塌。当且仅当生成分布精确匹配真实分布（<math><mi>q</mi><mo>=</mo><msub><mi>p</mi><mtext>data</mtext></msub></math>）时，拉推力抵消、漂移场归零（<math><mi>V</mi><mo>=</mo><mn>0</mn></math>）。这一极简范式在 ImageNet 256×256 上录得 <strong>1-NFE 潜空间 FID 1.54</strong> 与 <strong>1-NFE 像素空间 FID 1.61</strong>——单步评估即可追平需 400 步评估的像素扩散模型 PixelDiT/16，并已跨界迁移至机器人 1-NFE 动作策略控制（取代 100 步 Diffusion Policy，尽管在部分视觉精细操作任务上表现仍有涨跌，如推块任务从 0.36 升至 0.56，而相机挂工具任务由 0.73 略降至 0.67）与语音合成领域。</p>
+
+    <!-- VISUAL 2 -->
+    <figure class="viz-card" id="viz2">
+      <div class="viz-title">潜空间 <b>RAE 表征加速</b>与原生一步生成（1-NFE）的 <b>FID 突破</b></div>
+      <div class="v2-kpi-grid" id="v2-kpi-grid"></div>
+
+      <div class="v2-panel">
+        <div class="v2-panel-hdr">
+          <div class="v2-panel-title">
+            <span class="v2-tag">面板 A</span>
+            <span>潜空间文生图预训练质量对比</span>
+            <span class="v2-sub">Qwen2.5-1.5B + DiT-2.4B · 30k 步</span>
+          </div>
+          <div class="v-legend-row" style="margin-bottom:0;">
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--blue);"></span>GenEval ↑</span>
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--cyan);"></span>DPG-Bench ↑</span>
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--bar-vae-1);"></span>FLUX VAE 基线</span>
+          </div>
+        </div>
+        <div class="v2-grid-wrap">
+          <div class="v2-grid-overlay" id="v2-pa-grid"></div>
+          <div id="v2-pa-rows"></div>
+          <div class="v2-axis-row">
+            <div class="v2-axis-cap">基准得分（0–100，越高越好）</div>
+            <div class="v2-axis-ticks" id="v2-pa-axis"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="v2-panel" style="margin-bottom:0;">
+        <div class="v2-panel-hdr">
+          <div class="v2-panel-title">
+            <span class="v2-tag">面板 B</span>
+            <span>ImageNet 256×256 生成质量对比（FID ↓）</span>
+          </div>
+          <div class="v-legend-row" style="margin-bottom:0;">
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--bar-baseline);"></span>多步基线</span>
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--orange);"></span>1-NFE 原生突破</span>
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--orange-muted);"></span>早期 1-NFE 原生</span>
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--cyan);"></span>1-NFE 步数蒸馏</span>
+          </div>
+        </div>
+        <div class="v2-ref-hdr">
+          <div></div>
+          <div class="v2-ref-track"><div class="v2-ref-badge" id="v2-ref-badge">SiT+REPA 教师基线 1.42</div></div>
+        </div>
+        <div class="v2-grid-wrap">
+          <div class="v2-grid-overlay b" id="v2-pb-grid"></div>
+          <div id="v2-pb-groups"></div>
+          <div class="v2-axis-row b">
+            <div class="v2-axis-cap">ImageNet 256×256 FID ↓（越低越好）</div>
+            <div class="v2-axis-ticks" id="v2-pb-axis"></div>
+          </div>
+        </div>
+      </div>
+
+      <figcaption class="viz-caption">
+        上方指标卡与面板 A 展示同等架构（Qwen2.5-1.5B + DiT-2.4B，3 万步从头预训练）下的潜空间对比：冻结语义编码器 <b>SigLIP-2 RAE</b> 在 GenEval 与 DPG-Bench 上全面领先 FLUX-VAE，收敛提速 4.0× 至 4.6×。面板 B 对比 ImageNet 256×256 生成质量（FID 越低越好）：原生从头训练的单步生成器在两年内由 Shortcut（10.60）跃升至 <b>iMeanFlow（1.72）</b>与 <b>Drifting Model（潜空间 1.54 / 像素空间 1.61）</b>，首次以 1 NFE 逼近 50–500 步多步模型与单步蒸馏极限（EASD 1.39）。
+      </figcaption>
+      <div class="viz-sources">
+        数据来源：<a href="https://openreview.net/forum?id=0u1LigJaab" target="_blank" rel="noopener noreferrer">RAE (ICLR 2026)</a>、<a href="https://rae-dit.github.io/scale-rae/" target="_blank" rel="noopener noreferrer">Scale-RAE</a>、<a href="https://openreview.net/pdf/dbad8853afaaf7e8b8a38b5e78b6d22c9909888b.pdf" target="_blank" rel="noopener noreferrer">PAE</a>、<a href="https://arxiv.org/abs/2602.04770" target="_blank" rel="noopener noreferrer">Drifting Models (NeurIPS 2026)</a>、<a href="https://arxiv.org/html/2610.09221v2" target="_blank" rel="noopener noreferrer">CDMD</a>、<a href="https://arxiv.org/html/2611.03017v1" target="_blank" rel="noopener noreferrer">EASD</a>
+      </div>
+    </figure>
+
+    <p>从工程落地的成熟度审视，上述两项突破仍处于“实验室验证向大规模工业管线迁移”的临界期：RAE 已在十亿级参数文生图预训练上验证了收敛优势，但其在高频小字重建上仍落后于高度打磨的工业级 VAE；而 MeanFlow 与 Drifting Models 的创纪录 1-NFE FID 目前主要验证于 ImageNet 256×256 类别条件生成，在开放域 4K 文生图与多参考图编辑的万亿级数据规模上，短期内商用系统仍以“高保真流匹配教师 + 4–16 步蒸馏（如 Decoupled-DMD、sCM+LADD）”作为稳健主力。不过，将漂移场监督与平均速度参数化相结合（如 DFM）以及将前向 RL 迁入平均速度生成器（如 MeanFlowNFT），已展现出下一代“单步且强对齐”底座的清晰雏形。</p>
+
+    <!-- ==================== SECTION 4 ==================== -->
+    <h2 id="sec-4">四、后训练强化学习、奖励模型扩展与推理时计算</h2>
+    <p>如果说预训练决定了图像模型的画工与世界先验上限，那么 2025–2026 年拉开产品体验代差的核心分水岭，则在于<strong>在线强化学习（Online RL）后训练</strong>与<strong>推理时计算扩展（Test-Time Scaling, TTS）</strong>。</p>
+
+    <h3 id="sec-4-1">4.1 流匹配在线 RL：从逆向 SDE-GRPO 到前向无似然 DiffusionNFT</h3>
+    <p>大语言模型领域 GRPO 的成功迅速向视觉生成外溢，但流匹配模型面临两大固有障碍：一是标准 ODE 采样完全确定，缺乏强化学习探索所需的随机性；二是单次生成耗时数十步去噪，全轨迹反向传播显存与算力负担极重。过去一年半，算法沿着“逆向轨迹改造”至“前向过程重构”演进出两代主流范式：</p>
+
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>后训练算法</th>
+            <th>提出节点与代表机构</th>
+            <th>优化路径与核心机制</th>
+            <th>求解器 / CFG 约束</th>
+            <th>典型效率与性能表现</th>
+            <th>核心局限与工程注意</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Diffusion-DPO</strong></td>
+            <td>2024–2025 广泛沿用</td>
+            <td>离线成对偏好变分下界优化</td>
+            <td>离线静态数据</td>
+            <td>稳定降低伪影与畸变（如 HunyuanImage 3.0、NextStep-1）</td>
+            <td>依赖似然变分近似，非在线探索，易受离线分布上限制约</td>
+          </tr>
+          <tr>
+            <td><strong>Flow-GRPO / DanceGRPO</strong></td>
+            <td>2025.05 同期发布</td>
+            <td>将确定性 ODE 转为边缘分布等价的随机 SDE（扩散系数 <math><msub><mi>&sigma;</mi><mi>t</mi></msub><mo>=</mo><mi>&eta;</mi><msqrt><mrow><mi>t</mi><mo>/</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>t</mi><mo>)</mo></mrow></msqrt></math>），获可解析高斯转移概率并算组相对优势</td>
+            <td>强耦合一阶 SDE 采样器；通常需配合 CFG</td>
+            <td>SD3.5-M（含 CFG 基线）GenEval 由 0.63 升至 <strong>0.95</strong>；10 步收集 / 40 步推理提速 <strong>&gt;4×</strong>；DanceGRPO 跨多基准最高提升 <strong>181%</strong></td>
+            <td>须施加 KL 正则（无 KL 时 DrawBench DeQA 从 4.01 跌至 2.77）；低噪声步存在重要性比率偏置（均值 &lt;1），需 <strong>GRPO-Guard</strong>（RatioNorm + 梯度重加权）修正</td>
+          </tr>
+          <tr>
+            <td><strong>MixGRPO / Flow-GRPO-Fast / TreeGRPO</strong></td>
+            <td>2025 下半年–ICLR 2026</td>
+            <td>MixGRPO/Fast 将 SDE 随机性收窄至 1–2 步滑动窗口，其余用 ODE；TreeGRPO 共享初始噪声前缀做树状分支实现步级信用分配</td>
+            <td>混合 SDE + ODE</td>
+            <td>TreeGRPO 实现 <strong>2.4×</strong> 训练提速且跨多奖励模型稳定增益</td>
+            <td>MixGRPO 激进缩窗易损上限；Flow-GRPO-Fast 需调小 <code>clip_range</code> 且宜用 fp16（Flux/Wan 用 bf16 时宜仅训高噪声步）</td>
+          </tr>
+          <tr>
+            <td><strong>DiffusionNFT</strong></td>
+            <td>2025.09 / <strong>ICLR 2026 Oral</strong> (清华/NVIDIA/斯坦福)</td>
+            <td><strong>转向“前向加噪过程”</strong>：仅对干净生成图重加噪，用归一化软奖励 r 与 1−r 分别加权隐式正负双分支流匹配损失，单网络隐式融入强化引导</td>
+            <td><strong>完全解耦采样器</strong>（兼容任意黑盒求解器），<strong>无似然近似、免存轨迹、全程免 CFG</strong></td>
+            <td>SD3.5-M（无 CFG 基线）GenEval 在 <strong>1k 步内从 0.24 跃升至 0.98</strong>（Flow-GRPO 需 &gt;5k 步加 CFG 达 0.95），效率提升 <strong>3×–25×</strong></td>
+            <td>理论策略改进定理依赖无限容量与数据假设；消融表明<strong>负向分支不可或缺</strong>，移除即致在线训练奖励崩塌</td>
+          </tr>
+          <tr>
+            <td><strong>V-GRPO / SRPO / DMDR</strong></td>
+            <td>CVPR / ECCV 2026</td>
+            <td>V-GRPO 对齐预训练速度目标规避 MDP 约束；SRPO 在潜空间单步可微回传奖励（HunyuanImage 3.0）；DMDR 将 DMD 步数蒸馏与在线 RL 联合优化（Z-Image-Turbo）</td>
+            <td>轻量化 / 单步 / 蒸馏协同</td>
+            <td>V-GRPO 较 MixGRPO 快 <strong>2×</strong>、较 DiffusionNFT 快 <strong>3×</strong>；DMDR 在 8 步蒸馏同时提升美学与结构对齐</td>
+            <td>多目标联合优化须动态平衡各奖励尺度权重，防止单一维度过拟合</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>关于在线 RL 究竟为图像生成模型带来了什么，2026 年 11 月针对 Flow-GRPO 公开权重的深度诊断研究给出了极具洞察力的实证答案：强化学习并非均匀地“教会”模型新视觉概念，而是在不同技能上呈现出<strong>“锐化（Sharpening）”与“解锁（Unlocking）”的二元分化</strong>。在单物体、双物体、计数与单一颜色四项技能上，基础模型（SD3.5-M）在 32 次采样内原本已覆盖 353 个提示词中的 347 个，Flow-GRPO 主要是把基座需抽样 4–10 次才可命中的概率压缩至单次采样（pass@1 升至 0.89–0.98，而 pass@32 变化不超过 0.013）；但在<strong>空间位置关系（Spatial Relations）</strong>上，RL 实现了真正的零覆盖解锁——基座模型单次成功率仅 16%（32 次尝试覆盖 69%），RL 后飙升至 <strong>94%（32 次覆盖 100%）</strong>，基座 32 次全败的 31 个常规空间提示词（如“雨伞左侧的杯子”）平均成功率跃升至 0.93，因为 RL 纠正的是模型固化的全局布局偏好而非绘制物体的能力；而在最棘手的<strong>双物体属性绑定</strong>上，RL 仅呈现混合效应（pass@1 达 0.79，10 个零覆盖提示词均值升至 0.24）。这一发现对算法团队意义重大：对于空间排版、计数与可验证 OCR 文字等规则型短板，在线 RL 是极高杠杆的解锁工具；而对于基座本身缺失的细粒度世界语义，仍需回溯预训练数据与视觉表征解决。</p>
+
+    <h3 id="sec-4-2">4.2 奖励模型升维与防坍塌机制</h3>
+    <p>在线 RL 的上限取决于奖励模型（RM）的校准度与抗漂移能力。2025–2026 年奖励建模完成了三次跃迁：首先是<strong>从 CLIP 标量向大参数 VLM 奖励模型演进</strong>，字节 Seedream 3.0 率先将基于 VLM 查询的偏好模型参数规模从 0.8B 扩展至 <strong>20B 以上</strong>，并观测到视觉奖励模型自身的扩展定律；其次是<strong>攻克迭代后期的分辨力坍塌</strong>——2026 年提出的 <strong>HPSv3++</strong> 揭示，即便在 108 万图文对与 117 万偏好比较上训练的广谱模型 HPSv3（ICCV 2025），在 RL 迭代后期随着样本趋同，其打分标准差仍会从 1.07 萎缩至 0.82 并丧失单调排序能力，HPSv3++ 通过正交梯度下降持续学习与“能力—迭代条件化”半监督训练，将 HPDv3 偏好准确率提升至 <strong>86.7%（较 HPSv3 提升 +9.8%）</strong>；第三是<strong>推理型与内在自监督奖励</strong>，包括引入长思维链审图的 <strong>UnifiedReward-Think</strong>，以及不依赖外部人工标注、利用流模型对重加噪潜变量自身去噪置信度作为内在奖励信号的 <strong>SOLACE</strong>（CVPR 2026）。如 Qwen-Image-2.0-RL 实践所示，工业级后训练需将多维度可验证奖励（OCR、目标检测、美学、语义）校准至可比量纲并动态调整权重，防止模型陷入单一指标的 Reward Hacking。</p>
+
+    <h3 id="sec-4-3">4.3 推理时计算扩展（TTS）与可执行代码思维链（CoCo）</h3>
+    <p>受大语言模型推理扩展启发，视觉生成在 2025–2026 年开辟了“采样路径搜索”与“显式思维链规划”两条推理时计算扩展（TTS）路径。在<strong>采样路径与噪声搜索</strong>方向，Ma 与谢赛宁（CVPR 2025 Highlight）系统验证了超越单纯堆叠去噪步数的零阶搜索（Zero-Order Search）与沿路径搜索（Search over Paths）；针对流模型 ODE 路径确定性阻碍中间步粒子分支的问题，后续工作将其转为方差保持随机微分方程（VP-SDE），借助整流流中间步预测更清晰的特性执行粒子重采样，显著增强数量与逻辑约束遵循。工程提速方面，ICLR 2026 的 <strong>Scalable Group Inference</strong> 借助中间步干净图像预览进行渐进剪枝，将联合优化多样性与质量的复杂度由 O(MT) 降至 O(M + KT)；CVPR 2026 的 <strong>ADE-CoT</strong> 则在 Step1X-Edit、BAGEL 与 FLUX.1 Kontext 上实现了超越 Best-of-N 且提速逾 <strong>2×</strong> 的编辑推理扩展。</p>
+    <p>在<strong>显式思维链规划（Generation CoT）</strong>方向，模型在生成像素前先通过语言或代码拆解场景约束。<strong>T2I-R1</strong>（NeurIPS 2025）提出语义级与 token 级双层协同 CoT 加强化学习，令 Janus-Pro 在 T2I-CompBench 提升 13%、在 WISE 世界知识基准飙升 19%。针对显式输出物体边界框规划的 <strong>GoT-R1-1B</strong>，CMU 团队通过控制变量干预实验（验证、修复、替换与破坏规划链）拆解了规划与渲染的因果链条：在未扰动链上，解码器对规划空间关系的忠实实现率高达 <strong>94%</strong>（规划框与检测框 IoU 达 0.75），平均仅需 1.26–1.32 次规划重采样验证即可修复 68%–84% 的首轮规划失误，使空间关系检测准确率提升 +5.0 个百分点（0.773 → 0.823，p = 0.0007）；但也发现一旦经规划条件 RL 训练，规划链便取代原始提示词成为核心条件通道，剥离规划链会导致物体检出率骤降 16–23 个百分点。</p>
+    <p>2026 年最具范式新意的探索在于将模糊的自然语言规划升级为<strong>可执行代码草图</strong>：ECCV 2026 的 <strong>CoCo（Code-as-CoT）</strong> 指出，自然语言难以精准刻画复杂几何排版、数据图表与长文本版式，因而让基于 BAGEL 微调的统一模型先编写可执行的 Python/Matplotlib 代码并在隔离沙箱中渲染确定性草图，再以该草图作为视觉条件精细编辑为高保真成品——在 StructT2IBench、OneIG-Bench 与 LongText-Bench 上，CoCo 较直接生成分别取得 <strong>+68.83%、+54.8% 与 +41.23%</strong> 的压倒性增益。叠加 SIGGRAPH Asia 2026 引入动态认知搜索的 <strong>Mind-Brush</strong> 以及商业模型的联网搜索接地，图像生成正加速演化为“检索—规划/编码—渲染—自省验证”的多步视觉智能体。</p>
+
+    <!-- ==================== SECTION 5 ==================== -->
+    <h2 id="sec-5">五、生产级可控生成、原生编辑与结构化输出管线</h2>
+    <p>2024 年以前，将文生图模型嵌入商业设计管线需要繁琐地拼接十余个外挂模块（ControlNet 控结构、IP-Adapter 控主体、局部重绘改细节、独立抠图去背、外置超分放大），不仅运维复杂，更在多轮修改中不可避免地遭遇“视觉漂移（Visual Drift）”——微调一件服饰，人物面部特征与全局布光便随之失真。2025–2026 年的工程革新，通过<strong>上下文多图融合、结构化 JSON 控图、原生字体引擎与透明图层/矢量输出</strong>，正式将图像模型升级为可靠的生产级基础设施。</p>
+
+    <!-- VISUAL 3 (Offline Production Pipeline Diagram) -->
+    <figure class="viz-card" id="viz3">
+      <div class="viz-title">2026生产级可控视觉生成：<b>上下文多参考融合</b>与<b>原生图层/矢量输出</b>管线</div>
+      <div class="v3-pipeline">
+        <div class="v3-stage">
+          <div class="v3-stage-head">
+            <span>① 多模态结构化输入</span>
+            <span style="color:var(--blue);font-size:11px;">INPUT</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>千词级 JSON 控图规范</strong>
+            <span>显式拆分主体、镜头焦段、景深、布光与品牌 Hex 配色（Fibo 2.0 / FLUX.2 / Ideogram 4）</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>10–16 张多图联合参考</strong>
+            <span>独立指派人物 ID、商品包装、构图与风格角色（GPT 2.6 / H3-Image / Nano Banana）</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>交互涂鸦 / 边界框 / 沙箱草图</strong>
+            <span>局部标绘修改区、精确边界框控位或 Code-as-CoT 确定性版式草图</span>
+          </div>
+        </div>
+
+        <div class="v3-connector" aria-hidden="true">&rarr;</div>
+
+        <div class="v3-stage core">
+          <div class="v3-stage-head">
+            <span>② 单一统一主干融合与解耦</span>
+            <span style="color:var(--cyan);font-size:11px;">CORE ENGINE</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>序列维度上下文拼接</strong>
+            <span>放弃外挂插件，直接拼接 <code>[text | target | ref_1..k]</code> 潜变量流（Kontext / FLUX 3 / Qwen 2.1）</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>多维位置编码与主体解耦</strong>
+            <span>4D RoPE 负向参考索引、UnoPE 对角偏移与 MOSAIC 语义点监督，抑制 4+ 主体串扰</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>静态参考图 KV Cache 复用</strong>
+            <span>首步缓存参考图与编辑指令键值，大幅降低多轮精修与多图拼接的显存与延迟开销</span>
+          </div>
+        </div>
+
+        <div class="v3-connector" aria-hidden="true">&rarr;</div>
+
+        <div class="v3-stage out">
+          <div class="v3-stage-head">
+            <span>③ 原生结构化资产交付</span>
+            <span style="color:var(--orange-text);font-size:11px;">OUTPUT</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>4K–8K / 16MP 直出与密集排版</strong>
+            <span>无超分潜空间直出微纹理，单图高达 2,000 字符与多语种高精度字体</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>递归 RGBA 透明图层分解</strong>
+            <span>4 通道共享潜空间隔离背景、主体与文字，缩放/换色/删改零污染（Qwen-Image-Layered / Seedream 5.5）</span>
+          </div>
+          <div class="v3-pill-box">
+            <strong>场景感知可编辑 SVG 矢量</strong>
+            <span>直接改字、拖动光源自动重算 3D 阴影/折射及曲面贴合（Nano Banana 3 / GPT 2.6）</span>
+          </div>
+        </div>
+      </div>
+      <figcaption class="viz-caption">
+        新一代视觉生成工作流以单一模型替代了传统“外挂插件拼装”管线：输入端融合<b>千词级 JSON 结构化规范</b>、涂鸦标记与最多 <b>10–16 张角色/商品/风格参考图</b>；核心层通过序列拼接、多轴旋转位置编码（4D RoPE / UnoPE）与静态参考图 KV 缓存复用实现多主体解耦与跨轮保真；输出端突破扁平光栅像素局限，原生支持 <b>4K–8K/16MP 直出</b>、<b>递归 RGBA 透明图层分解</b>及带自适应光影与 3D 曲面贴合的<b>可编辑 SVG</b>。
+      </figcaption>
+    </figure>
+
+    <h3 id="sec-5-1">5.1 上下文多图编辑与多主体解耦</h3>
+    <p>2025 年 5 月发布的 <strong>FLUX.1 Kontext</strong>（12B）确立了现代原生编辑的主流范式：相较于传统的通道拼接（Channel Concatenation），将参考图潜变量与目标图潜变量在<strong>序列维度直接拼接（Sequence Concatenation）</strong>送入流匹配 Transformer，能够更自然地兼容局部精修与跨场景角色延续，并显著抑制多轮编辑的累积视觉漂移（尽管论文指出早期通道拼接效果较差，但未给出严格隔离训练配方的单独消融）。到 2026 年，这一范式已从单参考图全面扩展至 <strong>10–16 张多图联合参考</strong>：FLUX.2、FLUX 3 Klein、Qwen-Image-2.1、Muse Image 2、Seedream 5.5 与 Kling Image V4 Advanced 均原生支持最高 10 张参考图，Nano Banana Pro 与 Seedream 5.0 Pro 支持 14 张，而 GPT Image 2.5/2.6 与开源的 MiniMax H3-Image 则支持 <strong>16 张参考图</strong>，可为不同输入图指派“主体、配色、构图、材质”等独立角色。在系统优化上，<strong>Qwen-Image-2.1</strong> 将输入参考图与编辑指令视作静态上下文，在首步去噪时计算并跨步复用其 <strong>KV Cache</strong>，大幅缓解了多图拼接带来的序列长度膨胀与显存压力。</p>
+    <p>当参考主体超过 3 个时，朴素注意力拼接极易引发特征串扰（属性混淆）或机械复制粘贴。学术界通过三代精巧设计攻克了这一顽疾：字节跳动的 <strong>UNO</strong>（ICCV 2025）通过单主体到多主体的渐进式上下文合成数据管线，配合对角偏移的通用旋转位置编码（<strong>UnoPE</strong>），在 DreamBench 零样本评测中取得 DINO 0.760 与 CLIP-I 0.835 的领先成绩；ICLR 2026 的 <strong>MOSAIC</strong> 借助语义点对应关系显式监督目标与参考图间的注意力对齐并施加跨主体解耦目标，打破了既有方法在 3–4 个以上主体时质量骤降的瓶颈；CVPR 2026 的 <strong>USO</strong> 则通过独立编码器与辅助风格奖励，在单一模型中实现了主体一致性与风格迁移的无内容泄露联合解耦。</p>
+
+    <h3 id="sec-5-2">5.2 结构化 JSON 控图、原生 RGBA 图层分解与物理感知 SVG</h3>
+    <p>在商业广告、电商与 UI 设计生产中，创作者需要的不是“随机抽卡”，而是<strong>可复现性与单变量精准调控</strong>。<strong>Bria FIBO / Fibo 2.0</strong>（8B）首创了 <strong>JSON-Native</strong> 训练范式，全程采用长达 1,000 词以上的结构化 JSON 字幕训练，将主体、镜头焦段、景深、布光与配色显式拆分为独立键——迭代修改“85mm 焦段”或“逆光”时，画面其余元素保持稳定，避免牵一发而动全身；FLUX.2 与 Ideogram 4.0 同样原生支持结构化 JSON 提示词以服务自动化批产管线。</p>
+    <p>更具革命性的形态演进在于<strong>打破扁平光栅图的物理束缚</strong>。阿里 Qwen 团队于 2025 年 12 月推出 <strong>Qwen-Image-Layered</strong>（CVPR 2026），并于 2026 年 10 月迭代至 <strong>Qwen-Image-Layered 1.5</strong>（EMNLP 2026），通过支持 RGB 与 RGBA 共享潜空间的 4 通道 <strong>RGBA-VAVAE</strong> 与 <strong>RGBA-MMDiT</strong>，将任意扁平图像按语义与深度递归分解为可变数量（如 3 层或 8 层）的透明 RGBA 图层。将元素物理隔离至独立图层后，缩放、位移、换色、改字或删除操作彻底免除了传统像素编辑对周边背景的污染，实现固有可编辑性。与此同时，Qwen-Image-2.1、Seedream 5.5、Ming-Image-Design 与 GPT Image 2.5/2.6 均已将原生透明通道（含半透明玻璃与平滑 Alpha 边缘）作为标准生产特性。在闭源前沿，Google <strong>Nano Banana 3</strong> 与 OpenAI <strong>GPT Image 2.6</strong> 更进一步开放了分层 <strong>SVG 矢量输出</strong>，其中 Nano Banana 3 支持直接修改图层文字、拖动光源自动重算全局自适应光照、动态投射 3D 表面阴影、透射折射以及图形在 3D 曲面上的自然包裹，加速弥合生成模型与专业图形渲染工具之间的鸿沟。</p>
+
+    <h3 id="sec-5-3">5.3 复杂文字排版与底层数据工程护城河</h3>
+    <p>视觉文字渲染已从早年的“外挂字形插件时代”——如定制字符编码器 <strong>Glyph-ByT5</strong> 与采用 WriteNet+AttnX 辅助潜像素分支的 <strong>AnyText2</strong>——迈入<strong>原生大模型底座 + OCR 协同数据管线 + 可验证强化学习</strong>时代。据行业评测与各厂商技术报告，头部模型的文字可用率已逼近商业出版门槛：业界评测显示 GPT Image 2/2.5 在拉丁、中文、日文、韩文、阿拉伯文与希伯来文六大文字体系中字符准确率接近 <strong>99%</strong>；Ideogram 官方技术报告披露开源的 <strong>Ideogram 4.0</strong> 英文 X-Omni OCR 准确率达 <strong>0.97</strong>；字节技术报告显示 <strong>Seedream 3.0</strong> 中英文文字可用率达 <strong>94%</strong>（中文较 2.0 提升 16%）；<strong>Qwen-Image</strong> 系列专门针对 8,105 个分频段规范汉字建立了 ChineseWord 与 LongText-Bench 评测基准；<strong>Kling Image 4.0</strong> 更支持单图渲染最高 <strong>2,000 个字符</strong> 的长版面文本与完整电商详情长图。尽管如此，第三方针对真实产品包装与复杂场景的实测提示：在极小字号与高度风格化的包装文案上，模型仍可能出现字距漂移或额外编造无关招牌，交付前仍须配合 OCR 或人工校验。</p>
+    <p>支撑上述精度跃迁的底层护城河在于<strong>精细化数据工程</strong>。字节跳动 <strong>Seedream 3.0</strong> 摒弃了粗放丢弃瑕疵样本（Seedream 2.0 因此损失约 35% 数据）的做法，用 1.5 万标注样本训练瑕疵检测器，在缺陷面积超过 20% 时通过空间注意力掩码屏蔽瑕疵区域的梯度回传，使有效数据利用率翻倍，并结合视觉形态层次聚类与文本 TF-IDF 的“双轴协同采样”纠正长尾概念失衡。腾讯 <strong>HunyuanImage 3.0</strong> 构建了涵盖 4 级详略描述、风格属性与专有实体（IP）的分层字幕引擎，引入 OCR 代理与命名实体代理构成<strong>双向交叉验证闭环</strong>，仅允许通过核验的样本入库，并开发了基于双帧视频与图像对的差异字幕器合成高质量编辑指令。阿里 <strong>Z-Image</strong> 在 Z-Captioner 中显式植入 OCR 思维链标注，利用 BM25 稀疏检索动态上采样长尾稀有概念，并通过多检查点模型合并（Model Merging）平滑损失地形。此外，以 <strong>Echo-4o</strong> 为代表的强模型合成数据反哺（如利用 GPT-4o 合成高遵循度 SFT 数据）已成为开源阵营快速补齐复杂构图与编辑能力的常规策略。</p>
+
+    <!-- ==================== SECTION 6 ==================== -->
+    <h2 id="sec-6">六、全栈推理加速、系统引擎与端侧部署方案</h2>
+    <p>随着分辨率迈向 4K–16MP、参考图增至 16 张、交互需求转向实时画布与手机端侧，图像生成的工程瓶颈已转向<strong>全栈计算效率与显存带宽优化</strong>。2025–2026 年，业界构建起高度正交的五层加速体系，覆盖数据中心集群、消费级 8 GB 显卡与智能手机端侧。</p>
+
+    <!-- VISUAL 4 -->
+    <figure class="viz-card" id="viz4">
+      <div class="viz-title">全栈扩散加速倍率（高达 <b>53×</b>）与从云端到手机端的<b>实测延迟谱系</b></div>
+      <div class="v4-stack">
+        <div>
+          <div class="v4-panel-hdr">
+            <span class="v4-panel-title">面板 A · 算法与系统全栈实测加速倍率</span>
+            <span class="v4-panel-sub">相对各自基线（×，越高越好；点击图例可筛选类别）</span>
+          </div>
+          <div class="v4-legend" id="v4-legend-a"></div>
+          <div id="v4-chart-a"></div>
+        </div>
+        <div>
+          <div class="v4-panel-hdr">
+            <span class="v4-panel-title">面板 B · 跨硬件层级单图端到端生成延迟</span>
+            <span class="v4-panel-sub">实测单图耗时（秒，越低越好；点击图例可筛选硬件层级）</span>
+          </div>
+          <div class="v4-legend" id="v4-legend-b"></div>
+          <div id="v4-chart-b"></div>
+        </div>
+      </div>
+      <figcaption class="viz-caption">
+        面板 A 汇总 2025–2026 年五类主流加速方案在各自基线上的实测提速倍率，其中 <b>DC-Gen（f64 深度压缩）</b>在 4K 生成上提速 53×，<b>LightX2V</b> 结合蒸馏与推理引擎实现 42.55×，无需重训的前瞻特征预测（L2P / Spectrum）亦可达到 4.15×–7.18×。面板 B 展示代表性模型在不同硬件层级的单图端到端耗时（越低越好）：<b>FLUX 3 Klein 蒸馏版</b>在 Blackwell GB300 NVFP4 下达 0.55 秒、消费级 RTX 4070 下为 8.9 秒；端侧专用模型 <b>SnapGen（379M）</b>与统一生图编辑模型 <b>DreamLite</b> 已可在 iPhone 上以 1.4–3.52 秒本地运行。注：各条目的底层模型、分辨率与步数存在差异，旨在反映各技术栈与硬件层级的工程可达区间。
+      </figcaption>
+      <div class="viz-sources">
+        数据来源：<a href="https://arxiv.org/html/2509.25180v1" target="_blank" rel="noopener noreferrer">DC-Gen</a>、<a href="https://github.com/QwenLM/Qwen-Image" target="_blank" rel="noopener noreferrer">LightX2V</a>、<a href="https://par.nsf.gov/servlets/purl/10647414" target="_blank" rel="noopener noreferrer">SVDQuant (ICLR 2025)</a>、<a href="https://openaccess.thecvf.com/content/CVPR2026/papers/Shen_Beyond_Fixed_Formulas_Data-Driven_Linear_Predictor_for_Efficient_Diffusion_Models_CVPR_2026_paper.pdf" target="_blank" rel="noopener noreferrer">L2P (CVPR 2026)</a>、<a href="https://openaccess.thecvf.com/content/CVPR2026/papers/Han_Adaptive_Spectral_Feature_Forecasting_for_Diffusion_Sampling_Acceleration_CVPR_2026_paper.pdf" target="_blank" rel="noopener noreferrer">Spectrum (CVPR 2026)</a>、<a href="https://openaccess.thecvf.com/content/CVPR2026/papers/He_TC-Pade_Trajectory-Consistent_Pade_Approximation_for_Diffusion_Acceleration_CVPR_2026_paper.pdf" target="_blank" rel="noopener noreferrer">TC-Padé (CVPR 2026)</a>、<a href="https://bfl.ai/blog/flux-3-image-klein" target="_blank" rel="noopener noreferrer">FLUX 3 Klein</a>、<a href="https://www.alphaxiv.org/abs/2412.09619" target="_blank" rel="noopener noreferrer">SnapGen (CVPR 2025)</a>、<a href="https://huggingface.co/buckets/huggingchat/papers-content/tree/2610/2610.37599.md" target="_blank" rel="noopener noreferrer">DreamLite / Mobile-O 端侧评测</a>
+      </div>
+    </figure>
+
+    <p>在<strong>少步蒸馏与免 CFG 化</strong>层面，将标准 28–50 步双前向（条件加无条件 CFG）压缩为 <strong>4–8 步单前向（CFG = 1.0）</strong> 已成为工业标配：典型代表包括结合连续时间一致性蒸馏（sCM）与潜空间对抗蒸馏（LADD）的 <strong>SANA-Sprint</strong>（1 步 FID 7.04）、将质量增强与训练稳定解耦的 <strong>Decoupled-DMD</strong>（Z-Image-Turbo 仅需 8 NFE 实现企业卡亚秒出图），以及无 CFG 蒸馏结合原生高分辨建模的 MiniMax H3-Image（6 步）与 Fibo 2.0 Edit Turbo（4 步）；学术蒸馏前沿的 <strong>CDMD</strong> 与 <strong>EASD</strong> 更已在 1 NFE 下将 ImageNet-256 FID 压低至 1.39–2.04。</p>
+    <p>在<strong>免训练特征缓存与前瞻预测</strong>层面，该方向完成了三代演进：从 U-Net 静态复用（DeepCache）发展至基于时间步调制输入动态决策复用时机的 <strong>TeaCache</strong>（CVPR 2025，在 FIBO 上即插即用提速 3×），再到 ICCV 2025 <strong>TaylorSeer</strong> 开创的“先缓存、后预测（Cache-then-Forecast）”范式。2026 年 CVPR 涌现出更稳健的数值预测器：<strong>Spectrum</strong> 在频谱域采用切比雪夫多项式基函数，在 FLUX.1 上实现高达 <strong>4.79×</strong> 加速且保持画质；<strong>TC-Padé</strong> 针对原始特征在大跨步下的指数衰减改为对残差项做帕德逼近，在 FLUX.1-dev 上达成 2.88× 提速（FID 仅损 3%）；<strong>L2P</strong> 则指出手写泰勒系数过于僵化，仅需在单张 A100 上花 <strong>20 秒</strong>基于少量缓存轨迹拟合每步线性预测权重，便在 FLUX.1-dev 上取得 <strong>4.15×</strong> 延迟提速（FLOPs 降 4.55×，PSNR 31.459），在 Qwen-Image 上甚至达到 <strong>7.18×</strong> 保真加速。同期 ICLR 2026 的 <strong>DiffSparse</strong> 借助可微稀疏预测器与动态规划求解器，实现了免手工调参的逐层逐 token 自适应跳过。</p>
+    <p>在<strong>高效注意力与超低比特量化</strong>层面，<strong>SANA / SANA 1.5</strong> 以 O(n) 线性注意力搭配 DC-AE 支撑超高速高清生成，<strong>PISA</strong> 与 <strong>SpargeAttention</strong> 提供免训练块级稀疏注意力。量化领域最具突破性的是 ICLR 2025 的 <strong>SVDQuant</strong>（配套推理引擎 <strong>Nunchaku</strong>）：面对 4-bit 量化中扩散激活离群值导致传统平滑法失效的痛点，SVDQuant 引入一条 16-bit 低秩分支吸收离群值，让主分支安全执行 W4A4（INT4/FP4）计算，在 FLUX.1 上将 DiT 显存压降 <strong>3.5×</strong>（至 6.5 GiB）、端到端提速 <strong>8.7×</strong>。硬件原生侧，NVIDIA Blackwell 的 <strong>NVFP4</strong> 与 Ada/Hopper 的逐行 <strong>FP8r</strong> 已被 Diffusers 与 ComfyUI 原生支持，使 5.6B 的 FLUX 3 Image Klein 权重压缩至 5.6 GB（FP8）并可在 8 GB 消费级显卡（INT8）上运行。</p>
+    <p>在<strong>云端分布式引擎与手机端侧部署</strong>层面，<strong>xDiT</strong> 整合了统一序列并行（USP）、补丁流水线并行（PipeFusion）、CFG 并行与并行 VAE；<strong>vLLM-Omni</strong> 与 <strong>SGLang-Omni</strong> 为 Qwen-Image、NextStep-1.1、BAGEL 等统一多模态模型提供 Day-0 高吞吐服务；<strong>LightX2V</strong> 打通 NVIDIA、海光、沐曦、昇腾（Ascend）与寒武纪等异构芯片，在 Qwen-Image-Edit-2511 上结合蒸馏与系统优化实现 <strong>25×</strong> NFE 缩减与 <strong>42.55×</strong> 综合提速。移动终端方面，CVPR 2025 的 <strong>SnapGen</strong> 通过系统重构 372M–379M 紧凑 UNet 与仅 1.38M 参数的超轻解码器（较常规解码器小 35.9×、快 54.4×），首次实现在 iPhone 16 Pro Max 上 <strong>1.4 秒</strong>本地生成 1024×1024 高清图（GenEval 0.66，超越 SDXL 的 0.55）；2026 年的 <strong>SnapGen++</strong> 进一步将高效 DiT 端侧延迟压低至卷积级；ECCV 2026 的 <strong>DreamLite</strong>（及 0.39B 的 DreamLite 2）通过 4 步 DMD2 蒸馏与差异掩码重加权成为首个在手机端统一支持生成与编辑的模型（iPhone 平均耗时 3.52 秒，优于 20 步线性注意力模型 Mobile-O 的 4.06 秒），但跨芯片适配与能力边界仍存明显短板——其在安卓端（小米机型实测）耗时增至 26.44 秒（落后于 Mobile-O 的 12.72 秒），且尚不支持多图参考输入。</p>
+
+    <p>结合性能、成本与合规维度，下表总结了不同业务场景的<strong>工程技术选型决策矩阵</strong>：</p>
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>核心业务场景</th>
+            <th>首选技术方案 / 代表模型</th>
+            <th>关键工程架构与成本特征</th>
+            <th>需规避的风险与注意事项</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>旗舰广告主视觉 / 复杂图文与多轮精修</strong></td>
+            <td><strong>GPT Image 2.6 Sunburst</strong> / <strong>MAI-Image-2.7</strong> / <strong>Nano Banana 3</strong></td>
+            <td>先用 Flare 或 MAI-Image-2.7（约 0.035 美元/张）迭代草稿与精修，终稿再升至 Sunburst <code>xhigh</code>/<code>max</code> 或 Nano Banana 3 分层 SVG</td>
+            <td>GPT Image <code>max</code> 单价高（约 0.21 美元/张）且慢，必须异步队列化；密集小字需预留重生成预算</td>
+          </tr>
+          <tr>
+            <td><strong>高并发营销、电商批量物料与网页长图</strong></td>
+            <td><strong>Muse Image 2</strong> / <strong>MAI-Image-2.7-Flash</strong> / <strong>Seedream 5.5</strong> / <strong>Kling Image 4.0</strong></td>
+            <td>单图 API 成本可控在 0.01–0.02 美元；需 8K 大幅面或电商详情长图选 Kling 4.0，需原生透明抠图与多轮换景选 Seedream 5.5</td>
+            <td>须核算“单位可用出图成本”而非单次调用价，上线前用品牌真实资产做跨轮保真压测</td>
+          </tr>
+          <tr>
+            <td><strong>私有化自托管（单卡 8–24 GB 消费/工作站显卡）</strong></td>
+            <td><strong>FLUX 3 Image Klein (5.6B)</strong> / <strong>Z-Image-Turbo (6B)</strong> / <strong>Qwen-Image-2.1 (7B)</strong></td>
+            <td>叠加 <strong>SVDQuant / NVFP4 / FP8r</strong> 量化与 <strong>L2P / TeaCache</strong> 缓存；8 GB 显存可跑 Klein INT8 或 Z-Image GGUF；24 GB 显存可跑 4-bit MiniMax H3-Image（16 MP）</td>
+            <td>严格核验开源许可（Z-Image 与 BAGEL 为 Apache 2.0，FLUX 3 Klein 限年营收 &lt;500 万美元，MiniMax/Qwen 2.1 需确认商用条款）</td>
+          </tr>
+          <tr>
+            <td><strong>严格版权合规与企业 IP 兜底</strong></td>
+            <td><strong>Bria Fibo 2.0</strong> / <strong>Adobe Firefly（含合作模型中枢）</strong></td>
+            <td>100% 授权数据集训练与企业赔偿保障；Fibo 2.0 支持 JSON 确定性控图与 4 步免 CFG 本地编辑</td>
+            <td>Fibo 2.0 开源权重为 CC BY-NC 4.0，企业商用须采购商业授权或 API</td>
+          </tr>
+          <tr>
+            <td><strong>手机 / IoT 离线隐私端侧应用</strong></td>
+            <td><strong>SnapGen / SnapGen++</strong> / <strong>DreamLite</strong></td>
+            <td>&lt;0.4B 参数 + 1–2M 超轻解码器 + 4 步 DMD2 蒸馏，iPhone 端 1.4–3.52 秒离线出图</td>
+            <td>跨端算子效率差异悬殊（iPhone 3.52 秒 vs. 小米 26.44 秒），需针对性做端侧 NPU 量化与算子编译</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ==================== SECTION 7 ==================== -->
+    <h2 id="sec-7">七、评测体系演进与核心能力盲区：难以跨越的“推理鸿沟”</h2>
+    <p>2025–2026 年，图像生成评测体系完成了从“表层物体对齐”向“隐式推理、多轮编辑与物理规律检验”的三代更迭。第一代基准如 <strong>GenEval</strong>（单/双物体、计数、颜色、位置、属性）在 Flow-GRPO 与 DiffusionNFT 后训练下已普遍达到 0.95–0.98 的过饱和区间；而 <strong>DPG-Bench</strong> 虽面向长提示词，但 BLIP3-o 的人工对照实验（视觉质量 p = 5.05×10<sup>−6</sup>、提示对齐 p = 1.16×10<sup>−5</sup>）表明，其自动化模型打分可能与人类真实偏好出现统计显著的倒挂。</p>
+    <p>第二代与第三代基准由此全面转向多维诊断与深度推理：NeurIPS 2025 的 <strong>OneIG-Bench</strong> 覆盖中英双语的对齐、文字、推理、风格与多样性五大维度；<strong>GEdit-Bench</strong> 与 <strong>ImgEdit-Bench</strong> 成为通用指令式图像编辑的核心标尺；<strong>WISE</strong>（1,000 条不直接点名目标的隐式提示词，含文化常识 400、时空推理 300 与自然科学 300）显示绝大多数测试模型的综合 WiScore 仍徘徊在 0.6 以下，其中化学反应与物质状态表现最差；<strong>RISEBench / RISEBench++</strong>（NeurIPS 2025 Oral，2026 年 10 月扩至 1,000 例）专门拷问因果、时间、空间与逻辑推理型视觉编辑，直到 2025 年 12 月 GPT-Image-1.5 才首次触及 <strong>50.0%</strong> 准确率（Gemini-3-pro-image-preview 为 47.2%），而开源统一模型 BAGEL 即便开启思维链也仅达 11.9%。</p>
+    <p>最能定量揭示行业真实能力鸿沟的，是 ICLR 2026 推出的 <strong>T2I-CoReBench</strong>。该基准横跨 4 项高复杂度构图能力（多实例 MI、多属性 MA、多关系 MR、文字渲染 TR）与 8 项深度推理能力（逻辑 LR、行为后果 BR、反事实假设 HR、程序步骤 PR、规则归纳 GR、类比 AR、常识 CR 与逆向状态重构 RR）。</p>
+
+    <!-- VISUAL 5 -->
+    <figure class="viz-card" id="viz5">
+      <div class="viz-title">T2I-CoReBench 12维能力剖析：开源与闭源在<b>构图近乎持平</b>，却存在<b>近30分推理鸿沟</b></div>
+
+      <div class="v5-panel">
+        <div class="v5-hdr">
+          <div class="v5-title"><span class="v2-tag">面板 A</span><span>构图均值 vs. 推理均值落差</span></div>
+          <div class="v-legend-row" style="margin-bottom:0;">
+            <span class="v-legend-item"><span class="v-dot" style="background:var(--blue);"></span>构图均值</span>
+            <span class="v-legend-item"><span class="v-dot" style="background:var(--pink);"></span>推理均值</span>
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--gap-closed);height:4px;width:16px;"></span>闭源落差</span>
+            <span class="v-legend-item"><span class="v-swatch" style="background:var(--gap-open);height:4px;width:16px;"></span>开源鸿沟 (&gt;30分)</span>
+          </div>
+        </div>
+        <div class="v5-db-row v5-db-hdr">
+          <div>模型（按总分降序）</div>
+          <div class="v5-axis-hdr" id="v5-axis-hdr"></div>
+          <div style="text-align:right;font-weight:600;">总分</div>
+        </div>
+        <div id="v5-db-body"></div>
+      </div>
+
+      <div class="v5-panel" style="margin-bottom:0;">
+        <div class="v5-hdr">
+          <div class="v5-title"><span class="v2-tag">面板 B</span><span>12 维度细分得分热力图（悬停查看维度定义与基准差距）</span></div>
+          <div class="v5-scale-wrap">
+            <span>20</span>
+            <div class="v5-scale-bar" id="v5-scale-bar"></div>
+            <span>100</span>
+          </div>
+        </div>
+        <div class="v5-hm-grid" id="v5-hm-grid"></div>
+        <div class="v5-dim-legend">
+          <div class="v5-dim-row">
+            <span class="v5-dim-cat">构图 4 维：</span>
+            <span class="v5-dim-item"><b>MI</b> 多实体</span>
+            <span class="v5-dim-item"><b>MA</b> 多属性</span>
+            <span class="v5-dim-item"><b>MR</b> 多关系</span>
+            <span class="v5-dim-item"><b>TR</b> 文本渲染</span>
+          </div>
+          <div class="v5-dim-row">
+            <span class="v5-dim-cat">推理 8 维：</span>
+            <span class="v5-dim-item"><b>LR</b> 逻辑前提</span>
+            <span class="v5-dim-item"><b>BR</b> 行为后果</span>
+            <span class="v5-dim-item"><b>HR</b> 假设反事实</span>
+            <span class="v5-dim-item"><b>PR</b> 步骤程序</span>
+            <span class="v5-dim-item"><b>GR</b> 规则归纳</span>
+            <span class="v5-dim-item"><b>AR</b> 类比推理</span>
+            <span class="v5-dim-item"><b>CR</b> 常识推理</span>
+            <span class="v5-dim-item"><b>RR</b> 逆向推理</span>
+          </div>
+        </div>
+      </div>
+
+      <figcaption class="viz-caption">
+        基于 T2I-CoReBench（ICLR 2026，Gemini 2.5 Flash 评测）对 9 款代表性闭源与开源模型的全维度剖析。面板 A 哑铃图直观呈现每款模型“构图均值”与“推理均值”的落差：<b>Nano Banana 2</b> 与 <b>Nano Banana Pro</b> 的构图—推理落差仅 6.7–7.0 分，而四款顶尖开源权重模型（FLUX.2-dev、Qwen-Image-2512、Z-Image、HunyuanImage-3.0）构图均值已达 78.9–84.7，但推理均值骤降至 48.6–54.2，落差高达 <b>30.3–32.0 分</b>。面板 B 热力图进一步定位了开源阵营最薄弱的三大推理短板：<b>逆向推理（RR，20.1–27.7）</b>、<b>行为后果推理（BR，31.4–34.6）</b>与<b>逻辑前提推理（LR，39.6–48.4）</b>。
+      </figcaption>
+      <div class="viz-sources">
+        数据来源：<a href="https://t2i-corebench.github.io/" target="_blank" rel="noopener noreferrer">T2I-CoReBench (ICLR 2026)</a>
+      </div>
+    </figure>
+
+    <p>解读 T2I-CoReBench 数据时需注意其时间窗口：该公开榜单主要覆盖截至 2026 年初发布的模型，2026 年底新推出的 GPT Image 2.6、Nano Banana 3、FLUX 3 Klein 与 MiniMax H3-Image 尚未在同口径榜单中披露，因此更晚一代开源模型是否已部分收窄推理鸿沟尚待独立基准验证。不过，这一诊断精准点破了盲测竞技场的“幻觉”——尽管开源模型在 Arena 上已追至闭源前沿的 86% 评分，但在需要隐式推演因果状态与逻辑前提的复杂任务上，闭源原生多模态巨头的深层护城河依然显著。</p>
+    <p>此外，视觉生成领域还存在两项共性盲区。第一是<strong>直觉物理定律的系统性失灵</strong>：涵盖 4 大物理域、27 条物理定律与 160 条提示词的文生视频基准 <strong>PhyGenBench</strong> 揭示，主流模型在<strong>光学现象</strong>（反射、折射）上因互联网显式训练样本丰富而表现尚可，但在<strong>力学</strong>（玻璃球入水反悬浮、失重水态失真）、<strong>热力学相变</strong>（冰激凌融化反变大）与<strong>材料化学反应</strong>（鸡蛋撞石像橡皮球般弹开）上普遍失守，且作者证实仅靠扩大模型规模或堆砌提示词工程对动态物理常识的改善非常有限。第二是<strong>评测信号自身的盲点</strong>：Arena 衡量的是“第一眼视觉偏好”，无法反映企业工作流中历经 4–5 轮修改后的品牌稳定性；而 CMU 对 GoT-R1 的研究发现，部分广泛使用的基于 VQA 的空间评测指标对布局反转几乎无感（交换规划边界框后几何检测器准确率由 0.75 跌至 0.48，VQA 指标却未能察觉）。为应对多基准碎片化，开源社区已推出如 <strong>GenEditEvalKit</strong> 等支持统一接口与多任务并行调度的综合评测套件。</p>
+
+    <!-- ==================== SECTION 8 ==================== -->
+    <h2 id="sec-8">八、内容溯源、合规监管与版权博弈的新常态</h2>
+    <p>2025 至 2026 年，图像生成行业告别了监管真空期。全球主要法域相继将 AI 生成内容的机器可读标识写入强制法规，而欧美版权诉讼呈现截然不同的司法走向，倒逼产业界重构合规基建与数据采购路径。</p>
+
+    <h3 id="sec-8-1">8.1 全球强制标识法规落地与 37 款主流模型水印审计实况</h3>
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>合规核心维度</th>
+            <th>中国（四部委标识办法 + 国标 GB 45438-2025）</th>
+            <th>欧盟（EU AI Act 第50条 + 最终透明度行为准则）</th>
+            <th>印度（2026 信息技术中介规则修正案）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>强制生效时间</strong></td>
+            <td><strong>2025年9月1日</strong>正式生效（2025年3月发布）</td>
+            <td><strong>2026年8月2日</strong>正式适用（存量系统标记宽限至 2026年12月2日）</td>
+            <td><strong>2026年2月20日</strong>生效</td>
+          </tr>
+          <tr>
+            <td><strong>显式可见标识义务</strong></td>
+            <td>强制要求：在图片适当位置添加显著可见标识，且<strong>下载/导出须保留</strong>（仅当用户协议明确用户标识责任且服务商留存日志 ≥6 个月时可豁免）</td>
+            <td>针对深度伪造及涉公共利益文本要求部署方显著披露</td>
+            <td>将合成信息纳入中介尽职调查，要求显著标识</td>
+          </tr>
+          <tr>
+            <td><strong>隐式机器可读标识</strong></td>
+            <td>强制写入含国家服务商编码与内容编号的元数据（TC260 XMP 标准），鼓励叠加隐形数字水印</td>
+            <td>最终准则确认单一手段不足，强制要求线上可分发内容采用<strong>至少两层机器可读标记</strong>（如签名元数据 + 隐形水印）</td>
+            <td>技术可行前提下保留溯源元数据</td>
+          </tr>
+          <tr>
+            <td><strong>核验与平台责任</strong></td>
+            <td>平台须实施三级提示（验真隐式标识→“AI生成”；用户主动声明→“可能为AI生成”；检出显式标识或生成痕迹→“疑似AI生成”）</td>
+            <td>提供方须<strong>免费提供检测方案</strong>与可下载签名报告（月活 &lt;100 万者在高成本场景可收取有限费用），并于 <strong>2027年2月2日前</strong> 实现检测互操作；禁止广告或提供去水印工具</td>
+            <td>纳入中介合规与审查责任</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>然而，法规的严苛标准与产业界落地现状之间仍有显著缺口。第三方文档防伪机构 Koncile 于 <strong>2026 年 11 月 8 日</strong> 发布的实证审计测试了主流厂商的 <strong>37 个模型、428 份 API 交付文件</strong>，呈现出高度分裂的溯源图景：</p>
+
+    <div class="table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>厂商 / 实验室</th>
+            <th style="text-align:center;">实测模型数 / 文件数</th>
+            <th>交付文件携带的元数据标记</th>
+            <th>像素隐形水印方案</th>
+            <th>鲁棒性实测与合规风险评估</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>OpenAI</strong></td>
+            <td style="text-align:center;">8 模型 / 96 文件</td>
+            <td>全部 96 份含<strong>受信任 C2PA</strong>（官方信任列表有效签名）</td>
+            <td>自 2026年5月起部署 <strong>SynthID</strong>（最新 4 模型声明；gpt-image-1 衍生除外）</td>
+            <td><strong>合规成熟度领先</strong>；C2PA 经截图/重存/通讯软件即擦除，靠 SynthID 兜底</td>
+          </tr>
+          <tr>
+            <td><strong>Google</strong></td>
+            <td style="text-align:center;">4 模型 / 48 文件</td>
+            <td>全部 48 份含<strong>受信任 C2PA</strong> + IPTC 声明</td>
+            <td>全系内嵌 <strong>SynthID</strong>（I/O 2026 同步支持 C2PA 校验）</td>
+            <td><strong>双层溯源标杆</strong>；SynthID 可抗去元数据重存，但剧烈裁剪或贴图换底仍可抹除</td>
+          </tr>
+          <tr>
+            <td><strong>Black Forest Labs / ByteDance / Recraft</strong></td>
+            <td style="text-align:center;">12 模型 / 134 文件</td>
+            <td>有效 C2PA 清单，但签发者为<strong>非受信任签名机构</strong></td>
+            <td>未在 API 交付物中普遍检出受信任像素水印</td>
+            <td>声明完整但缺公认第三方背书，同样无法抵御截图与重存</td>
+          </tr>
+          <tr>
+            <td><strong>xAI / Microsoft</strong></td>
+            <td style="text-align:center;">4 模型 / 48 文件</td>
+            <td>xAI 为自签名 C2PA（标 <code>LOCAL USE ONLY</code>）；Microsoft 检出<strong>畸形/无效 C2PA 清单</strong></td>
+            <td>Microsoft 声明含水印</td>
+            <td>签名链工程实现不规范，影响跨平台自动化核验</td>
+          </tr>
+          <tr>
+            <td><strong>Alibaba (Qwen)</strong></td>
+            <td style="text-align:center;">2 模型 / 24 文件</td>
+            <td>写入中国 <strong>TC260 XMP</strong> 元数据标签</td>
+            <td>阿里云另推 AIGC 数字身份方案 DeepSign</td>
+            <td>满足中国基础元数据规范，但明文 XMP 可被任意元数据工具清除或经社交转发剥离</td>
+          </tr>
+          <tr>
+            <td><strong>Meta</strong></td>
+            <td style="text-align:center;">1 模型 / 12 文件</td>
+            <td>仅含未签名 IPTC 字段</td>
+            <td>2026年7月起启用自有 <strong>Content Seal</strong> 像素水印</td>
+            <td>路透社实测显示 <strong>Content Seal 经简单裁剪即有 55% 无法识别</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Stability AI (开源参考代码)</strong></td>
+            <td style="text-align:center;">参考实现</td>
+            <td>—</td>
+            <td>开源 <code>invisible-watermark</code> 库</td>
+            <td>极其脆弱：<strong>JPEG 质量 90 压缩即可抹除</strong>（实测约 2/3 翻拍收据丢失水印）</td>
+          </tr>
+          <tr>
+            <td><strong>Midjourney / Krea / Tencent / inclusionAI 等</strong></td>
+            <td style="text-align:center;">6+ 厂商 / 66+ 文件</td>
+            <td><strong>无任何声明或溯源标记</strong></td>
+            <td>Midjourney 无 C2PA 亦无已知水印</td>
+            <td>面临欧盟第 50 条及多国合规监管的直接敞口</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>在学术前沿，密码学正推动隐形水印突破“画质损伤与鲁棒性互斥”的瓶颈。ICLR 2025 的 <strong>PRC 水印（Pseudorandom Code Watermark）</strong> 首次实现了面向潜空间扩散模型的<strong>密码学不可检测生成期水印</strong>——利用伪随机码约束初始高斯噪声符号，在数学上保证生成分布与原模型不可区分（无损 FID、CLIP、IS 与 LPIPS，分类器亦无法学出痕迹），可抗攻击稳健嵌入 512 比特（无攻击高达 2,500 比特）。2026 年 12 月提出的 <strong>EigenMark</strong> 进一步将跨 16 种图像编辑攻击下的平均检出率从原始 PRC 的 66.6%–67.3% 拉升至 <strong>95.0%–96.3%</strong>。然而，两大结构性技术天花板依然存在：一是 ICLR 2025 研讨会证实，现有扩散水印（Stable Signature、Tree-Ring 与 PRC）均<strong>不具备“放射性”</strong>，经 VAE 编解码并用于微调下游新模型后检出率跌回 49.9%（等同随机猜测）；二是 2026 年国际 AI 安全报告明确指出，<strong>开源权重可在本地完全跳过水印环节运行</strong>，因而金融、司法与媒体防伪必须依赖“元数据校验 + 鲁棒像素水印 + 语义一致性主动取证检测（如 UniGenDet 协同生成检测）”的纵深防线。</p>
+
+    <h3 id="sec-8-2">8.2 欧美版权司法分化与洁净授权数据的商业溢价</h3>
+    <p>截至 2026 年，仅美国针对生成式 AI 的在审版权诉讼便累积约 80–100 起，且不同法域的司法裁决呈现明显分化。在英国，标志性的 <strong>Getty Images 诉 Stability AI</strong> 案中，英国高等法院（2025 年 11 月）与上诉法院（2026 年）先后驳回了 Getty 关于分发 Stable Diffusion 构成次级版权侵权的主张——上诉法院认定无形的模型权重并非法定有形“物品”且本身不存储训练作品复制品（Getty 仅在 AI 输出重现其商标水印的狭义商标侵权上胜诉；此前因训练发生在英国境外，Getty 已于 2025 年 6 月撤回直接复制指控）。与之相反，德国慕尼黑地方法院于 2025 年 11 月在 <strong>GEMA 诉 OpenAI</strong> 案中作出了欧洲首个直接认定 AI 模型训练构成版权侵权的判决。在美国，迪士尼、环球影业与梦工厂于 2025 年 6 月联合起诉 Midjourney（华纳兄弟于同年 9 月追加起诉并在 11 月合并审理），绕开训练阶段合理使用（Fair Use）的法理拉锯，直接以普通用户日常输入提示词即可生成漫威、星战、史莱克等标志性角色作为输出侵权铁证；截至 2026 年 12 月，该合并案处于审前证据开示（法院于 2026 年 9 月批准训练数据披露协议）与持续调解阶段，尚未作出实体判决，但对无外部风投托底、全靠自有现金流运营的 Midjourney 构成了实质性经营风险。司法不确定性直接抬升了版权洁净数据的商业溢价：Adobe 将 Firefly 转型为汇聚 25–30 余款合作模型并为自有模型提供企业 IP 赔偿的创意中枢，而 <strong>Bria Fibo 2.0</strong> 则证明了基于 100% 合法授权约 10 亿图像集同样能练就跻身开源前五（1036 Elo）的生产级引擎。</p>
+
+    <!-- ==================== SECTION 9 ==================== -->
+    <h2 id="sec-9">九、未来演进趋势：从静态像素迈向物理世界模型（2027前瞻）</h2>
+    <p>站在 2026 年末审视未来两年，孤立的“纯文生图模型”正步入尾声，图像生成正加速内化为<strong>全模态物理世界基础模型（World Foundation Models, WFMs）的静态视觉切片</strong>。这种融合已展现出清晰的技术与工程轨迹：</p>
+    <p>首先是<strong>跨模态联合预训练反哺单帧物理真实感</strong>。Black Forest Labs 在 FLUX 3 架构中明确指出，图像模型通过共享视频（运动与物理动力学）和音频（事件与交互）的多模态学习信号，能够吸收纯静态图文对难以覆盖的物理空间先验；智源研究院 <strong>Emu3.5</strong> 以约 6,300 万段、总计约 790 年时长的互联网视频交错语料为主体，通过预测视觉与语言的下一世界状态，将单图生成、长程故事板与具身操作自然融为一体。</p>
+    <p>其次是<strong>图像、视频、3D 空间与具身动作的统一主干成形</strong>。2026 年 5 月发布的开源世界基础模型 <strong>NVIDIA Cosmos 3</strong>（含 64B Super、16B Nano 及预告中的 4B Edge，采用 Linux 基金会 OpenMDW-1.1 商用许可）以双塔 MoT 与 3D mRoPE 在单一架构中统一处理与生成语言、图像、视频、环境音频及机器人关节动作 token，其 64B Super 的文生图分支（Cosmos3-Super-Text2Image）在 AA 开源榜单中已达 986±10 Elo（智能体增强模式达 996±9 Elo），直逼专职开源图像模型。在交互式 3D 世界方向，Google DeepMind 的 <strong>Genie 3</strong>（2026 年借 Project Genie 开放体验）实现 720p/24fps 实时交互式 3D 环境生成与分钟级场景记忆；World Labs 的 <strong>Marble</strong> 可由文本或单图生成可导出至 Unreal Engine 与 Unity 的持久化 3D 数字孪生；腾讯 <strong>HunyuanWorld-Voyager</strong> 则支持单图生成世界一致的 3D 点云序列并沿自定义相机路径漫游。</p>
+    <p>最后是<strong>研发投入的马太效应与差异化突围路线</strong>。据行业分析报告估算，随着目标从静态画质跃迁至物理感知视频与世界模型，头部训练成本已从 2023 年 PixArt 级别的约 2.8 万美元飙升至 Sora 2 级别的约 8,000 万美元。对于绝大多数非超大规模实验室与企业研发团队而言，2027 年最具投入产出比的技术路线并非盲目追逐数百亿参数的从头预训练，而是聚焦以下四项高杠杆工程抓手：</p>
+    <ol>
+      <li><strong>底座紧凑化与表征升维</strong>：采用 5B–8B 级紧凑统一生成编辑主干，引入语义对齐潜空间（如 FLUX.2 VAE、PAE）或经文本数据强化的 RAE 路线，以 4×–13× 的收敛优势换取算力自由。</li>
+      <li><strong>结构化数据与可提示性工程</strong>：借鉴 Seedream 3.0 瑕疵掩码、HunyuanImage 3.0 双向实体验证与 Bria FIBO 结构化 JSON 规范，把有限算力集中于高信息密度、可验证的领域数据与图文交错编辑三元组，同步提升模型的 Diffusability 与 Promptability。</li>
+      <li><strong>前向在线 RL 与推理时验证闭环</strong>：部署无似然、求解器无关的 <strong>DiffusionNFT</strong> 搭配多维度可验证奖励（OCR、几何检测、物理校验），并在推理侧结合轻量链式规划、<strong>Code-as-CoT</strong> 沙箱草图与自适应剪枝验证，以可控成本实质性收窄与闭源巨头的深度推理鸿沟。</li>
+      <li><strong>全栈推理加速与内生双层合规</strong>：在模型上线首日即整合 4–8 步无 CFG 蒸馏（同时密切跟踪原生一步 Drifting Models 向开放域文生图的演进）、L2P/Spectrum 前瞻特征缓存与 NVFP4/SVDQuant 量化，并在推理管线底层内嵌受信任 C2PA 2.2 签名与高鲁棒像素隐形水印（如 SynthID / EigenMark 路线），以同时守住并发成本底线与中欧强制监管红线。</li>
+    </ol>
+
+    <footer class="report-footer">
+      <span>2025–2026 图像生成模型前沿进展与核心技术方案深度调研（离线单文件版）</span>
+      <span>支持离线交互浏览 · 深浅色主题 · 打印/PDF导出</span>
+    </footer>
+  </main>
+</div>
+
+<div class="global-tooltip" id="global-tooltip" role="tooltip"></div>
+
+<script>
+(function () {
+  /* ==================== Shared Helpers ==================== */
+  const tooltipEl = document.getElementById("global-tooltip");
+
+  function showTip(e, html) {
+    tooltipEl.innerHTML = html;
+    tooltipEl.classList.add("visible");
+    moveTip(e);
+  }
+
+  function moveTip(e) {
+    if (!tooltipEl.classList.contains("visible")) return;
+    const pad = 12;
+    const rect = tooltipEl.getBoundingClientRect();
+    let x = e.clientX + 14;
+    let y = e.clientY + 14;
+    if (x + rect.width + pad > window.innerWidth) x = Math.max(pad, e.clientX - rect.width - 14);
+    if (y + rect.height + pad > window.innerHeight) y = Math.max(pad, e.clientY - rect.height - 14);
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+  }
+
+  function hideTip() {
+    tooltipEl.classList.remove("visible");
+  }
+
+  document.addEventListener("click", hideTip);
+
+  function getCss(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function isDark() {
+    const forced = document.documentElement.getAttribute("data-theme");
+    if (forced === "dark") return true;
+    if (forced === "light") return false;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+
+  /* ==================== VIZ 0: Pareto Scatter + Editing Bar ==================== */
+  const BASELINE_PRICE = 210.72;
+  const t2iModels = [
+    { model: "GPT Image 2.6 Sunburst (max)", shortLabel: "GPT Image 2.6 Sunburst", elo: 1265, ci: 13, price: 210.72, type: "Closed", on_pareto: true, released: "2026年11月", focal: true, dx: -10, dy: -12, anchor: "end" },
+    { model: "GPT Image 2.6 Flare (max)", shortLabel: "GPT 2.6 Flare", elo: 1228, ci: 11, price: 210.72, type: "Closed", on_pareto: false, released: "2026年11月", focal: false },
+    { model: "GPT Image 2.5 Sunburst (max)", shortLabel: "GPT 2.5 Sunburst", elo: 1227, ci: 10, price: 210.72, type: "Closed", on_pareto: false, released: "2026年9月", focal: false },
+    { model: "Nano Banana 3", shortLabel: "Nano Banana 3", elo: 1213, ci: 13, price: 33.60, type: "Closed", on_pareto: true, released: "2026年12月", focal: true, dx: -8, dy: -12, anchor: "end" },
+    { model: "MAI-Image-2.7", shortLabel: "MAI-Image-2.7", elo: 1206, ci: 12, price: 34.82, type: "Closed", on_pareto: false, released: "2026年11月", focal: true, dx: 10, dy: 4, anchor: "start" },
+    { model: "FLUX 3.1 Image (Fast)", shortLabel: "FLUX 3.1 Fast", elo: 1185, ci: 12, price: 15.00, type: "Closed", on_pareto: false, released: "2026年12月", focal: true, dx: 9, dy: -8, anchor: "start" },
+    { model: "Muse Image 2", shortLabel: "Muse Image 2", elo: 1185, ci: 15, price: 10.00, type: "Closed", on_pareto: true, released: "2026年12月", focal: true, dx: -9, dy: -9, anchor: "end" },
+    { model: "FLUX 3.1 Image (Quality)", shortLabel: "FLUX 3.1 Quality", elo: 1182, ci: 12, price: 30.00, type: "Closed", on_pareto: false, released: "2026年12月", focal: false },
+    { model: "Kling Image 4.0", shortLabel: "Kling Image 4.0", elo: 1177, ci: 12, price: 63.00, type: "Closed", on_pareto: false, released: "2026年11月", focal: true, dx: 9, dy: 4, anchor: "start" },
+    { model: "MAI-Image-2.7-Flash", shortLabel: "MAI-2.7-Flash", elo: 1161, ci: 11, price: 10.24, type: "Closed", on_pareto: false, released: "2026年11月", focal: true, dx: -9, dy: 5, anchor: "end" },
+    { model: "Seedream 5.5", shortLabel: "Seedream 5.5", elo: 1134, ci: 11, price: 20.00, type: "Closed", on_pareto: false, released: "2026年11月", focal: false },
+    { model: "Qwen-Image-3.0-Pro", shortLabel: "Qwen-Image-3.0-Pro", elo: 1093, ci: 11, price: 40.00, type: "Closed", on_pareto: false, released: "2026年7月", focal: false },
+    { model: "Ming-Image-0.2-Design", shortLabel: "Ming-Image-0.2-Design", elo: 1094, ci: 12, price: 14.97, type: "Open-Weight", on_pareto: false, released: "2026年11月", focal: true, dx: 9, dy: -6, anchor: "start" },
+    { model: "H3-Image", shortLabel: "H3-Image", elo: 1063, ci: 13, price: 21.79, type: "Open-Weight", on_pareto: false, released: "2026年11月", focal: true, dx: 9, dy: 4, anchor: "start" },
+    { model: "FLUX 3 Image Klein", shortLabel: "FLUX 3 Klein", elo: 1037, ci: 11, price: 9.00, type: "Open-Weight", on_pareto: true, released: "2026年10月", focal: true, dx: -9, dy: -4, anchor: "end" },
+    { model: "Fibo 2.0", shortLabel: "Fibo 2.0", elo: 1036, ci: 11, price: 32.00, type: "Open-Weight", on_pareto: false, released: "2026年10月", focal: false },
+    { model: "Ideogram 4.0 (Quality)", shortLabel: "Ideogram 4.0 (Quality)", elo: 1024, ci: 10, price: 100.00, type: "Open-Weight", on_pareto: false, released: "2026年6月", focal: true, dx: 0, dy: -12, anchor: "middle" },
+    { model: "FLUX.2 [dev]", shortLabel: "FLUX.2 [dev]", elo: 1000, ci: 0, price: 12.00, type: "Open-Weight", on_pareto: false, released: "2025年11月", focal: false },
+    { model: "Z-Image Turbo", shortLabel: "Z-Image Turbo", elo: 934, ci: 10, price: 5.00, type: "Open-Weight", on_pareto: true, released: "2025年12月", focal: true, dx: 10, dy: 4, anchor: "start" }
+  ];
+
+  const editingModels = [
+    { model: "MAI-Image-2.7", elo: 1220, ci: 13, vendor: "Microsoft", released: "2026年11月", price: 34.82 },
+    { model: "GPT Image 2.6 Sunburst (max)", elo: 1213, ci: 12, vendor: "OpenAI", released: "2026年11月", price: 210.72 },
+    { model: "GPT Image 2.6 Flare (max)", elo: 1207, ci: 12, vendor: "OpenAI", released: "2026年11月", price: 210.72 },
+    { model: "GPT Image 2.5 Sunburst (max)", elo: 1207, ci: 10, vendor: "OpenAI", released: "2026年9月", price: 210.72 },
+    { model: "GPT Image 2.5 Flare (max)", elo: 1190, ci: 10, vendor: "OpenAI", released: "2026年9月", price: 210.72 },
+    { model: "MAI-Image-2.7-Flash", elo: 1180, ci: 12, vendor: "Microsoft", released: "2026年11月", price: 10.24 },
+    { model: "FLUX 3.1 Image (Quality)", elo: 1168, ci: 12, vendor: "BFL", released: "2026年12月", price: 30.00 },
+    { model: "FLUX 3.1 Image (Fast)", elo: 1162, ci: 12, vendor: "BFL", released: "2026年12月", price: 15.00 },
+    { model: "MAI-Image-2.6", elo: 1155, ci: 11, vendor: "Microsoft", released: "2026年8月", price: 38.91 },
+    { model: "Nano Banana 2", elo: 1129, ci: 11, vendor: "Google", released: "2026年2月", price: 67.00 }
+  ];
+
+  let v0Filter = "all";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function costRatioStr(price) {
+    if (Math.abs(price - BASELINE_PRICE) < 0.01) return "旗舰基准定价（1.0×）";
+    const ratio = BASELINE_PRICE / price;
+    const savings = ((1 - price / BASELINE_PRICE) * 100).toFixed(1);
+    return `约为基准的 1/${ratio.toFixed(1)}（低 ${savings}%）`;
+  }
+
+  function getPareto(models) {
+    if (v0Filter === "all") return models.filter(d => d.on_pareto).sort((a, b) => a.price - b.price);
+    const sorted = [...models].sort((a, b) => a.price - b.price || b.elo - a.elo);
+    const out = [];
+    let best = -Infinity;
+    for (const m of sorted) {
+      if (m.elo > best) { out.push(m); best = m.elo; }
+    }
+    return out;
+  }
+
+  function renderV0Scatter() {
+    const wrap = document.getElementById("v0-scatter-wrap");
+    const svg = document.getElementById("v0-scatter-svg");
+    const width = Math.max(290, Math.floor(wrap.clientWidth));
+    const narrow = width < 520;
+    const height = narrow ? 360 : 410;
+    const m = { top: 20, right: narrow ? 16 : 24, bottom: 46, left: narrow ? 42 : 52 };
+    const iw = width - m.left - m.right;
+    const ih = height - m.top - m.bottom;
+
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("height", height);
+    svg.innerHTML = "";
+
+    const c = {
+      bg: getCss("--bg"), text: getCss("--text"), sec: getCss("--text-secondary"),
+      line: getCss("--border-strong"), grid: getCss("--grid"), blue: getCss("--blue"),
+      cyan: getCss("--cyan"), orange: getCss("--orange"), muted: getCss("--muted-dot")
+    };
+
+    const logMin = Math.log10(4), logMax = Math.log10(300), yMin = 900, yMax = 1300;
+    const xs = p => m.left + ((Math.log10(p) - logMin) / (logMax - logMin)) * iw;
+    const ys = e => m.top + ih - ((e - yMin) / (yMax - yMin)) * ih;
+
+    [900, 1000, 1100, 1200, 1300].forEach(val => {
+      const y = ys(val);
+      svg.appendChild(svgEl("line", {
+        x1: m.left, x2: width - m.right, y1: y, y2: y,
+        stroke: val === yMin ? c.line : c.grid, "stroke-width": 1,
+        "stroke-dasharray": val === yMin ? "none" : "3,3"
+      }));
+      svg.appendChild(svgEl("text", {
+        x: m.left - 8, y: y + 4, "text-anchor": "end", fill: c.sec, "font-size": narrow ? "10.5" : "11.5"
+      }, String(val)));
+    });
+
+    [5, 10, 20, 50, 100, 200].forEach(val => {
+      const x = xs(val);
+      svg.appendChild(svgEl("line", { x1: x, x2: x, y1: m.top, y2: m.top + ih, stroke: c.grid, "stroke-dasharray": "2,4", opacity: 0.7 }));
+      svg.appendChild(svgEl("line", { x1: x, x2: x, y1: m.top + ih, y2: m.top + ih + 5, stroke: c.line }));
+      svg.appendChild(svgEl("text", { x: x, y: m.top + ih + 19, "text-anchor": "middle", fill: c.sec, "font-size": narrow ? "10.5" : "11.5" }, `$${val}`));
+    });
+
+    svg.appendChild(svgEl("text", { x: m.left + iw / 2, y: height - 5, "text-anchor": "middle", fill: c.sec, "font-size": narrow ? "11" : "12" }, "API 参考成本（美元 / 千张，对数坐标）"));
+    svg.appendChild(svgEl("text", { x: -(m.top + ih / 2), y: narrow ? 12 : 14, transform: "rotate(-90)", "text-anchor": "middle", fill: c.sec, "font-size": narrow ? "11" : "12" }, "文生图 Elo 分数"));
+
+    const visible = v0Filter === "all" ? t2iModels : t2iModels.filter(d => d.type === v0Filter);
+    const pareto = getPareto(visible);
+    const paretoSet = new Set(pareto.map(d => d.model));
+
+    if (pareto.length >= 2) {
+      const pathStr = pareto.map((d, i) => `${i === 0 ? "M" : "L"}${xs(d.price).toFixed(1)},${ys(d.elo).toFixed(1)}`).join(" ");
+      svg.appendChild(svgEl("path", { d: pathStr, fill: "none", stroke: c.orange, "stroke-width": 2.2, "stroke-dasharray": "6,4", "stroke-linecap": "round" }));
+      if (v0Filter === "all" && !narrow) {
+        const p1 = pareto.find(d => d.model === "Nano Banana 3");
+        const p2 = pareto.find(d => d.model === "GPT Image 2.6 Sunburst (max)");
+        if (p1 && p2) {
+          svg.appendChild(svgEl("text", {
+            x: (xs(p1.price) + xs(p2.price)) / 2,
+            y: (ys(p1.elo) + ys(p2.elo)) / 2 - 11,
+            "text-anchor": "middle", fill: c.orange, "font-size": "11", "font-weight": "700"
+          }, "帕累托前沿（更高 Elo / 更低成本）"));
+        }
+      }
+    }
+
+    const ordered = [...visible].sort((a, b) => ((paretoSet.has(a.model) ? 2 : 0) + (a.focal ? 1 : 0)) - ((paretoSet.has(b.model) ? 2 : 0) + (b.focal ? 1 : 0)));
+    ordered.forEach(d => {
+      const cx = xs(d.price), cy = ys(d.elo);
+      const isP = paretoSet.has(d.model);
+      const fill = d.type === "Closed" ? c.blue : c.cyan;
+      const dimmed = !d.focal && !isP;
+      const g = svgEl("g", { class: "v0-node" });
+
+      if (isP) g.appendChild(svgEl("circle", { cx, cy, r: 9.5, fill: "none", stroke: c.orange, "stroke-width": 1.8, opacity: 0.9 }));
+      g.appendChild(svgEl("circle", { cx, cy, r: isP ? 6.2 : (d.focal ? 5.8 : 4.8), fill: dimmed ? c.muted : fill, stroke: c.bg, "stroke-width": 1.5, opacity: dimmed ? 0.78 : 1 }));
+      g.appendChild(svgEl("circle", { cx, cy, r: 13, fill: "transparent" }));
+
+      const tipHtml = () => {
+        const typeLabel = d.type === "Closed" ? "闭源 API" : "开源权重";
+        const bg = d.type === "Closed" ? "rgba(77,163,255,0.22)" : "rgba(18,181,203,0.25)";
+        const fg = d.type === "Closed" ? "#8AB4F8" : "#5CE1E6";
+        const eloText = d.ci > 0 ? `${d.elo} ± ${d.ci}` : `${d.elo}（基准锚点）`;
+        return `
+          <div class="tt-header"><div class="tt-title">${d.model}</div><span class="tt-badge" style="background:${bg};color:${fg};">${typeLabel}</span></div>
+          <div class="tt-row"><span class="tt-key">文生图 Elo (95% CI)</span><span class="tt-val">${eloText}</span></div>
+          <div class="tt-row"><span class="tt-key">API 参考成本</span><span class="tt-val">$${d.price.toFixed(2)} / 千张</span></div>
+          <div class="tt-row"><span class="tt-key">相对旗舰成本</span><span class="tt-val">${costRatioStr(d.price)}</span></div>
+          <div class="tt-row"><span class="tt-key">发布时间</span><span class="tt-val">${d.released}</span></div>
+          ${isP ? `<div class="tt-pareto">★ 位于当前成本—质量帕累托前沿</div>` : ""}
+        `;
+      };
+
+      g.addEventListener("mouseenter", e => showTip(e, tipHtml()));
+      g.addEventListener("mousemove", moveTip);
+      g.addEventListener("mouseleave", hideTip);
+      g.addEventListener("click", e => { e.stopPropagation(); showTip(e, tipHtml()); });
+      svg.appendChild(g);
+    });
+
+    visible.filter(d => d.focal && !(narrow && ["Kling Image 4.0", "Ideogram 4.0 (Quality)", "MAI-Image-2.7-Flash"].includes(d.model))).forEach(d => {
+      const cx = xs(d.price), cy = ys(d.elo);
+      const isP = paretoSet.has(d.model);
+      let lx = cx + (d.dx || 0), ly = cy + (d.dy || 0), anchor = d.anchor || "start";
+      if (narrow) {
+        if (d.model === "GPT Image 2.6 Sunburst (max)") { lx = cx - 8; ly = cy - 11; anchor = "end"; }
+        else if (d.model === "Muse Image 2") { lx = cx - 8; ly = cy - 10; anchor = "end"; }
+        else if (d.model === "FLUX 3.1 Image (Fast)") { lx = cx + 8; ly = cy + 14; anchor = "start"; }
+        else if (d.model === "Ming-Image-0.2-Design") { lx = cx + 8; ly = cy - 6; anchor = "start"; }
+      }
+      const txt = narrow ? d.shortLabel.replace("GPT Image 2.6 Sunburst", "GPT 2.6 Sunburst").replace("Ming-Image-0.2-Design", "Ming-0.2-Design") : d.shortLabel;
+      svg.appendChild(svgEl("text", { x: lx, y: ly, "text-anchor": anchor, fill: c.bg, stroke: c.bg, "stroke-width": 3.5, "stroke-linejoin": "round", "font-size": narrow ? "10" : "11", "font-weight": isP ? "700" : "500" }, txt));
+      svg.appendChild(svgEl("text", { x: lx, y: ly, "text-anchor": anchor, fill: isP ? c.text : c.sec, "font-size": narrow ? "10" : "11", "font-weight": isP ? "700" : "500" }, txt));
+
+      if (!narrow && ["GPT Image 2.6 Sunburst (max)", "Nano Banana 3", "Muse Image 2"].includes(d.model)) {
+        const sub = `${d.elo} · $${d.price % 1 === 0 ? d.price.toFixed(0) : d.price.toFixed(d.price > 100 ? 0 : 1)}`;
+        const sy = d.model === "GPT Image 2.6 Sunburst (max)" ? ly + 12 : ly - 12;
+        svg.appendChild(svgEl("text", { x: lx, y: sy, "text-anchor": anchor, fill: c.bg, stroke: c.bg, "stroke-width": 3, "font-size": "10", "font-weight": "600" }, sub));
+        svg.appendChild(svgEl("text", { x: lx, y: sy, "text-anchor": anchor, fill: c.orange, "font-size": "10", "font-weight": "600" }, sub));
+      }
+    });
+  }
+
+  function renderV0Editing() {
+    const wrap = document.getElementById("v0-editing-wrap");
+    const svg = document.getElementById("v0-editing-svg");
+    const width = Math.max(290, Math.floor(wrap.clientWidth));
+    const narrow = width < 520;
+    const rh = narrow ? 27 : 29;
+    const m = { top: 12, right: narrow ? 66 : 78, bottom: 38, left: narrow ? 130 : 196 };
+    const iw = width - m.left - m.right;
+    const ih = editingModels.length * rh;
+    const height = ih + m.top + m.bottom;
+
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("height", height);
+    svg.innerHTML = "";
+
+    const c = {
+      text: getCss("--text"), sec: getCss("--text-secondary"), line: getCss("--border-strong"),
+      grid: getCss("--grid"), blue: getCss("--blue"), cyan: getCss("--cyan"),
+      other: getCss("--bar-other"), whisker: getCss("--whisker"), band: getCss("--overlap-band")
+    };
+
+    const xMin = 1080, xMax = 1250;
+    const xs = elo => m.left + ((elo - xMin) / (xMax - xMin)) * iw;
+
+    svg.appendChild(svgEl("rect", { x: xs(1207), y: m.top, width: Math.max(2, xs(1217) - xs(1207)), height: 4 * rh, fill: c.band, rx: 2 }));
+
+    (narrow ? [1100, 1150, 1200, 1250] : [1080, 1120, 1160, 1200, 1240]).forEach(val => {
+      const x = xs(val);
+      svg.appendChild(svgEl("line", { x1: x, x2: x, y1: m.top, y2: m.top + ih, stroke: val === xMin ? c.line : c.grid, "stroke-dasharray": val === xMin ? "none" : "3,3" }));
+      svg.appendChild(svgEl("text", { x, y: m.top + ih + 17, "text-anchor": "middle", fill: c.sec, "font-size": narrow ? "10.5" : "11.5" }, String(val)));
+    });
+    svg.appendChild(svgEl("line", { x1: m.left, x2: m.left, y1: m.top, y2: m.top + ih, stroke: c.line }));
+    svg.appendChild(svgEl("text", { x: m.left + iw / 2, y: height - 4, "text-anchor": "middle", fill: c.sec, "font-size": narrow ? "11" : "12" }, "图像编辑 Elo 分数（截断基准线：1080）"));
+
+    const barH = narrow ? 15 : 17;
+    const vendorMap = { Microsoft: "微软", OpenAI: "OpenAI", BFL: "Black Forest Labs", Google: "Google" };
+
+    editingModels.forEach((d, i) => {
+      const yc = m.top + i * rh + rh / 2;
+      const fill = d.vendor === "Microsoft" ? c.cyan : (d.vendor === "OpenAI" ? c.blue : c.other);
+      const g = svgEl("g", { class: "v0-bar-hit" });
+      g.appendChild(svgEl("rect", { x: 0, y: m.top + i * rh, width, height: rh, fill: "transparent" }));
+      const name = narrow ? d.model.replace("GPT Image ", "GPT ").replace(" (max)", "").replace("FLUX 3.1 Image ", "FLUX 3.1 ") : d.model;
+      g.appendChild(svgEl("text", { x: m.left - 10, y: yc + 4, "text-anchor": "end", fill: i === 0 ? c.text : c.sec, "font-size": narrow ? "10.5" : "11.5", "font-weight": i === 0 ? "700" : "500" }, name));
+      g.appendChild(svgEl("rect", { x: m.left, y: yc - barH / 2, width: Math.max(2, xs(d.elo) - m.left), height: barH, rx: 2.5, fill, opacity: i === 0 ? 1 : 0.88 }));
+
+      const xl = xs(d.elo - d.ci), xh = xs(d.elo + d.ci);
+      g.appendChild(svgEl("line", { x1: xl, x2: xh, y1: yc, y2: yc, stroke: c.whisker, "stroke-width": 1.6 }));
+      g.appendChild(svgEl("line", { x1: xl, x2: xl, y1: yc - 4, y2: yc + 4, stroke: c.whisker, "stroke-width": 1.6 }));
+      g.appendChild(svgEl("line", { x1: xh, x2: xh, y1: yc - 4, y2: yc + 4, stroke: c.whisker, "stroke-width": 1.6 }));
+      g.appendChild(svgEl("text", { x: xh + 7, y: yc + 4, "text-anchor": "start", fill: i === 0 ? c.text : c.sec, "font-size": narrow ? "10.5" : "11.5", "font-weight": i === 0 ? "700" : "500" }, `${d.elo} ± ${d.ci}`));
+
+      const tipHtml = () => `
+        <div class="tt-header"><div class="tt-title">#${i + 1} ${d.model}</div><span class="tt-badge" style="background:rgba(255,255,255,0.16);color:#FFF;">${vendorMap[d.vendor] || d.vendor}</span></div>
+        <div class="tt-row"><span class="tt-key">编辑 Elo (95% CI)</span><span class="tt-val">${d.elo} ± ${d.ci}</span></div>
+        <div class="tt-row"><span class="tt-key">95% 置信区间</span><span class="tt-val">${d.elo - d.ci} – ${d.elo + d.ci}</span></div>
+        <div class="tt-row"><span class="tt-key">API 参考成本</span><span class="tt-val">$${d.price.toFixed(2)} / 千张</span></div>
+        <div class="tt-row"><span class="tt-key">相对旗舰成本</span><span class="tt-val">${costRatioStr(d.price)}</span></div>
+        <div class="tt-row"><span class="tt-key">发布时间</span><span class="tt-val">${d.released}</span></div>
+      `;
+      g.addEventListener("mouseenter", e => showTip(e, tipHtml()));
+      g.addEventListener("mousemove", moveTip);
+      g.addEventListener("mouseleave", hideTip);
+      g.addEventListener("click", e => { e.stopPropagation(); showTip(e, tipHtml()); });
+      svg.appendChild(g);
+    });
+  }
+
+  document.querySelectorAll(".v0-filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".v0-filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      v0Filter = btn.dataset.v0Filter;
+      hideTip();
+      renderV0Scatter();
+    });
+  });
+
+  /* ==================== VIZ 2: RAE & 1-NFE FID ==================== */
+  (function initV2() {
+    const kpis = [
+      { label: "RAE vs FLUX-VAE 收敛提速 (GenEval)", value: "4.0×", cls: "" },
+      { label: "RAE vs FLUX-VAE 收敛提速 (DPG-Bench)", value: "4.6×", cls: "" },
+      { label: "Drifting 潜空间 1-NFE FID", value: "1.54", cls: "tangerine" },
+      { label: "Drifting 像素空间 1-NFE FID", value: "1.61", cls: "tangerine" }
+    ];
+    const kpiGrid = document.getElementById("v2-kpi-grid");
+    kpis.forEach(k => {
+      const el = document.createElement("div");
+      el.className = "v2-kpi-card " + k.cls;
+      el.innerHTML = `<div class="v2-kpi-val">${k.value}</div><div class="v2-kpi-label">${k.label}</div>`;
+      kpiGrid.appendChild(el);
+    });
+
+    const paGrid = document.getElementById("v2-pa-grid");
+    const paAxis = document.getElementById("v2-pa-axis");
+    [0, 20, 40, 60, 80, 100].forEach((t, idx, arr) => {
+      const gl = document.createElement("div");
+      gl.className = "v2-gridline" + (t === 0 ? " zero" : "");
+      gl.style.left = t + "%";
+      paGrid.appendChild(gl);
+      const tk = document.createElement("div");
+      tk.className = "v2-axis-tick" + (idx === arr.length - 1 ? " last" : "");
+      tk.style.left = t + "%";
+      tk.textContent = t;
+      paAxis.appendChild(tk);
+    });
+
+    const paData = [
+      { model: "SigLIP-2 ViT-So (RAE)", g: 49.5, d: 76.9, base: false, note: "冻结语义表征编码器；3 万步预训练较 FLUX VAE：GenEval +9.9，DPG-Bench +6.4。" },
+      { model: "WebSSL ViT-L (RAE)", g: 46.0, d: 72.8, base: false, note: "冻结自监督视觉编码器；3 万步预训练较 FLUX VAE：GenEval +6.4，DPG-Bench +2.3。" },
+      { model: "FLUX VAE (基线)", g: 39.6, d: 70.5, base: true, note: "传统重建导向 VAE 基线（ImageNet rFID 0.288，但扩散生成收敛显著慢于 RAE）。" }
+    ];
+    const paRows = document.getElementById("v2-pa-rows");
+    paData.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "v2-pa-row";
+      const c1 = item.base ? "var(--bar-vae-1)" : "var(--blue)";
+      const c2 = item.base ? "var(--bar-vae-2)" : "var(--cyan)";
+      const vc = item.base ? "v2-bar-val muted" : "v2-bar-val";
+      row.innerHTML = `
+        <div class="v2-pa-label ${item.base ? "baseline" : ""}">${item.model}</div>
+        <div class="v2-track-col">
+          <div class="v2-bar-line"><div class="v2-bar-fill" style="width:${item.g}%;background:${c1};"></div><span class="${vc}">${item.g.toFixed(1)}</span></div>
+          <div class="v2-bar-line"><div class="v2-bar-fill" style="width:${item.d}%;background:${c2};"></div><span class="${vc}">${item.d.toFixed(1)}</span></div>
+        </div>
+      `;
+      const html = `
+        <div class="tt-header"><div class="tt-title">${item.model}</div><span class="tt-badge" style="background:rgba(255,255,255,0.16);color:#FFF;">30k 步</span></div>
+        <div class="tt-row"><span class="tt-key">GenEval</span><span class="tt-val">${item.g.toFixed(1)}</span></div>
+        <div class="tt-row"><span class="tt-key">DPG-Bench</span><span class="tt-val">${item.d.toFixed(1)}</span></div>
+        <div class="tt-note">${item.note}</div>
+      `;
+      row.addEventListener("mouseenter", e => showTip(e, html));
+      row.addEventListener("mousemove", moveTip);
+      row.addEventListener("mouseleave", hideTip);
+      paRows.appendChild(row);
+    });
+
+    const REF = 1.42, MAX = 11.8;
+    const refPct = (REF / MAX) * 100;
+    document.getElementById("v2-ref-badge").style.left = refPct + "%";
+
+    const pbGrid = document.getElementById("v2-pb-grid");
+    const pbAxis = document.getElementById("v2-pb-axis");
+    [0, 2, 4, 6, 8, 10].forEach(t => {
+      const pct = (t / MAX) * 100;
+      const gl = document.createElement("div");
+      gl.className = "v2-gridline" + (t === 0 ? " zero" : "");
+      gl.style.left = pct + "%";
+      pbGrid.appendChild(gl);
+      const tk = document.createElement("div");
+      tk.className = "v2-axis-tick";
+      tk.style.left = pct + "%";
+      tk.textContent = t;
+      pbAxis.appendChild(tk);
+    });
+    const rLine = document.createElement("div");
+    rLine.className = "v2-ref-line";
+    rLine.style.left = refPct + "%";
+    pbGrid.appendChild(rLine);
+
+    const pbGroups = [
+      {
+        group: "多步教师 / 流匹配基线", dot: "var(--bar-baseline)",
+        items: [
+          { model: "PAE + LightningDiT", nfe: "45 NFE", fid: 1.05, color: "var(--bar-baseline)", note: "潜空间扩散流形正则化分词器；45 步去噪即达 gFID 1.05。" },
+          { model: "RAE (DiT-DH)", nfe: "50 NFE", fid: 1.18, color: "var(--bar-baseline)", note: "冻结语义表征自编码器 + 浅层宽头 DiT，潜空间 50 步采样。" },
+          { model: "LightningDiT (VA-VAE)", nfe: "250×2 NFE", fid: 1.35, color: "var(--bar-baseline)", note: "视觉对齐 VAE 潜空间基线，常用作单步蒸馏教师模型。" },
+          { model: "SiT-XL/2 + REPA", nfe: "250×2 NFE", fid: 1.42, color: "var(--bar-baseline)", isRef: true, note: "675M 参数 · 800 epochs；表征对齐流匹配教师基准线。" },
+          { model: "SiT-XL/2", nfe: "250×2 NFE", fid: 2.06, color: "var(--bar-baseline)", note: "标准潜空间插值流匹配（Interpolant）基线模型。" }
+        ]
+      },
+      {
+        group: "1-NFE 原生从头训练（无教师）", dot: "var(--orange)",
+        items: [
+          { model: "Drifting Model (潜空间)", nfe: "1 NFE", fid: 1.54, color: "var(--orange)", focal: true, note: "潜空间原生无教师一步生成（NeurIPS 2026 Oral），刷新原生单步纪录。" },
+          { model: "Drifting Model (像素空间)", nfe: "1 NFE", fid: 1.61, color: "var(--orange)", focal: true, note: "像素空间原生无教师一步生成（无需潜空间 VAE），NeurIPS 2026 Oral。" },
+          { model: "iMeanFlow (iMF-XL/2)", nfe: "1 NFE", fid: 1.72, color: "var(--orange)", focal: true, note: "610M 参数 · 800 epochs；改进平均速度场，原生无教师单步流匹配。" },
+          { model: "MeanFlow-XL/2", nfe: "1 NFE", fid: 3.43, color: "var(--orange-muted)", note: "676M 参数 · 240 epochs；基于雅可比向量积（JVP）的平均速度建模。" },
+          { model: "IMM-XL/2", nfe: "1×2 NFE", fid: 7.77, color: "var(--orange-muted)", note: "675M 参数 · 3840 epochs；归纳矩匹配（Inductive Moment Matching）。" },
+          { model: "Shortcut-XL/2", nfe: "1 NFE", fid: 10.60, color: "var(--orange-muted)", note: "675M 参数 · 250 epochs；早期原生单步生成基线。" }
+        ]
+      },
+      {
+        group: "1-NFE 步数蒸馏（需多步教师）", dot: "var(--cyan)",
+        items: [
+          { model: "EASD-XL/2", nfe: "1 NFE", fid: 1.39, color: "var(--cyan)", note: "675M 参数 · 60 epochs；蒸馏自 SiT-XL/2+REPA，单步超越原教师。" },
+          { model: "FreeFlow-XL/2", nfe: "1 NFE", fid: 1.45, color: "var(--cyan)", note: "678M 参数 · 300 epochs；蒸馏自 SiT-XL/2+REPA（FID 1.42）。" },
+          { model: "CDMD", nfe: "1 NFE", fid: 2.04, color: "var(--cyan)", note: "无数据步数蒸馏；教师为 LightningDiT-XL/2（FID 1.35）。" },
+          { model: "DMD2", nfe: "1 NFE", fid: 3.43, color: "var(--cyan)", note: "无数据分布匹配蒸馏；教师为 LightningDiT-XL/2（FID 1.35）。" }
+        ]
+      }
+    ];
+
+    const wrap = document.getElementById("v2-pb-groups");
+    pbGroups.forEach(grp => {
+      const gEl = document.createElement("div");
+      gEl.className = "v2-pb-group";
+      gEl.innerHTML = `<div class="v2-pb-grp-hdr"><div class="v2-pb-grp-title"><span class="v-dot" style="width:7px;height:7px;background:${grp.dot};"></span><span>${grp.group}</span></div><div class="v2-pb-grp-div"></div></div>`;
+      grp.items.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "v2-pb-row" + (item.focal ? " focal" : "");
+        const w = (item.fid / MAX) * 100;
+        row.innerHTML = `
+          <div class="v2-pb-label-cell"><span class="v2-pb-name">${item.model}</span><span class="v2-nfe-pill">${item.nfe}</span></div>
+          <div class="v2-pb-track"><div class="v2-bar-fill" style="width:${w.toFixed(2)}%;background:${item.color};"></div><span class="v2-bar-val">${item.fid.toFixed(2)}</span></div>
+        `;
+        const delta = item.fid - REF;
+        const dStr = item.isRef ? "参考基准（SiT-XL/2 + REPA，500 NFE）" : `相对 SiT+REPA (1.42)：${delta > 0 ? "+" : ""}${delta.toFixed(2)} FID`;
+        const dCls = item.isRef ? "close" : (delta <= 0 ? "better" : (delta <= 0.4 ? "close" : "higher"));
+        const html = `
+          <div class="tt-header"><div class="tt-title">${item.model}</div><span class="tt-badge" style="background:rgba(255,255,255,0.16);color:#FFF;">${item.nfe}</span></div>
+          <div class="tt-row"><span class="tt-key">ImageNet 256×256 FID</span><span class="tt-val">${item.fid.toFixed(2)}</span></div>
+          <div class="tt-note">${item.note}</div>
+          <div class="tt-delta ${dCls}">${dStr}</div>
+        `;
+        row.addEventListener("mouseenter", e => showTip(e, html));
+        row.addEventListener("mousemove", moveTip);
+        row.addEventListener("mouseleave", hideTip);
+        gEl.appendChild(row);
+      });
+      wrap.appendChild(gEl);
+    });
+  })();
+
+  /* ==================== VIZ 4: Speedup & Latency ==================== */
+  (function initV4() {
+    function buildV4Panel(cfg) {
+      let activeCat = null;
+      const legendItems = [], rowNodes = [];
+      Object.keys(cfg.colors).forEach(cat => {
+        const btn = document.createElement("div");
+        btn.className = "v4-legend-btn";
+        btn.innerHTML = `<span class="v-swatch" style="background:${cfg.colors[cat]};"></span><span>${cat}</span>`;
+        btn.addEventListener("click", () => {
+          activeCat = activeCat === cat ? null : cat;
+          legendItems.forEach(li => li.el.classList.toggle("dimmed", activeCat !== null && li.cat !== activeCat));
+          rowNodes.forEach(rn => rn.el.classList.toggle("dimmed", activeCat !== null && rn.cat !== activeCat));
+        });
+        cfg.legendEl.appendChild(btn);
+        legendItems.push({ el: btn, cat });
+      });
+
+      const rowsWrap = document.createElement("div");
+      rowsWrap.className = "v4-rows-wrap";
+      const grid = document.createElement("div");
+      grid.className = "v4-grid-overlay";
+      cfg.ticks.forEach(t => {
+        const line = document.createElement("div");
+        line.className = "v2-gridline" + (t === 0 ? " zero" : "");
+        line.style.left = ((t / cfg.max) * 100) + "%";
+        grid.appendChild(line);
+      });
+      rowsWrap.appendChild(grid);
+
+      cfg.data.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "v4-row";
+        const pct = Math.min(100, (item.val / cfg.max) * 100);
+        const color = cfg.colors[item.cat];
+        const badgeBg = color.startsWith("var(") ? "#7A828A" : color;
+        row.innerHTML = `
+          <div class="v4-label" title="${item.label}">${item.label}</div>
+          <div class="v4-track-wrap"><div class="v4-scale-area"><div class="v4-fill" style="width:${pct.toFixed(2)}%;background:${color};"></div><span class="v4-val">${item.fmt}</span></div></div>
+        `;
+        const html = `
+          <div class="tt-header"><div class="tt-title">${item.label}</div><span class="tt-badge" style="background:${badgeBg};color:#FFF;">${item.fmt}</span></div>
+          <div class="tt-row"><span class="tt-key">技术分类 / 层级</span><span class="tt-val">${item.cat}</span></div>
+          <div class="tt-note">${item.detail}</div>
+        `;
+        row.addEventListener("mouseenter", e => showTip(e, html));
+        row.addEventListener("mousemove", moveTip);
+        row.addEventListener("mouseleave", hideTip);
+        rowsWrap.appendChild(row);
+        rowNodes.push({ el: row, cat: item.cat });
+      });
+      cfg.chartEl.appendChild(rowsWrap);
+
+      const ax = document.createElement("div");
+      ax.className = "v4-axis-row";
+      ax.innerHTML = `<div class="v4-axis-unit">${cfg.unit}</div><div class="v4-axis-track"></div>`;
+      const track = ax.querySelector(".v4-axis-track");
+      cfg.ticks.forEach(t => {
+        const sp = document.createElement("span");
+        sp.className = "v4-axis-tick" + (t === 0 ? " first" : "");
+        sp.style.left = ((t / cfg.max) * 100) + "%";
+        sp.textContent = t + cfg.suffix;
+        track.appendChild(sp);
+      });
+      cfg.chartEl.appendChild(ax);
+    }
+
+    buildV4Panel({
+      legendEl: document.getElementById("v4-legend-a"),
+      chartEl: document.getElementById("v4-chart-a"),
+      colors: { "深度潜空间压缩": "#1A73E8", "步数蒸馏 + 系统引擎": "#12B5CB", "低比特量化": "#FA903E", "前瞻特征缓存": "#81C995" },
+      max: 58, ticks: [0, 10, 20, 30, 40, 50, 58], unit: "加速倍率 (×)", suffix: "×",
+      data: [
+        { label: "DC-Gen f64 (FLUX.1-Krea 4K, H100)", val: 53.0, fmt: "53.0×", cat: "深度潜空间压缩", detail: "将潜空间从 SD-VAE-f8 / DC-AE-f32 深度压缩至 DC-AE-f64，在 H100 上 4K 生成延迟降低 53×，后训练成本仅 40 H100 GPU 天。" },
+        { label: "LightX2V (Qwen-Image-Edit-2511 全栈)", val: 42.55, fmt: "42.55×", cat: "步数蒸馏 + 系统引擎", detail: "结合扩散蒸馏与推理引擎优化，DiT NFE 减少 25×、整体提速 42.55×；原生支持 NVIDIA、海光、沐曦、昇腾与寒武纪多芯片。" },
+        { label: "SVDQuant W4A4 (FLUX.1 端到端)", val: 8.70, fmt: "8.70×", cat: "低比特量化", detail: "低秩分支吸收激活离群值实现 4-bit 权重与激活量化；DiT 显存降低 3.5× 至 6.5 GiB，端到端耗时 12.9 s（8.7× 提速）。" },
+        { label: "L2P 线性预测 (Qwen-Image 缓存)", val: 7.18, fmt: "7.18×", cat: "前瞻特征缓存", detail: "用可学习的逐时间步线性权重替代手工公式；单张 A100 约 20 秒完成校准，在 Qwen-Image 及 Lightning 上最高 7.18× 加速。" },
+        { label: "Spectrum 切比雪夫预测 (FLUX.1)", val: 4.79, fmt: "4.79×", cat: "前瞻特征缓存", detail: "首个频域扩散特征预测框架，以切比雪夫多项式作为基函数降低外推误差，在 FLUX.1 上无显著画质衰减实现 4.79× 提速。" },
+        { label: "L2P 线性预测 (FLUX.1-dev)", val: 4.15, fmt: "4.15×", cat: "前瞻特征缓存", detail: "在 FLUX.1-dev 上实现 4.55× FLOPs 削减与 4.15× 延迟提速，保持 31.46 PSNR 高保真度，仅需单 A100 约 20 秒校准。" },
+        { label: "TC-Padé 帕德残差预测 (FLUX.1-dev)", val: 2.88, fmt: "2.88×", cat: "前瞻特征缓存", detail: "基于帕德逼近预测高相似度特征残差；20 步采样下于 FLUX.1-dev 提速 2.88×，FID 损失仅 3%。" }
+      ]
+    });
+
+    buildV4Panel({
+      legendEl: document.getElementById("v4-legend-b"),
+      chartEl: document.getElementById("v4-chart-b"),
+      colors: { "数据中心 GPU": "#1A73E8", "手机端侧": "#F538A0", "消费级 GPU": "#12B5CB", "云端托管 API": "var(--tier-api)" },
+      max: 10, ticks: [0, 2, 4, 6, 8, 10], unit: "单图端到端耗时 (s)", suffix: " s",
+      data: [
+        { label: "GB300 NVFP4 · FLUX 3 Klein (16步, 1K)", val: 0.55, fmt: "0.55 s", cat: "数据中心 GPU", detail: "FLUX 3 Klein 5.6B 步数蒸馏版在 Blackwell GB300 NVFP4 下的实测生成耗时（1024×1024，16 步）；叠加 LoRA 仅增加约 5% 耗时。" },
+        { label: "iPhone 16 Pro Max · SnapGen (379M, 1K)", val: 1.40, fmt: "1.40 s", cat: "手机端侧", detail: "面向移动端重构 UNet（372M）与 1.38M 轻量解码器（体积缩小 35.9×、提速 54.4×），1024×1024 本地耗时约 1.4 s，GenEval 达 0.66。" },
+        { label: "H100 · FLUX 3 Klein 蒸馏版 (16步, 1K)", val: 2.00, fmt: "2.00 s", cat: "数据中心 GPU", detail: "默认 16 步且无需 CFG，采用 Qwen3-VL 文本编码器与 5+28 层双阶段 Transformer，H100 生成 1024×1024 约 2.0 s。" },
+        { label: "iPhone · DreamLite (4步 统一生图/编辑)", val: 3.52, fmt: "3.52 s", cat: "手机端侧", detail: "官方 4 步蒸馏移动端统一模型，同时覆盖文生图与图像编辑，在 iPhone 上平均耗时 3.52 s，画质与任务覆盖优于 Mobile-O。" },
+        { label: "RTX 5090 ComfyUI · FLUX 3 Klein (16步, 1K)", val: 4.00, fmt: "4.00 s", cat: "消费级 GPU", detail: "消费级旗舰显卡通过 ComfyUI 运行 16 步蒸馏版约 4.0 s；FP8 权重仅 5.6 GB，INT8 版本最低可在 8 GB 显存显卡运行。" },
+        { label: "iPhone · Mobile-O (20步 SANA线性注意力)", val: 4.06, fmt: "4.06 s", cat: "手机端侧", detail: "采用 20 步采样，其中 SANA 线性注意力模块部分计算使用 FP32，在 iPhone 端侧实测平均延迟为 4.06 s。" },
+        { label: "BFL 云端 API 中位数 · FLUX 3 Klein (1MP)", val: 4.54, fmt: "4.54 s", cat: "云端托管 API", detail: "Black Forest Labs 官方托管 API 1MP 文生图端到端中位延迟 4.54 s（包含网络与排队开销；同接口图像编辑中位数为 7.18 s）。" },
+        { label: "RTX 4070 ComfyUI · FLUX 3 Klein (16步, 1K)", val: 8.90, fmt: "8.90 s", cat: "消费级 GPU", detail: "主流消费级显卡 ComfyUI 实测低于 9 秒（8.9 s）；借助 INT8 构建，仅需 8 GB 显存即可在本地部署运行。" }
+      ]
+    });
+  })();
+
+  /* ==================== VIZ 5: T2I-CoReBench Dumbbell + Heatmap ==================== */
+  const V5_MODELS = [
+    { model: "Nano Banana 2", open: false, comp: 89.8, reas: 83.1, overall: 85.3, MI: 92.6, MA: 85.1, MR: 83.8, TR: 97.5, LR: 92.8, BR: 75.6, HR: 79.2, PR: 88.3, GR: 91.3, AR: 84.6, CR: 79.7, RR: 73.3 },
+    { model: "Nano Banana Pro", open: false, comp: 89.7, reas: 82.7, overall: 85.0, MI: 91.9, MA: 85.5, MR: 83.4, TR: 98.1, LR: 90.8, BR: 73.6, HR: 77.8, PR: 90.7, GR: 90.4, AR: 84.2, CR: 77.0, RR: 76.7 },
+    { model: "GPT-Image-1.5", open: false, comp: 85.5, reas: 74.6, overall: 78.2, MI: 87.0, MA: 83.4, MR: 76.9, TR: 94.7, LR: 62.2, BR: 67.0, HR: 72.2, PR: 90.8, GR: 83.9, AR: 84.5, CR: 77.5, RR: 59.0 },
+    { model: "Seedream 4.5", open: false, comp: 88.3, reas: 71.3, overall: 77.0, MI: 92.0, MA: 87.1, MR: 77.7, TR: 96.2, LR: 71.1, BR: 58.3, HR: 64.5, PR: 87.6, GR: 87.9, AR: 76.9, CR: 73.5, RR: 50.9 },
+    { model: "Seedream 4.0", open: false, comp: 86.1, reas: 69.9, overall: 75.3, MI: 91.5, MA: 84.5, MR: 75.0, TR: 93.6, LR: 76.3, BR: 54.1, HR: 60.7, PR: 85.8, GR: 85.9, AR: 77.1, CR: 71.6, RR: 47.9 },
+    { model: "FLUX.2-dev", open: true, comp: 84.7, reas: 54.2, overall: 64.4, MI: 89.5, MA: 83.4, MR: 72.7, TR: 93.3, LR: 48.4, BR: 33.5, HR: 53.4, PR: 83.1, GR: 62.3, AR: 64.3, CR: 62.1, RR: 26.9 },
+    { model: "Qwen-Image-2512", open: true, comp: 83.7, reas: 51.7, overall: 62.4, MI: 88.5, MA: 82.5, MR: 71.9, TR: 91.9, LR: 42.7, BR: 34.6, HR: 53.6, PR: 82.0, GR: 62.0, AR: 57.2, CR: 60.3, RR: 21.7 },
+    { model: "Z-Image", open: true, comp: 81.9, reas: 50.6, overall: 61.1, MI: 86.6, MA: 80.3, MR: 70.8, TR: 90.1, LR: 44.3, BR: 31.4, HR: 51.7, PR: 79.7, GR: 60.8, AR: 58.9, CR: 58.2, RR: 20.1 },
+    { model: "HunyuanImage-3.0", open: true, comp: 78.9, reas: 48.6, overall: 58.7, MI: 84.9, MA: 81.2, MR: 63.7, TR: 85.7, LR: 39.6, BR: 32.8, HR: 51.4, PR: 72.4, GR: 54.1, AR: 54.1, CR: 57.0, RR: 27.7 }
+  ];
+
+  const V5_COMP = [
+    { key: "MI", zh: "多实体构图", en: "Multi-Instance" },
+    { key: "MA", zh: "多属性绑定", en: "Multi-Attribute" },
+    { key: "MR", zh: "多关系布局", en: "Multi-Relation" },
+    { key: "TR", zh: "文本渲染", en: "Text Rendering" }
+  ];
+
+  const V5_REAS = [
+    { key: "LR", zh: "逻辑前提推理", en: "Logic Reasoning" },
+    { key: "BR", zh: "行为后果推理", en: "Behavioral Reasoning" },
+    { key: "HR", zh: "假设反事实推理", en: "Hypothetical Reasoning" },
+    { key: "PR", zh: "步骤程序推理", en: "Procedural Reasoning" },
+    { key: "GR", zh: "规则归纳推理", en: "Rule Induction" },
+    { key: "AR", zh: "类比推理", en: "Analogical Reasoning" },
+    { key: "CR", zh: "常识推理", en: "Commonsense Reasoning" },
+    { key: "RR", zh: "逆向推理", en: "Reverse Reasoning" }
+  ];
+
+  const V5_ALL = [...V5_COMP, ...V5_REAS];
+  const LIGHT_STOPS = [{ v: 20, c: "#F8FAFC" }, { v: 45, c: "#E8F0FE" }, { v: 68, c: "#9AC0FA" }, { v: 84, c: "#4285F4" }, { v: 100, c: "#174EA6" }];
+  const DARK_STOPS = [{ v: 20, c: "#1D2229" }, { v: 45, c: "#1E314D" }, { v: 68, c: "#1B4E91" }, { v: 84, c: "#1A73E8" }, { v: 100, c: "#669DF6" }];
+
+  function hexRgb(h) { const s = h.slice(1); return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]; }
+  function interpColor(stops, val) {
+    const v = Math.max(20, Math.min(100, val));
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (v >= stops[i].v && v <= stops[i + 1].v) {
+        const t = (v - stops[i].v) / (stops[i + 1].v - stops[i].v);
+        const a = hexRgb(stops[i].c), b = hexRgb(stops[i + 1].c);
+        const r = Math.round(a[0] + (b[0] - a[0]) * t), g = Math.round(a[1] + (b[1] - a[1]) * t), bl = Math.round(a[2] + (b[2] - a[2]) * t);
+        return { r, g, b: bl, css: `rgb(${r},${g},${bl})` };
+      }
+    }
+    const last = hexRgb(stops[stops.length - 1].c);
+    return { r: last[0], g: last[1], b: last[2], css: `rgb(${last[0]},${last[1]},${last[2]})` };
+  }
+
+  function contrastTxt(r, g, b, dark) {
+    const lum = [r, g, b].map(x => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2];
+    const wc = 1.05 / (L + 0.05), dc = (L + 0.05) / ((dark ? 0.008 : 0.012) + 0.05);
+    return wc >= dc ? "#FFFFFF" : (dark ? "#141414" : "#1B1C1D");
+  }
+
+  function renderV5Dumbbell() {
+    const min = 38, max = 97, span = max - min, ticks = [40, 50, 60, 70, 80, 90];
+    document.getElementById("v5-axis-hdr").innerHTML = ticks.map(t => `<span class="v5-axis-tick" style="left:${((t - min) / span) * 100}%;">${t}</span>`).join("");
+    const body = document.getElementById("v5-db-body");
+    let html = "";
+    V5_MODELS.forEach((m, idx) => {
+      if (idx === 5) html += `<div class="v5-sep"><div class="v5-sep-line"></div><span class="v5-sep-label">闭源前沿（上） / 开源权重（下）</span><div class="v5-sep-line"></div></div>`;
+      const cp = ((m.comp - min) / span) * 100, rp = ((m.reas - min) / span) * 100;
+      const delta = (m.reas - m.comp).toFixed(1), cls = m.open ? "open" : "closed";
+      const gl = ticks.map(t => `<div class="v5-gridline" style="left:${((t - min) / span) * 100}%;"></div>`).join("");
+      html += `
+        <div class="v5-db-row v5-db-item" data-idx="${idx}">
+          <div class="v5-model-label" title="${m.model}"><span>${m.model}</span>${m.open ? `<span class="v5-open-badge">开源</span>` : ""}</div>
+          <div class="v5-track">
+            ${gl}
+            <div class="v5-bar ${cls}" style="left:${Math.min(cp, rp)}%;width:${Math.abs(cp - rp)}%;"></div>
+            <div class="v5-delta ${cls}" style="left:${(cp + rp) / 2}%;">${delta}</div>
+            <div class="v5-dot reas" style="left:${rp}%;"></div>
+            <div class="v5-val reas" style="right:calc(${100 - rp}% + 8px);">${m.reas.toFixed(1)}</div>
+            <div class="v5-dot comp" style="left:${cp}%;"></div>
+            <div class="v5-val comp" style="left:calc(${cp}% + 8px);">${m.comp.toFixed(1)}</div>
+          </div>
+          <div class="v5-overall">${m.overall.toFixed(1)}</div>
+        </div>
+      `;
+    });
+    body.innerHTML = html;
+    body.querySelectorAll(".v5-db-item").forEach(row => {
+      row.addEventListener("mouseenter", e => {
+        const m = V5_MODELS[Number(row.dataset.idx)];
+        showTip(e, `
+          <div class="tt-header"><div class="tt-title">${m.model}</div><span class="tt-badge" style="background:rgba(255,255,255,0.16);color:#FFF;">${m.open ? "开源权重" : "闭源前沿"}</span></div>
+          <div class="tt-row"><span class="tt-key">构图均值</span><span class="tt-val">${m.comp.toFixed(1)}</span></div>
+          <div class="tt-row"><span class="tt-key">推理均值</span><span class="tt-val">${m.reas.toFixed(1)}</span></div>
+          <div class="tt-row"><span class="tt-key">构图—推理落差</span><span class="tt-val" style="color:#F28B82;">${(m.reas - m.comp).toFixed(1)} 分</span></div>
+          <div class="tt-row"><span class="tt-key">总分 (Overall)</span><span class="tt-val">${m.overall.toFixed(1)}</span></div>
+        `);
+      });
+      row.addEventListener("mousemove", moveTip);
+      row.addEventListener("mouseleave", hideTip);
+    });
+  }
+
+  function renderV5Heatmap() {
+    const dark = isDark();
+    const stops = dark ? DARK_STOPS : LIGHT_STOPS;
+    document.getElementById("v5-scale-bar").style.background = `linear-gradient(to right, ${stops.map(s => `${s.c} ${((s.v - 20) / 80) * 100}%`).join(", ")})`;
+
+    const grid = document.getElementById("v5-hm-grid");
+    let html = `<div></div><div class="v5-hm-ghdr comp">构图 4 维</div><div></div><div class="v5-hm-ghdr reas">推理 8 维</div><div></div>`;
+    V5_COMP.forEach(d => { html += `<div class="v5-hm-chdr" data-col="${d.key}" title="${d.zh}">${d.key}</div>`; });
+    html += `<div></div>`;
+    V5_REAS.forEach(d => { html += `<div class="v5-hm-chdr" data-col="${d.key}" title="${d.zh}">${d.key}</div>`; });
+
+    V5_MODELS.forEach((m, r) => {
+      if (r === 5) html += `<div class="v5-hm-sep"><div class="v5-hm-sep-line"></div></div>`;
+      html += `<div class="v5-hm-mcell" data-row="${r}" title="${m.model}"><span>${m.model}</span>${m.open ? `<span class="v5-open-badge">开源</span>` : ""}</div>`;
+      V5_COMP.forEach(d => {
+        const col = interpColor(stops, m[d.key]);
+        html += `<div class="v5-hm-cell" data-row="${r}" data-col="${d.key}" style="background:${col.css};color:${contrastTxt(col.r, col.g, col.b, dark)};">${m[d.key].toFixed(1)}</div>`;
+      });
+      html += `<div></div>`;
+      V5_REAS.forEach(d => {
+        const col = interpColor(stops, m[d.key]);
+        html += `<div class="v5-hm-cell" data-row="${r}" data-col="${d.key}" style="background:${col.css};color:${contrastTxt(col.r, col.g, col.b, dark)};">${m[d.key].toFixed(1)}</div>`;
+      });
+    });
+    grid.innerHTML = html;
+
+    const cells = grid.querySelectorAll(".v5-hm-cell");
+    const chdrs = grid.querySelectorAll(".v5-hm-chdr");
+    const mcells = grid.querySelectorAll(".v5-hm-mcell");
+    const topM = V5_MODELS[0];
+
+    cells.forEach(cell => {
+      cell.addEventListener("mouseenter", e => {
+        const r = cell.dataset.row, c = cell.dataset.col;
+        const m = V5_MODELS[Number(r)], dim = V5_ALL.find(x => x.key === c);
+        const val = m[c], diff = val - topM[c];
+        cells.forEach(el => {
+          el.classList.toggle("active-cell", el === cell);
+          el.classList.toggle("dimmed", el !== cell && el.dataset.row !== r && el.dataset.col !== c);
+        });
+        chdrs.forEach(h => h.classList.toggle("active-col", h.dataset.col === c));
+        mcells.forEach(l => l.classList.toggle("active-row", l.dataset.row === r));
+
+        const gapHtml = Number(r) === 0
+          ? `<div class="tt-delta better">榜首基准 (Rank 1)</div>`
+          : `<div class="tt-delta ${diff >= 0 ? "better" : "higher"}">${diff > 0 ? "+" : ""}${diff.toFixed(1)} 分 (vs Nano Banana 2: ${topM[c].toFixed(1)})</div>`;
+        showTip(e, `
+          <div class="tt-header"><div class="tt-title">${m.model} · ${dim.key}</div><span class="tt-badge" style="background:rgba(255,255,255,0.16);color:#FFF;">${val.toFixed(1)}</span></div>
+          <div class="tt-note" style="margin-top:0;">${dim.zh} / ${dim.en}</div>
+          ${gapHtml}
+        `);
+      });
+      cell.addEventListener("mousemove", moveTip);
+      cell.addEventListener("mouseleave", () => {
+        cells.forEach(el => el.classList.remove("dimmed", "active-cell"));
+        chdrs.forEach(h => h.classList.remove("active-col"));
+        mcells.forEach(l => l.classList.remove("active-row"));
+        hideTip();
+      });
+    });
+  }
+
+  /* ==================== Theme Toggle, Resize & TOC Scroll Spy ==================== */
+  function renderDynamicCharts() {
+    renderV0Scatter();
+    renderV0Editing();
+    renderV5Heatmap();
+  }
+
+  renderV5Dumbbell();
+  renderDynamicCharts();
+
+  const themeBtn = document.getElementById("theme-toggle");
+  function syncThemeLabel() {
+    themeBtn.textContent = isDark() ? "切换浅色模式" : "切换深色模式";
+  }
+  syncThemeLabel();
+
+  themeBtn.addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    syncThemeLabel();
+    renderDynamicCharts();
+  });
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (!document.documentElement.hasAttribute("data-theme")) {
+        syncThemeLabel();
+        renderDynamicCharts();
+      }
+    });
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      renderV0Scatter();
+      renderV0Editing();
+    }).observe(document.getElementById("v0-scatter-wrap"));
+  } else {
+    window.addEventListener("resize", () => { renderV0Scatter(); renderV0Editing(); });
+  }
+
+  // Active TOC highlight on scroll
+  const tocLinks = Array.from(document.querySelectorAll(".toc-link"));
+  const sections = tocLinks.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  function updateToc() {
+    let current = sections[0];
+    const offset = 110;
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= offset) current = sec;
+    }
+    tocLinks.forEach(a => a.classList.toggle("active", current && a.getAttribute("href") === "#" + current.id));
+  }
+  window.addEventListener("scroll", updateToc, { passive: true });
+  updateToc();
+})();
+</script>
+</body>
+</html>
