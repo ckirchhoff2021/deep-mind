@@ -63,7 +63,7 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
     script = {
         "art_anchor": "3D卡通风格",
         "style_anchor": "暖色调",
-        "characters": [{"name": "阿青", "appearance": "青衣少年", "tag": "剑眉"}],
+        "characters": [{"name": "阿青", "appearance": "青衣少年", "tag": "剑眉", "voice_hint": "清朗少年音"}],
         "shots": [
             {
                 "index": 1,
@@ -71,6 +71,7 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
                 "scene": "雨夜茶馆",
                 "action": "阿青落子微笑",
                 "emotion": "从容",
+                "sound": "细雨敲窗与棋子落盘声",
                 "duration": 6,
                 "characters": ["阿青"],
                 "dialogues": [{"character": "阿青", "text": "这一步你输了", "start_offset": 2.0}],
@@ -79,6 +80,9 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
     }
     shots = build_shot_prompts(script)
     assert "这一步你输了" in shots[0]["prompt"]
+    assert "清朗少年音" in shots[0]["prompt"]
+    assert "细雨敲窗与棋子落盘声" in shots[0]["prompt"]
+    assert "原生人声对白" in shots[0]["prompt"]
 
     # Simulate level 0 POLICY_VIOLATION -> level 1 cartoonized ref -> level 2 text-only success
     ref_img = tmp_path / "ref_hero.jpg"
@@ -103,8 +107,17 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
     calls = []
 
     class FakeVC:
-        def generate(self, prompt, images=None, ratio="16:9", duration=6, resolution="720p", output_path=None):
-            calls.append({"images": images, "prompt": prompt})
+        def generate(
+            self,
+            prompt,
+            images=None,
+            generate_audio=True,
+            ratio="16:9",
+            duration=6,
+            resolution="720p",
+            output_path=None,
+        ):
+            calls.append({"images": images, "prompt": prompt, "generate_audio": generate_audio})
             if len(calls) < 3:
                 raise MediaCLIError("PrivacyInformation", code="POLICY_VIOLATION", exit_code=EXIT_API)
             Path(output_path).write_bytes(b"0" * 200_000)
@@ -114,6 +127,7 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
     dest = _generate_single_shot(Settings(), project, tmp_path, shot, FakeVC())  # type: ignore[arg-type]
     assert dest.is_file()
     assert len(calls) == 3
+    assert all(c["generate_audio"] is True for c in calls)
     assert calls[0]["images"] == [str(ref_img)]
     assert calls[1]["images"] == [str(tmp_path / "characters" / "ref_阿青_toon.jpg")]
     assert calls[2]["images"] is None

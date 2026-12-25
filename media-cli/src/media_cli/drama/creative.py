@@ -1,4 +1,4 @@
-"""Drama scriptwriting, art-style anchors, voice matching, and Seedance shot prompt builder."""
+"""Drama scriptwriting, art-style anchors, and Seedance native-audio shot prompt builder."""
 from __future__ import annotations
 
 import json
@@ -187,6 +187,7 @@ SCRIPT_SYSTEM = """你是资深剧情短视频编剧，精通短片创作与 AI 
 4. 分镜节奏：每段建议 6 秒（高潮可 8 秒），含场景建立(0-2s) + 人物表演与对白(2-6s)，动作具体且有明确运镜。
 5. 对白自然简短：每句不超过 20 字，通过自然对话推进剧情，避免说教。
 6. 审核规避：不写血腥暴力直白打斗，改为“对峙/切磋/剑舞交错/张力氛围”。
+7. 原生音频设计：本短剧使用 Seedance 视频原生音频（不使用外部 TTS 配音）。每个角色需给出稳定的自然语言音色特征（voice_hint），每个镜头需给出贴合场景的环境音/音效提示（sound），让对白、口型与环境声自然融合。
 
 只输出一个合法 JSON 对象（不要 markdown 代码块，不要其他解释）：
 {
@@ -203,7 +204,7 @@ SCRIPT_SYSTEM = """你是资深剧情短视频编剧，精通短片创作与 AI 
       "appearance": "完整外观描述",
       "tag": "记忆点标签",
       "gender": "男|女",
-      "voice_hint": "音色建议（与gender一致）"
+      "voice_hint": "自然语言音色特征（如：清朗少年音/低沉磁性男声/温柔清脆少女声，供视频原生音频保持角色声线一致）"
     }
   ],
   "shots": [
@@ -216,6 +217,7 @@ SCRIPT_SYSTEM = """你是资深剧情短视频编剧，精通短片创作与 AI 
       "characters": ["出场角色名"],
       "action": "人物动作、表情变化、对白表演与镜头运动",
       "emotion": "情绪标签",
+      "sound": "环境音与音效提示（如：细雨敲窗、茶水倾注、微风拂叶）",
       "dialogues": [
         {"character": "角色名", "text": "简短自然对白", "start_offset": 2.0}
       ]
@@ -320,8 +322,7 @@ def generate_script(
     data = call_brain_json(settings, SCRIPT_SYSTEM, user_prompt)
     data["art_anchor"] = anchor
     data["theme_type"] = theme["label"]
-    for c in data.get("characters", []):
-        c["voice_type"] = pick_voice(c.get("voice_hint", ""), c.get("gender", ""))
+    data["audio_mode"] = "seedance_native"
     return data
 
 
@@ -359,18 +360,30 @@ def build_shot_prompts(script_data: dict[str, Any]) -> list[dict[str, Any]]:
                 char_notes.append(f"{cn}（{app[:56]}）")
 
         dialogues = [d for d in shot.get("dialogues", []) if (d.get("text") or "").strip()]
+        sound = (shot.get("sound") or "").strip()
         t_mid = min(2, max(1, dur // 3))
         if dialogues:
             dl_parts = []
             for d in dialogues:
                 off = min(max(0.5, float(d.get("start_offset") or t_mid)), max(1.0, dur - 1.5))
-                dl_parts.append(f"第{off:.1f}秒，{d['character']}以{emotion}语气自然说出：「{d['text'].strip()}」")
+                speaker = d["character"]
+                voice_hint = (char_objs.get(speaker, {}).get("voice_hint") or "").strip()
+                speaker_desc = f"{speaker}（{voice_hint}）" if voice_hint else speaker
+                dl_parts.append(f"第{off:.1f}秒，{speaker_desc}以{emotion}语气自然说出：「{d['text'].strip()}」")
             timeline = (
                 f"0-{t_mid}秒：{scene}，{camera or '平稳推进构图'}；"
                 f"{t_mid}-{dur}秒：{action}；" + "；".join(dl_parts)
             )
+            if sound:
+                audio_note = f"音频要求：同步生成清晰自然的原生人声对白（口型自然贴合）与环境音效（{sound}）"
+            else:
+                audio_note = "音频要求：同步生成清晰自然的原生人声对白（口型自然贴合）与贴合场景的环境氛围音"
         else:
             timeline = f"0-{t_mid}秒：{scene}，{camera or '镜头平稳建立场景'}；{t_mid}-{dur}秒：{action}"
+            if sound:
+                audio_note = f"音频要求：同步生成贴合场景的自然环境音效（{sound}）"
+            else:
+                audio_note = "音频要求：同步生成贴合场景的自然环境音效与氛围声"
 
         style_head = art_anchor
         if style_anchor and style_anchor not in art_anchor:
@@ -381,6 +394,7 @@ def build_shot_prompts(script_data: dict[str, Any]) -> list[dict[str, Any]]:
             "，".join(img_bindings),
             "；".join(char_notes),
             timeline,
+            audio_note,
             f"整体情绪氛围：{emotion}，画面稳定无闪烁变形，电影级光影质感",
         ]
         shot["prompt"] = "。".join(x for x in parts if x) + "。"
@@ -402,9 +416,10 @@ def render_script_md(script_data: dict[str, Any]) -> str:
         "|---|---|---|---|---|",
     ]
     for c in script_data.get("characters", []):
+        voice_desc = c.get("voice_hint") or c.get("voice_type", "")
         lines.append(
             f"| {c.get('name', '')} | {c.get('role', '')} | {c.get('tag', '')} | "
-            f"{c.get('voice_type', '')} | {c.get('appearance', '')} |"
+            f"{voice_desc} | {c.get('appearance', '')} |"
         )
     lines += ["", "## 分镜剧本", ""]
     for s in script_data.get("shots", []):
@@ -414,6 +429,8 @@ def render_script_md(script_data: dict[str, Any]) -> str:
             f"- **角色**：{'、'.join(s.get('characters', []))}",
             f"- **动作**：{s.get('action', '')}",
         ]
+        if s.get("sound"):
+            lines.append(f"- **音效**：{s.get('sound', '')}")
         for d in s.get("dialogues", []):
             lines.append(f"- **{d.get('character', '')}**（{d.get('start_offset', 2)}s）：{d.get('text', '')}")
         lines.append("")

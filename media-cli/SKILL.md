@@ -92,17 +92,18 @@ Default model is **`seedance2.6`** (use `--resolution 720p` or `1080p`; `480p` i
 
 ## Short Drama Pipeline (`media-cli drama`)
 
+Short drama uses **Seedance native audio** (`generate_audio=True` with voice timbre + dialogue + ambient SFX prompts) instead of external TTS, so dialogue, lip-sync, and scene sound effects blend naturally.
+
 ```bash
 # Step-by-step (recommended so you can inspect script / redo shots)
 media-cli drama new "雨夜茶馆里两位退休侠客的最后一次对弈" --shots 6 --style gufeng --art-style 3d_cartoon --model seedance2.6 --json
-media-cli drama voices <project_id> --json
 media-cli drama gen <project_id> --json
 media-cli drama compose <project_id> --auto-bgm --json
 
 # Redo single shot or character portrait with feedback
 media-cli drama redo <project_id> --shot 3 --feedback "镜头更靠近人物表情" --json
 
-# One-shot full pipeline
+# One-shot full pipeline (new -> gen -> compose, Seedance native audio)
 media-cli drama run "赛博都市外卖员捡到一颗会说话的记忆芯片" --style kehuan --art-style anime --json
 ```
 

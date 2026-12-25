@@ -1,4 +1,4 @@
-"""End-to-end short drama state machine: new -> voices -> gen (3-level fallback) -> redo -> compose."""
+"""End-to-end short drama state machine: new -> gen (Seedance native audio, 3-level fallback) -> redo -> compose."""
 from __future__ import annotations
 
 import json
@@ -12,8 +12,6 @@ from pathlib import Path
 from typing import Any
 
 from media_cli.audio.bgm import generate_bgm
-from media_cli.audio.cosyvoice import clone_voice
-from media_cli.audio.tts_online import synthesize_online
 from media_cli.core.config import Settings
 from media_cli.core.ffmpeg import has_audio_stream, probe_duration, require_ffmpeg
 from media_cli.core.output import (
@@ -125,7 +123,7 @@ def create_drama(
 ) -> dict[str, Any]:
     pid = _new_pid(name or concept[:8])
     base = Path(out_dir).expanduser().resolve() if out_dir else (drama_root(settings) / pid)
-    for sub in ("characters", "voices", "segments"):
+    for sub in ("characters", "segments"):
         (base / sub).mkdir(parents=True, exist_ok=True)
 
     log(f"Creating drama project '{pid}' (shots={shots}, style={style}, art_style={art_style})...")
@@ -156,7 +154,6 @@ def create_drama(
         s["uid"] = "shot_" + uuid.uuid4().hex[:10]
         s["status"] = "pending"
         s["video_file"] = ""
-        s["voices"] = []
 
     project: dict[str, Any] = {
         "id": pid,
@@ -169,6 +166,7 @@ def create_drama(
         "style": style,
         "art_style": art_style,
         "video_model": settings.video_endpoint(video_model).alias,
+        "audio_mode": "seedance_native",
         "script": script_data,
         "shots": shot_list,
         "final_video": "",
@@ -185,82 +183,9 @@ def create_drama(
         "project_dir": str(base),
         "title": project["name"],
         "video_model": project["video_model"],
+        "audio_mode": "seedance_native",
         "characters": [c["name"] for c in script_data.get("characters", [])],
         "shot_count": len(shot_list),
-        "artifacts": artifacts,
-    }
-
-
-def _parse_voice_overrides(overrides: list[str] | None) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for item in overrides or []:
-        if "=" in item:
-            k, v = item.split("=", 1)
-            out[k.strip()] = v.strip()
-    return out
-
-
-def generate_drama_voices(
-    settings: Settings,
-    *,
-    project_id: str,
-    voice_overrides: list[str] | None = None,
-    force: bool = False,
-) -> dict[str, Any]:
-    project, base = load_project(settings, project_id)
-    voices_dir = base / "voices"
-    voices_dir.mkdir(exist_ok=True)
-    overrides = _parse_voice_overrides(voice_overrides)
-    chars = {c["name"]: c for c in project.get("script", {}).get("characters", [])}
-
-    for cname, spec in overrides.items():
-        if cname in chars:
-            chars[cname]["voice_type"] = spec
-
-    artifacts: list[dict[str, Any]] = []
-    generated_count = 0
-    for si, shot in enumerate(project.get("shots", []), start=1):
-        uid = shot.get("uid") or f"s{si:02d}"
-        entries = []
-        for di, d in enumerate(shot.get("dialogues", []), start=1):
-            char_name = d.get("character", "")
-            text = (d.get("text") or "").strip()
-            if not text:
-                continue
-            char = chars.get(char_name, {})
-            voice_spec = overrides.get(char_name) or char.get("voice_type", "ICL_zh_male_zhangjianxiake_tob")
-            use_clone = voice_spec.startswith("profile:")
-            ext = "wav" if use_clone else "mp3"
-            safe_c = re.sub(r"[^\w\u4e00-\u9fff-]+", "_", char_name or "speaker")
-            out_path = voices_dir / f"{uid}_d{di}_{safe_c}.{ext}"
-
-            if force or not (out_path.is_file() and out_path.stat().st_size > 100):
-                log(f"  Shot {si:02d} {char_name} ({voice_spec}): {text[:30]}")
-                if use_clone:
-                    prof_id = voice_spec.split(":", 1)[1].strip()
-                    clone_voice(settings, text=text, voice_profile=prof_id, output_path=out_path)
-                else:
-                    synthesize_online(settings, text=text, voice_type=voice_spec, output_path=out_path)
-                generated_count += 1
-
-            dur = probe_duration(out_path)
-            entries.append({
-                "character": char_name,
-                "text": text,
-                "voice_file": str(out_path),
-                "voice_spec": voice_spec,
-                "duration": round(dur, 2),
-                "start_offset": float(d.get("start_offset", 2.0)),
-            })
-            artifacts.append(make_artifact("audio", out_path, extra={"shot": si, "character": char_name, "duration_sec": dur}))
-        shot["voices"] = entries
-
-    project["status"] = "voiced"
-    save_project(settings, project)
-    return {
-        "project_id": project["id"],
-        "generated": generated_count,
-        "total_dialogues": len(artifacts),
         "artifacts": artifacts,
     }
 
@@ -309,6 +234,7 @@ def _generate_single_shot(
             vc.generate(
                 cur_prompt,
                 images=cur_imgs,
+                generate_audio=True,
                 ratio=project.get("ratio", "16:9"),
                 duration=dur,
                 resolution=project.get("resolution", "1080p"),
@@ -610,10 +536,11 @@ def drama_status(settings: Settings, project_id: str) -> dict[str, Any]:
         "title": p.get("name", ""),
         "status": p.get("status", ""),
         "video_model": p.get("video_model", ""),
+        "audio_mode": p.get("audio_mode", "seedance_native"),
         "art_style": p.get("art_style", ""),
         "final_video": p.get("final_video", ""),
         "characters": [
-            {"name": c.get("name"), "voice_type": c.get("voice_type"), "ref_image": c.get("ref_image")}
+            {"name": c.get("name"), "voice_hint": c.get("voice_hint", ""), "ref_image": c.get("ref_image")}
             for c in p.get("script", {}).get("characters", [])
         ],
         "shots": [
@@ -622,7 +549,6 @@ def drama_status(settings: Settings, project_id: str) -> dict[str, Any]:
                 "title": s.get("title"),
                 "status": s.get("status"),
                 "video_file": s.get("video_file"),
-                "voices": len(s.get("voices", [])),
                 "error": s.get("error", ""),
             }
             for s in p.get("shots", [])

@@ -71,10 +71,10 @@ ln -sf /Users/chenxiang/Downloads/Git/deep-mind/media-cli/bin/media-cli ~/.local
 |---|---|---|
 | **图像** | `media-cli image` | `generate`（Seedream 5.0 文生图/图生图/多图融合）、`edit`（点选/框选交互编辑）、`inpaint`（局部裁块重绘/物体移除）、`transfer`（风格/特征迁移 + 视觉读图）、`batch`（30 风格 + 预设批量）、`decompose`（图层拆分）、`polish`（零裁剪人像精修）、`superres`（CoreML Real-ESRGAN 4x 超分）、`describe`、`resize`、`contact-sheet` |
 | **视频** | `media-cli video` | `generate`（**默认 Seedance 2.6**，可 `--model seedance2.0` 切换；支持首尾帧/多参考图/参考视频/参考音频/`--no-wait` 异步）、`status`、`wait`、`batch`（`make`/`fill`/`scenes`）、`poster-video`、`concat` |
-| **短剧** | `media-cli drama` | `new`（创意→剧本+角色CG定妆照）、`voices`（多角色配音，支持在线音色与 `profile:<id>` 克隆音色）、`gen`（三级审核降级分镜视频，默认 Seedance 2.6）、`redo`（单镜/角色反馈重做）、`compose`（xfade + BGM 成片）、`run`、`list`、`status` |
+| **短剧** | `media-cli drama` | `new`（创意→剧本+原生音色/音效设计+角色CG定妆照）、`gen`（Seedance 原生音频 + 三级审核降级分镜视频，默认 Seedance 2.6）、`redo`（单镜/角色反馈重做）、`compose`（保留原生音频 + xfade + 可选 BGM 成片）、`run`、`list`、`status` |
 | **音频** | `media-cli audio` | `tts`（火山在线长文本分句合成）、`voices`（音色检索）、`clone`（本地 Apple MLX CosyVoice3/2 声音复刻，缺省 `--ref-text` 自动调用 SenseVoice 识别）、`convert`（声音转换）、`design`（本地 Qwen3-TTS 音色设计）、`profile`（复用克隆音色库）、`stt`（本地 SenseVoiceSmall 极速转写）、`analyze`（云端多模态音频理解）、`bgm`（程序化 BGM） |
 | **常驻服务** | `media-cli service` | `status` / `start` / `stop`（复用 `research-cli` 常驻 STT `:8101` 与 CosyVoice `:8102`，避免重复冷启动） |
-| **MCP** | `media-cli mcp` | stdio JSON-RPC 2.0 MCP Server（暴露 26 个多媒体工具） |
+| **MCP** | `media-cli mcp` | stdio JSON-RPC 2.0 MCP Server（暴露 25 个多媒体工具） |
 
 ## 常用示例
 
@@ -88,9 +88,8 @@ media-cli video generate --prompt "航拍雪山列车穿过云海" --ratio 16:9 
 media-cli video generate --model seedance2.0 --prompt "微风拂过稻田" --first-frame field.jpg --json
 media-cli video status <task_id> --download --json
 
-# 短剧创作（默认 Seedance 2.6）
+# 短剧创作（默认 Seedance 2.6 原生音频，不使用外部 TTS）
 media-cli drama new "茶馆里两位隐世高手以棋代剑" --shots 5 --style gufeng --art-style ink --json
-media-cli drama voices <project_id> --json
 media-cli drama gen <project_id> --json
 media-cli drama compose <project_id> --auto-bgm --json
 

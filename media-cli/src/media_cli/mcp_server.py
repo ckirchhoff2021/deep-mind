@@ -23,7 +23,6 @@ from media_cli.drama.pipeline import (
     create_drama,
     drama_status,
     generate_drama_segments,
-    generate_drama_voices,
 )
 from media_cli.image.batch import BUILTIN_STYLES, list_presets
 from media_cli.image.client import ImageClient
@@ -64,7 +63,8 @@ def build_capabilities_payload(settings: Settings, domain: str = "all") -> dict[
         }
     if domain in ("all", "drama"):
         caps["drama"] = {
-            "commands": ["new", "voices", "gen", "redo", "compose", "run", "list", "status"],
+            "commands": ["new", "gen", "redo", "compose", "run", "list", "status"],
+            "audio_mode": "seedance_native",
             "themes": sorted(THEMES.keys()),
             "art_styles": [{"id": s["id"], "label": s["label"], "desc": s["desc"]} for s in ART_STYLES],
         }
@@ -270,7 +270,7 @@ def _tool_specs() -> list[dict[str, Any]]:
         },
         {
             "name": "drama_new",
-            "description": "Create a short drama project: LLM script + CG character portraits + voice matching.",
+            "description": "Create a short drama project: LLM script (with Seedance native audio dialogue/SFX cues) + CG character portraits.",
             "inputSchema": {
                 "type": "object",
                 "required": ["concept"],
@@ -286,20 +286,8 @@ def _tool_specs() -> list[dict[str, Any]]:
             },
         },
         {
-            "name": "drama_voices",
-            "description": "Synthesize multi-character dialogue voices for a drama project (online TTS or profile:<id> cloned voice).",
-            "inputSchema": {
-                "type": "object",
-                "required": ["project_id"],
-                "properties": {
-                    "project_id": {"type": "string"},
-                    "voice_overrides": {"type": "array", "items": {"type": "string"}},
-                },
-            },
-        },
-        {
             "name": "drama_gen",
-            "description": "Generate shot video segments for a drama project with 3-level privacy fallback.",
+            "description": "Generate shot video segments with Seedance native audio (dialogue + ambience/SFX) and 3-level privacy fallback.",
             "inputSchema": {
                 "type": "object",
                 "required": ["project_id"],
@@ -312,7 +300,7 @@ def _tool_specs() -> list[dict[str, Any]]:
         },
         {
             "name": "drama_compose",
-            "description": "Assemble drama segments with xfade/acrossfade and optional BGM into final.mp4.",
+            "description": "Assemble drama segments preserving Seedance native audio with xfade/acrossfade and optional BGM into final.mp4.",
             "inputSchema": {
                 "type": "object",
                 "required": ["project_id"],
@@ -495,9 +483,6 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
                 art_style=args.get("art_style", DEFAULT_ART_STYLE),
                 video_model=args.get("model"),
             )
-        ),
-        "drama_voices": lambda: _mcp_wrap_artifacts(
-            generate_drama_voices(settings, project_id=args["project_id"], voice_overrides=args.get("voice_overrides"))
         ),
         "drama_gen": lambda: _mcp_wrap_artifacts(
             generate_drama_segments(settings, project_id=args["project_id"], video_model=args.get("model"), shot_indices=args.get("shots"))

@@ -42,12 +42,15 @@ def test_mcp_protocol_lifecycle_and_tools(tmp_path: Path, monkeypatch) -> None:
         "video_generate",
         "video_status",
         "drama_new",
+        "drama_gen",
+        "drama_compose",
         "audio_tts",
         "audio_clone",
         "audio_stt",
         "audio_bgm",
     ):
         assert expected in names
+    assert "drama_voices" not in names
 
     # 4. tools/call -> media_capabilities
     cap_resp = handle_jsonrpc_message(
