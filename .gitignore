@@ -1,0 +1,61 @@
+# macOS / Windows 系统文件
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# 本地环境变量与密钥配置（保留示例文件）
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python 缓存、测试与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv*/
+venv/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Node.js / 前端依赖与构建产物
+node_modules/
+.next/
+.nuxt/
+out/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# 日志与临时文件
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# 本地数据库文件
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
