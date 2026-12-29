@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -197,6 +198,7 @@ def _generate_single_shot(
     shot: dict[str, Any],
     vc: VideoClient,
     *,
+    prev_shot: dict[str, Any] | None = None,
     force: bool = False,
     feedback: str = "",
 ) -> Path:
@@ -216,14 +218,32 @@ def _generate_single_shot(
         if ri and os.path.exists(ri):
             char_refs.append((cn, ri))
 
+    # Plot-driven tail-frame propagation: only when script marks use_prev_tail_frame=True
+    tail_ref: str | None = None
+    if shot.get("use_prev_tail_frame") and prev_shot:
+        prev_vp = prev_shot.get("video_file", "")
+        if prev_vp and os.path.exists(prev_vp):
+            from media_cli.drama.review import extract_tail_frame
+
+            tail_dest = segs_dir / f"{uid}_prev_tail.jpg"
+            extracted = extract_tail_frame(prev_vp, tail_dest)
+            if extracted and extracted.is_file():
+                tail_ref = str(extracted)
+                shot["prev_tail_image"] = tail_ref
+
     art = get_art_style(project.get("art_style"))
     prompt = shot.get("prompt", "")
+    if tail_ref and "上一镜尾帧" not in prompt:
+        prompt = f"{prompt}。最后一张参考图为上一镜尾帧，请自然延续其场景光线、色调与人物站位。"
     if feedback.strip():
         prompt = f"{prompt}。本次画面调整要求：{feedback.strip()}。"
     dur = max(4, min(10, int(shot.get("duration") or 6)))
 
-    level = 0 if char_refs else 2  # 0=original ref, 1=re-cartoonized ref, 2=text-only
-    active_refs = [p for _, p in char_refs]
+    base_refs = [p for _, p in char_refs]
+    if tail_ref:
+        base_refs.append(tail_ref)
+    level = 0 if base_refs else 2  # 0=original ref, 1=re-cartoonized ref, 2=text-only
+    active_refs = list(base_refs)
     word_cleaned = False
     last_err: Exception | None = None
 
@@ -259,7 +279,7 @@ def _generate_single_shot(
                 active_refs = tooned
                 level = 1
                 continue
-            if exc.code == "POLICY_VIOLATION" and level == 1:
+            if exc.code == "POLICY_VIOLATION" and (level == 1 or (level == 0 and not char_refs)):
                 log(f"  Shot {shot.get('index')} still filtered; retrying text-only with CG prefix (level 2 fallback)...")
                 active_refs = []
                 level = 2
@@ -282,6 +302,10 @@ def generate_drama_segments(
     video_model: str | None = None,
     shot_indices: str | None = None,
     force: bool = False,
+    review: bool = True,
+    auto_fix: bool = True,
+    max_retries: int = 1,
+    min_score: float = 3.5,
 ) -> dict[str, Any]:
     project, base = load_project(settings, project_id)
     model_spec = video_model or project.get("video_model")
@@ -294,27 +318,128 @@ def generate_drama_segments(
 
     artifacts: list[dict[str, Any]] = []
     failed: list[dict[str, Any]] = []
-    for idx, shot in enumerate(project.get("shots", []), start=1):
+    shot_reviews: list[dict[str, Any]] = []
+    trans_reviews: list[dict[str, Any]] = []
+    audio_map: dict[int, dict[str, Any]] = {}
+    shots = project.get("shots", [])
+
+    for idx, shot in enumerate(shots, start=1):
         if wanted is not None and idx not in wanted:
             continue
-        log(f"Generating shot {idx:02d}/{len(project['shots'])}: {shot.get('title', '')} (model={vc.endpoint.alias})")
+        prev_shot = shots[idx - 2] if idx > 1 else None
+        log(f"Generating shot {idx:02d}/{len(shots)}: {shot.get('title', '')} (model={vc.endpoint.alias})")
         try:
-            dest = _generate_single_shot(settings, project, base, shot, vc, force=force)
+            dest = _generate_single_shot(settings, project, base, shot, vc, prev_shot=prev_shot, force=force)
+            if review:
+                from media_cli.drama.review import review_single_shot, review_transition
+
+                sr = review_single_shot(settings, project, base, shot, min_score=min_score)
+                tr: dict[str, Any] | None = None
+                if prev_shot and prev_shot.get("video_file") and os.path.exists(prev_shot["video_file"]):
+                    tr = review_transition(
+                        settings, project, base, prev_shot, shot,
+                        prev_audio_metrics=audio_map.get(idx - 1),
+                        curr_audio_metrics=sr.get("audio_metrics"),
+                        min_score=min_score,
+                    )
+
+                def _combined_score(s_rev: dict[str, Any], t_rev: dict[str, Any] | None) -> float:
+                    if t_rev is None:
+                        return float(s_rev["score"])
+                    return round((float(s_rev["score"]) + float(t_rev["smoothness_score"])) / 2.0, 2)
+
+                best_sr, best_tr = sr, tr
+                best_combined = _combined_score(sr, tr)
+                needs_fix = (not sr["passed"]) or (tr is not None and not tr["passed"])
+
+                if auto_fix and max_retries > 0 and needs_fix:
+                    vp = Path(dest)
+                    backup = vp.with_suffix(".prev_best.mp4")
+                    shutil.copy2(vp, backup)
+                    try:
+                        for attempt in range(1, max_retries + 1):
+                            fb_parts = [
+                                best_sr.get("redo_feedback") or "",
+                                (best_tr.get("redo_feedback") if best_tr else "") or "",
+                            ]
+                            fb = "；".join(p for p in fb_parts if p.strip()) or "优化人物一致性、原生对白清晰度以及与上一镜的衔接流畅度"
+                            log(f"  Inline auto-fix shot {idx:02d} (attempt {attempt}/{max_retries}): {fb[:70]}")
+                            _generate_single_shot(settings, project, base, shot, vc, prev_shot=prev_shot, force=True, feedback=fb)
+                            cand_sr = review_single_shot(settings, project, base, shot, min_score=min_score)
+                            cand_tr = (
+                                review_transition(
+                                    settings, project, base, prev_shot, shot,
+                                    prev_audio_metrics=audio_map.get(idx - 1),
+                                    curr_audio_metrics=cand_sr.get("audio_metrics"),
+                                    min_score=min_score,
+                                )
+                                if prev_shot and prev_shot.get("video_file") and os.path.exists(prev_shot["video_file"])
+                                else None
+                            )
+                            cand_score = _combined_score(cand_sr, cand_tr)
+                            if cand_score >= best_combined:
+                                best_sr, best_tr, best_combined = cand_sr, cand_tr, cand_score
+                                shutil.copy2(vp, backup)
+                            else:
+                                shutil.copy2(backup, vp)
+                            if best_sr["passed"] and (best_tr is None or best_tr["passed"]):
+                                break
+                    finally:
+                        if backup.exists():
+                            backup.unlink()
+
+                shot_reviews.append(best_sr)
+                audio_map[idx] = best_sr.get("audio_metrics", {})
+                if best_tr is not None:
+                    trans_reviews.append(best_tr)
+
             artifacts.append(make_artifact("video", dest, extra={"shot": idx, "duration_sec": probe_duration(dest)}))
         except Exception as exc:
             failed.append({"shot": idx, "error": str(exc)})
             log(f"  Shot {idx:02d} failed: {exc}")
         save_project(settings, project)
 
+    if review and (shot_reviews or trans_reviews):
+        scores = [s["score"] for s in shot_reviews] + [t["smoothness_score"] for t in trans_reviews]
+        overall = round(sum(scores) / len(scores), 2) if scores else 0.0
+        passed = all(s["passed"] for s in shot_reviews) and all(t["passed"] for t in trans_reviews)
+        review_file = base / "review.json"
+        review_payload = {
+            "project_id": project["id"],
+            "scope": "inline_gen",
+            "overall_score": overall,
+            "passed": passed,
+            "shots": shot_reviews,
+            "transitions": trans_reviews,
+        }
+        review_file.write_text(json.dumps(review_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        project["review"] = {
+            "overall_score": overall,
+            "passed": passed,
+            "review_file": str(review_file),
+            "transitions": [
+                {
+                    "from_shot": t["from_shot"],
+                    "to_shot": t["to_shot"],
+                    "smoothness_score": t["smoothness_score"],
+                    "compose_hint": t.get("compose_hint", {}),
+                }
+                for t in trans_reviews
+            ],
+        }
+
     project["status"] = "generated" if not failed else "partial"
     save_project(settings, project)
-    return {
+    out: dict[str, Any] = {
         "project_id": project["id"],
         "video_model": vc.endpoint.alias,
         "succeeded": len(artifacts),
         "failed": failed,
         "artifacts": artifacts,
     }
+    if review:
+        out["review"] = project.get("review")
+    return out
 
 
 def redo_drama_item(
@@ -354,7 +479,8 @@ def redo_drama_item(
             raise MediaCLIError(f"Shot index out of range: {shot_index}", code="INVALID_ARGS", exit_code=EXIT_USAGE)
         vc = VideoClient(settings, video_model or project.get("video_model"))
         shot = shots[shot_index - 1]
-        dest = _generate_single_shot(settings, project, base, shot, vc, force=True, feedback=feedback)
+        prev_shot = shots[shot_index - 2] if shot_index > 1 else None
+        dest = _generate_single_shot(settings, project, base, shot, vc, prev_shot=prev_shot, force=True, feedback=feedback)
         save_project(settings, project)
         return {
             "project_id": project["id"],
@@ -373,6 +499,7 @@ def compose_drama(
     bgm_file: str | None = None,
     auto_bgm: bool = False,
     bgm_volume: float = 0.22,
+    normalize_audio: bool = True,
     output_path: str | Path | None = None,
 ) -> dict[str, Any]:
     project, base = load_project(settings, project_id)
@@ -380,9 +507,30 @@ def compose_drama(
     W, H = DIM_MAP.get(project.get("ratio", "16:9"), (1920, 1080))
     fps = 24
 
-    shot_files = [s["video_file"] for s in project.get("shots", []) if s.get("video_file") and os.path.exists(s["video_file"])]
+    ready_shots = [s for s in project.get("shots", []) if s.get("video_file") and os.path.exists(s["video_file"])]
+    shot_files = [s["video_file"] for s in ready_shots]
     if not shot_files:
         raise MediaCLIError("No generated video segments found; run `drama gen` first.", code="NO_INPUTS", exit_code=EXIT_USAGE)
+
+    # Build per-cut xfade duration map from review compose_hints or script transition types
+    review_hint_map: dict[tuple[int, int], float] = {}
+    for tr in project.get("review", {}).get("transitions", []) or []:
+        xfd_v = (tr.get("compose_hint") or {}).get("xfd_sec")
+        if isinstance(xfd_v, (int, float)) and 0.05 <= float(xfd_v) <= 0.8:
+            review_hint_map[(int(tr.get("from_shot", 0)), int(tr.get("to_shot", 0)))] = float(xfd_v)
+
+    def _xfd_for_pair(idx_prev: int, idx_curr: int) -> float:
+        s_prev = ready_shots[idx_prev]
+        s_curr = ready_shots[idx_curr]
+        key = (int(s_prev.get("index") or idx_prev + 1), int(s_curr.get("index") or idx_curr + 1))
+        if key in review_hint_map:
+            return review_hint_map[key]
+        tr_type = str(s_curr.get("transition_from_prev") or "cut")
+        if tr_type == "scene_change":
+            return 0.55
+        if tr_type == "continuous":
+            return 0.25
+        return 0.35
 
     def _run(cmd: list[str]) -> None:
         proc = subprocess.run(cmd, capture_output=True, text=True)
@@ -407,6 +555,8 @@ def compose_drama(
                 f"fps={fps}",
             ]
             af: list[str] = []
+            if normalize_audio:
+                af.append("loudnorm=I=-16:TP=-1.5:LRA=11")
             if idx == 0:
                 vf.append(f"fade=in:0:{int(0.5 * fps)}")
                 af.append("afade=t=in:st=0:d=0.5")
@@ -437,10 +587,12 @@ def compose_drama(
             total_dur = durs[0]
             _run([ff, "-y", "-hide_banner", "-loglevel", "error", "-i", str(norm_clips[0]), "-c", "copy", str(cat_mp4)])
         else:
-            xfd = 0.6
-            offs = []
+            xfds: list[float] = []
+            offs: list[float] = []
             cum = durs[0]
             for i in range(1, len(norm_clips)):
+                xfd = min(_xfd_for_pair(i - 1, i), max(0.1, min(durs[i - 1], durs[i]) * 0.35))
+                xfds.append(xfd)
                 offs.append(max(0.1, cum - xfd))
                 cum += durs[i] - xfd
             total_dur = cum
@@ -452,8 +604,9 @@ def compose_drama(
             for i in range(1, len(norm_clips)):
                 ov = f"v{i}" if i < len(norm_clips) - 1 else "vo"
                 oa = f"a{i}" if i < len(norm_clips) - 1 else "ao"
-                fl.append(f"[{pv}][{i}:v]xfade=transition=fade:duration={xfd}:offset={offs[i-1]:.3f}[{ov}]")
-                fl.append(f"[{pa}][{i}:a]acrossfade=d={xfd}:c1=tri:c2=tri[{oa}]")
+                xfd = xfds[i - 1]
+                fl.append(f"[{pv}][{i}:v]xfade=transition=fade:duration={xfd:.2f}:offset={offs[i-1]:.3f}[{ov}]")
+                fl.append(f"[{pa}][{i}:a]acrossfade=d={xfd:.2f}:c1=tri:c2=tri[{oa}]")
                 pv, pa = ov, oa
             _run(
                 [ff, "-y", "-hide_banner", "-loglevel", "error", *inputs,
@@ -539,6 +692,7 @@ def drama_status(settings: Settings, project_id: str) -> dict[str, Any]:
         "audio_mode": p.get("audio_mode", "seedance_native"),
         "art_style": p.get("art_style", ""),
         "final_video": p.get("final_video", ""),
+        "review": p.get("review"),
         "characters": [
             {"name": c.get("name"), "voice_hint": c.get("voice_hint", ""), "ref_image": c.get("ref_image")}
             for c in p.get("script", {}).get("characters", [])

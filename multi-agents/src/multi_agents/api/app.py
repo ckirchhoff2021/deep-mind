@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,6 +14,7 @@ from multi_agents.api.routes_mlx import router as mlx_router
 from multi_agents.api.routes_sessions import router as sessions_router
 from multi_agents.api.routes_skills import router as skills_router
 from multi_agents.container import AppContainer
+from multi_agents.models import PlannerPreviewRequest
 from multi_agents.skills.tool_loader import BUILTIN_TOOL_METADATA
 
 
@@ -80,7 +81,39 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
                 {"id": "roundtable_debate", "name": "多轮圆桌讨论与交叉辩论"},
                 {"id": "free_chat", "name": "自由 @点名 协作群聊"},
                 {"id": "deepagents_supervisor", "name": "DeepAgents 原生 Supervisor 委派"},
+                {"id": "autonomous_plan", "name": "任务自动拆解 · 动态角色 · 里程碑自治执行"},
+                {"id": "topic_discussion", "name": "话题自动拆解 · 开场质询修订 · 分话题收敛"},
             ],
+        }
+
+    @app.post("/api/planner/preview")
+    async def planner_preview(req: PlannerPreviewRequest, request: Request) -> dict[str, Any]:
+        c: AppContainer = request.app.state.container
+        all_agents = c.store.list_agents()
+        if req.agent_ids:
+            selected = {a.id: a for a in all_agents}
+            unknown = [aid for aid in req.agent_ids if aid not in selected]
+            if unknown:
+                raise HTTPException(status_code=400, detail=f"参会角色不存在：{', '.join(unknown)}")
+            agents = [selected[aid] for aid in req.agent_ids]
+        else:
+            agents = all_agents
+        if not agents:
+            raise HTTPException(status_code=400, detail="至少需要一个可用角色才能生成计划。")
+        approved_tools = [t.name for t in c.store.list_external_tools() if t.status == "approved"]
+        plan, dynamic_roles = await c.planner.create_plan(
+            goal=req.goal,
+            existing_agents=agents,
+            skills=c.skill_registry.list_skills(),
+            knowledge_bases=c.kb_manager.list_kbs(),
+            approved_external_tools=approved_tools,
+            max_milestones=req.max_milestones,
+            max_topics=req.max_topics,
+        )
+        return {
+            "plan": plan.model_dump(),
+            "dynamic_roles": [role.model_dump() for role in dynamic_roles],
+            "agent_ids": list(dict.fromkeys([a.id for a in agents] + [r.id for r in dynamic_roles])),
         }
 
     app.include_router(agents_router, prefix="/api/agents", tags=["agents"])

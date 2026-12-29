@@ -1,0 +1,427 @@
+{
+  "summary": {
+    "n": 10,
+    "em": 0.4,
+    "f1": 0.6021,
+    "pass_rate": 0.6,
+    "evidence_recall": 0.85,
+    "full_evidence_rate": 0.8,
+    "avg_tool_calls": 2.7,
+    "duplicate_query_rate": 0.1,
+    "retrieval_error_rate": 0.2,
+    "reasoning_error_rate": 0.2,
+    "comparison_em": 0.6667,
+    "comparison_f1": 0.6667,
+    "comparison_ev_recall": 1.0,
+    "bridge_em": 0.2857,
+    "bridge_f1": 0.5744,
+    "bridge_ev_recall": 0.7857,
+    "mode": "agent",
+    "adapter_path": null,
+    "elapsed_sec": 151.65
+  },
+  "details": [
+    {
+      "task_id": "5a893fc855429951533612f0",
+      "q_type": "comparison",
+      "question": "Are the Chien Français Blanc et Orange and Cretan Hound both used for hunting in packs?",
+      "gold_answer": "no",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Chien Français Blanc et Orange",
+        "Chien Français Blanc et Noir",
+        "Grand Anglo-Français Blanc et Orange",
+        "Cretan Hound",
+        "Warren Hound",
+        "Andalusian Hound"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "duplicate_query",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Chien Français Blanc et Orange hunting pack",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nChien Français Blanc et Orange hunting pack\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nCretan Hound hunting pack\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Cretan Hound pack hunting",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCretan Hound pack hunting\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Cretan Hound pack hunting",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCretan Hound pack hunting\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Cretan Hound pack hunting",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCretan Hound pack hunting\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a81a2705542990a1d231e30",
+      "q_type": "bridge",
+      "question": "Which is farther north, Wynantskill, New York or Hannaford Brothers Company?",
+      "gold_answer": "Hannaford",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Wynantskill, New York",
+        "Lake Wayne",
+        "New Creek Mountain",
+        "Hannaford Brothers Company",
+        "Big Daddy's Restaurants",
+        "J. B. Hanauer",
+        "HNA Infrastructure Investment Group",
+        "Ford Motor Company"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Wynantskill New York latitude",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWynantskill New York latitude\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nHannaford Brothers Company location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Hannaford Brothers Company New York",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHannaford Brothers Company New York\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Hannaford Brothers Company headquarters latitude",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHannaford Brothers Company headquarters latitude\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Wynantskill New York latitude",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWynantskill New York latitude\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nHannaford Brothers Company headquarters latitude\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adf9ee75542992d7e9f93c0",
+      "q_type": "bridge",
+      "question": "How many households does the network that Di-Gata Defenders plays on in South Africa reach?",
+      "gold_answer": "1.5 million households",
+      "pred_answer": "1.5 million",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Di-Gata Defenders",
+        "Daggakraal",
+        "Dialog TV",
+        "Nickelodeon (Africa)",
+        "Nick Jr.",
+        "Big Brother Naija"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Di-Gata Defenders South Africa network",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDi-Gata Defenders South Africa network\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Nickelodeon Africa households South Africa",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nNickelodeon Africa households South Africa\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>1.5 million</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8e4e7855429917b4a5bd92",
+      "q_type": "comparison",
+      "question": "Are both Papa John's Pizza and Papa Gino's specialized in Pizza?",
+      "gold_answer": "yes",
+      "pred_answer": "Yes",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Papa John's Pizza",
+        "PJI",
+        "Papa's Tomato Pies",
+        "Papa Gino's",
+        "Gino's Pizza and Spaghetti",
+        "LaRosa's Pizzeria"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Papa John's Pizza specialty",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPapa John's Pizza specialty\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nPapa Gino's specialty\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Papa Gino's restaurant type",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPapa Gino's restaurant type\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Yes</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8cc8c2554299441c6b9efc",
+      "q_type": "bridge",
+      "question": "When did the author of the book One More River is based on win the Nobel Prize?",
+      "gold_answer": "1932",
+      "pred_answer": "1932",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "One More River",
+        "Young Pioneers (novel)",
+        "Ready or Not (novel)",
+        "John Galsworthy",
+        "Nobel Prize in Literature",
+        "Nobel Prize in Physics"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "One More River book",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nOne More River book\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "John Galsworthy Nobel Prize",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohn Galsworthy Nobel Prize\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>1932</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab21682554299722f9b4ca9",
+      "q_type": "bridge",
+      "question": "When was the cast member in the title role \"The Real Housewives of Beverly Hills\" and her staff at Vanderpump's West Hollywood, California, restaurant SUR born?",
+      "gold_answer": "born 15 September 1960",
+      "pred_answer": "15 September 1960",
+      "em": 0.0,
+      "f1": 0.8571,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Lisa Vanderpump",
+        "Vanderpump Rules",
+        "List of Vanderpump Rules episodes"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Real Housewives of Beverly Hills cast member Vanderpump's West Hollywood",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Real Housewives of Beverly Hills cast member Vanderpump's West Hollywood\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>15 September 1960</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7efa7a55429930675135ea",
+      "q_type": "bridge",
+      "question": "How did the prominent member of the Astor family who was a lieutenant colonel in the Spanish-American War die?",
+      "gold_answer": "perished on the RMS \"Titanic\"",
+      "pred_answer": "He died in the sinking of the RMS Titanic.",
+      "em": 0.0,
+      "f1": 0.3636,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "John Jacob Astor IV",
+        "John Jacob Astor III",
+        "William Waldorf Astor",
+        "John Jacob Astor VI"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Astor family lieutenant colonel Spanish-American War",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAstor family lieutenant colonel Spanish-American War\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "John Jacob Astor IV death cause",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohn Jacob Astor IV death cause\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>He died in the sinking of the RMS Titanic.\n</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab8338155429919ba4e2260",
+      "q_type": "bridge",
+      "question": "What is the name of a member of the North Melbourne Football Club, whose brother Rob has starred in Bridgetowns Cricket Clubs Premiership in 2016/7?",
+      "gold_answer": "Mark Andrew Brayshaw",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [
+        "2016 Premier League Darts",
+        "2017 Premier League Darts",
+        "2015 Premier League Darts",
+        "Brooklyn Cyclones",
+        "Princeton Rays",
+        "Grimsby Town F.C.",
+        "Justin Smith (rugby league)"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Bridgetowns Cricket Club 2016/7 premiership",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBridgetowns Cricket Club 2016/7 premiership\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Bridgetowns Cricket Club",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBridgetowns Cricket Club\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Rob Bridgetowns Cricket Club",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRob Bridgetowns Cricket Club\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Justin Smith North Melbourne Football Club",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJustin Smith North Melbourne Football Club\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab9812d554299753720f821",
+      "q_type": "comparison",
+      "question": "Are Mauritz Stiller and Johannes Grenzfurthner both of the same nationality?",
+      "gold_answer": "no",
+      "pred_answer": "no",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mauritz Stiller",
+        "Markus Hinterhäuser",
+        "Dave Murray (musician)",
+        "Johannes Grenzfurthner",
+        "Soviet Unterzoegersdorf",
+        "Gottfried von der Goltz",
+        "Maja Ivarsson"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Mauritz Stiller nationality",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMauritz Stiller nationality\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohannes Grenzfurthner nationality\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Johannes Grenzfurthner nationality",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohannes Grenzfurthner nationality\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Mauritz Stiller nationality Finnish-Swedish",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMauritz Stiller nationality Finnish-Swedish\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>no</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae37d265542994393b9e6e7",
+      "q_type": "bridge",
+      "question": "Which of the people featured on Wall of Fame is the daughter of Bernie Ecclestone?",
+      "gold_answer": "Tamara Ecclestone",
+      "pred_answer": "Tamara Ecclestone",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Tamara Ecclestone",
+        "Slavica Ecclestone",
+        "Alexandra Aitken",
+        "Wall of Fame (game show)"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Bernie Ecclestone daughter",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBernie Ecclestone daughter\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Wall of Fame Bernie Ecclestone",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWall of Fame Bernie Ecclestone\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Wall of Fame Tamara Ecclestone",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWall of Fame Tamara Ecclestone\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>Tamara Ecclestone</answer>"
+        }
+      ]
+    }
+  ]
+}

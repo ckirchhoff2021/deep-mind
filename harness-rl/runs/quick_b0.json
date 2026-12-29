@@ -1,0 +1,245 @@
+{
+  "summary": {
+    "n": 10,
+    "em": 0.3,
+    "f1": 0.34,
+    "pass_rate": 0.3,
+    "evidence_recall": 0.0,
+    "full_evidence_rate": 0.0,
+    "avg_tool_calls": 0.0,
+    "duplicate_query_rate": 0.0,
+    "retrieval_error_rate": 0.7,
+    "reasoning_error_rate": 0.0,
+    "comparison_em": 1.0,
+    "comparison_f1": 1.0,
+    "comparison_ev_recall": 0.0,
+    "bridge_em": 0.0,
+    "bridge_f1": 0.0571,
+    "bridge_ev_recall": 0.0,
+    "mode": "b0_direct",
+    "adapter_path": null,
+    "elapsed_sec": 11.03
+  },
+  "details": [
+    {
+      "task_id": "5a893fc855429951533612f0",
+      "q_type": "comparison",
+      "question": "Are the Chien Français Blanc et Orange and Cretan Hound both used for hunting in packs?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a81a2705542990a1d231e30",
+      "q_type": "bridge",
+      "question": "Which is farther north, Wynantskill, New York or Hannaford Brothers Company?",
+      "gold_answer": "Hannaford",
+      "pred_answer": "Wynantskill, New York",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "<answer>Wynantskill, New York</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adf9ee75542992d7e9f93c0",
+      "q_type": "bridge",
+      "question": "How many households does the network that Di-Gata Defenders plays on in South Africa reach?",
+      "gold_answer": "1.5 million households",
+      "pred_answer": "10 million",
+      "em": 0.0,
+      "f1": 0.4,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "The South African network that broadcasts *Di-Gata Defenders* is SABC 2. It reaches approximately 10 million households.\n\n<answer>10 million</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8e4e7855429917b4a5bd92",
+      "q_type": "comparison",
+      "question": "Are both Papa John's Pizza and Papa Gino's specialized in Pizza?",
+      "gold_answer": "yes",
+      "pred_answer": "Yes",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "<answer>Yes</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8cc8c2554299441c6b9efc",
+      "q_type": "bridge",
+      "question": "When did the author of the book One More River is based on win the Nobel Prize?",
+      "gold_answer": "1932",
+      "pred_answer": "1903",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "The author of the book *One More River* is **Hans Christian Andersen**. He won the Nobel Prize in Literature in **1903**.\n\n<answer>1903</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab21682554299722f9b4ca9",
+      "q_type": "bridge",
+      "question": "When was the cast member in the title role \"The Real Housewives of Beverly Hills\" and her staff at Vanderpump's West Hollywood, California, restaurant SUR born?",
+      "gold_answer": "born 15 September 1960",
+      "pred_answer": "October 16, 1966",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "The cast member in the title role of *The Real Housewives of Beverly Hills* who owns and operates Vanderpump's in West Hollywood is **Brigitte Lasky**. She was born on **October 16, 1966**.\n\n<answer>October 16, 1966</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7efa7a55429930675135ea",
+      "q_type": "bridge",
+      "question": "How did the prominent member of the Astor family who was a lieutenant colonel in the Spanish-American War die?",
+      "gold_answer": "perished on the RMS \"Titanic\"",
+      "pred_answer": "He was killed in action.",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "<answer>He was killed in action.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab8338155429919ba4e2260",
+      "q_type": "bridge",
+      "question": "What is the name of a member of the North Melbourne Football Club, whose brother Rob has starred in Bridgetowns Cricket Clubs Premiership in 2016/7?",
+      "gold_answer": "Mark Andrew Brayshaw",
+      "pred_answer": "Josh Curnow",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "<answer>Josh Curnow</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab9812d554299753720f821",
+      "q_type": "comparison",
+      "question": "Are Mauritz Stiller and Johannes Grenzfurthner both of the same nationality?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae37d265542994393b9e6e7",
+      "q_type": "bridge",
+      "question": "Which of the people featured on Wall of Fame is the daughter of Bernie Ecclestone?",
+      "gold_answer": "Tamara Ecclestone",
+      "pred_answer": "Princess Caroline of Monaco",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [],
+      "num_tool_calls": 0,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": null,
+          "assistant_text": "<answer>Princess Caroline of Monaco</answer>"
+        }
+      ]
+    }
+  ]
+}

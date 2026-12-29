@@ -132,3 +132,125 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
     assert calls[1]["images"] == [str(tmp_path / "characters" / "ref_阿青_toon.jpg")]
     assert calls[2]["images"] is None
     assert shot["fallback_level"] == 2
+
+
+def test_plot_driven_tail_frame_only_when_enabled(tmp_path: Path, monkeypatch) -> None:
+    prev_vid = tmp_path / "prev.mp4"
+    prev_vid.write_bytes(b"fake-prev-mp4")
+    ref_img = tmp_path / "ref_hero.jpg"
+    ref_img.write_bytes(b"fake-jpg")
+
+    project = {
+        "ratio": "16:9",
+        "resolution": "720p",
+        "art_style": "3d_cartoon",
+        "script": {"characters": [{"name": "阿青", "ref_image": str(ref_img)}]},
+    }
+    prev_shot = {"index": 1, "video_file": str(prev_vid)}
+
+    extracted_calls = []
+
+    def fake_extract_tail(vp, dest_path, ff=None):
+        extracted_calls.append(str(vp))
+        Path(dest_path).write_bytes(b"fake-tail-jpg")
+        return Path(dest_path)
+
+    monkeypatch.setattr("media_cli.drama.review.extract_tail_frame", fake_extract_tail)
+
+    seen = []
+
+    class FakeVC:
+        def generate(self, prompt, images=None, generate_audio=True, ratio="16:9", duration=6, resolution="720p", output_path=None):
+            seen.append({"prompt": prompt, "images": images})
+            Path(output_path).write_bytes(b"0" * 200_000)
+            return {"path": str(output_path)}
+
+    # 1) Normal cut (use_prev_tail_frame=False) -> tail frame NOT extracted or passed
+    shot_cut = {
+        "index": 2, "uid": "shot_cut", "characters": ["阿青"], "duration": 6,
+        "transition_from_prev": "cut", "use_prev_tail_frame": False, "prompt": "反打镜头",
+    }
+    _generate_single_shot(Settings(), project, tmp_path, shot_cut, FakeVC(), prev_shot=prev_shot, force=True)  # type: ignore[arg-type]
+    assert len(extracted_calls) == 0
+    assert seen[-1]["images"] == [str(ref_img)]
+    assert "上一镜尾帧" not in seen[-1]["prompt"]
+
+    # 2) Plot-driven continuous shot (use_prev_tail_frame=True) -> tail frame extracted & passed
+    shot_cont = {
+        "index": 3, "uid": "shot_cont", "characters": ["阿青"], "duration": 6,
+        "transition_from_prev": "continuous", "use_prev_tail_frame": True, "prompt": "顺延镜头",
+    }
+    _generate_single_shot(Settings(), project, tmp_path, shot_cont, FakeVC(), prev_shot=prev_shot, force=True)  # type: ignore[arg-type]
+    assert len(extracted_calls) == 1
+    assert len(seen[-1]["images"]) == 2
+    assert seen[-1]["images"][1].endswith("shot_cont_prev_tail.jpg")
+    assert "上一镜尾帧" in seen[-1]["prompt"]
+
+
+def test_drama_review_script_shot_and_transition(tmp_path: Path, monkeypatch) -> None:
+    from media_cli.drama.review import (
+        dialogue_similarity,
+        review_script,
+        review_single_shot,
+        review_transition,
+    )
+
+    assert dialogue_similarity("这一步你输了。", "这一步你输了") == 1.0
+    assert dialogue_similarity("这一步你输了", "完全无关的话") < 0.3
+
+    # Script deterministic checks
+    bad_project = {
+        "script": {"title": "测试", "characters": [{"name": "阿青", "voice_hint": ""}]},
+        "shots": [
+            {
+                "index": 1, "duration": 4, "characters": ["阿青", "路人甲"],
+                "transition_from_prev": "cut", "use_prev_tail_frame": True,
+                "dialogues": [{"character": "阿青", "text": "这是一句超级无敌长到根本不可能在四秒内说完的台词测试测试测试"}],
+            }
+        ],
+    }
+    scr_rev = review_script(Settings(), bad_project, use_llm=False)
+    assert scr_rev["passed"] is False
+    assert any("voice_hint" in x for x in scr_rev["issues"])
+    assert any("路人甲" in x for x in scr_rev["issues"])
+    assert any("对白过长" in x for x in scr_rev["issues"])
+
+    # Transition review with speech cut risk -> shortens xfd_sec to 0.15
+    v1 = tmp_path / "s1.mp4"
+    v2 = tmp_path / "s2.mp4"
+    v1.write_bytes(b"v1")
+    v2.write_bytes(b"v2")
+
+    monkeypatch.setattr("media_cli.drama.review.require_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr("media_cli.drama.review.build_transition_strip", lambda p1, p2, dest, ff=None: None)
+
+    tr = review_transition(
+        Settings(),
+        {"art_style": "3d_cartoon"},
+        tmp_path,
+        {"index": 1, "video_file": str(v1), "scene": "茶馆"},
+        {"index": 2, "video_file": str(v2), "scene": "茶馆", "transition_from_prev": "cut"},
+        prev_audio_metrics={"mean_volume_db": -14.0, "tail_active": True, "head_active": False},
+        curr_audio_metrics={"mean_volume_db": -25.0, "tail_active": False, "head_active": True},
+        use_vision=False,
+    )
+    assert tr["speech_cut_risk"] is True
+    assert tr["loudness_diff_db"] == 11.0
+    assert tr["compose_hint"]["xfd_sec"] == 0.15
+    assert any("响度跳变" in x for x in tr["issues"])
+
+    # Single shot review: silent dialogue shot -> fatal issue
+    monkeypatch.setattr(
+        "media_cli.drama.review.probe_audio_metrics",
+        lambda vp, ff=None: {"duration_sec": 6.0, "has_audio": True, "is_silent": True, "mean_volume_db": -60.0},
+    )
+    sr = review_single_shot(
+        Settings(),
+        {"art_style": "3d_cartoon", "script": {"characters": []}},
+        tmp_path,
+        {"index": 1, "video_file": str(v1), "dialogues": [{"character": "阿青", "text": "你好"}]},
+        use_stt=False,
+        use_vision=False,
+    )
+    assert sr["passed"] is False
+    assert sr["fatal_issues"]

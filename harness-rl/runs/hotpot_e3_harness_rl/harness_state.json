@@ -1,0 +1,19 @@
+{
+  "step": 30,
+  "active_guidance_tasks": 8,
+  "rubric_weights": {
+    "no_answer_tag": 0.0514,
+    "max_turns_exceeded": 0.0459,
+    "duplicate_query": 0.0027,
+    "malformed_tool_call": 0.0027
+  },
+  "failure_counts": {
+    "retrieval_miss_partial": 42,
+    "no_answer_tag": 19,
+    "max_turns_exceeded": 17,
+    "reasoning_error_with_evidence": 24,
+    "duplicate_query": 1,
+    "retrieval_miss_all": 7,
+    "malformed_tool_call": 1
+  }
+}

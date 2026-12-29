@@ -1,0 +1,65 @@
+experiment_name: hotpot_smoke
+train_path: data/hotpot_mini_wiki/train.jsonl
+dev_path: data/hotpot_mini_wiki/dev.jsonl
+output_dir: runs/hotpot_smoke
+
+model:
+  model_path: /Users/chenxiang/Downloads/Git/research-cli/checkpoints/Qwen3.5-4B-OptiQ-4bit
+  enable_thinking: false
+  lora_rank: 8
+  lora_scale: 16.0
+  lora_dropout: 0.0
+  lora_num_layers: 8
+  use_dora: false
+  grad_checkpoint: true
+
+retrieval:
+  index_dir: data/hotpot_mini_wiki
+  embedding_model_path: /Users/chenxiang/Downloads/Git/research-cli/checkpoints/Qwen3-Embedding-0.6B-bf16
+  embedding_dim: 512
+  top_k: 3
+  max_doc_words: 150
+  title_match_boost: 0.20
+  faiss_threads: 2
+
+agent:
+  max_turns: 4
+  max_tool_calls: 3
+  max_tokens_per_turn: 160
+  max_trajectory_tokens: 2048
+  temperature: 0.8
+  top_p: 0.95
+  min_p: 0.05
+
+reward:
+  em_weight: 0.5
+  f1_weight: 0.5
+  enable_evidence_reward: true
+  evidence_weight: 0.25
+  format_bonus: 0.10
+  format_penalty: 0.20
+  duplicate_query_penalty: 0.05
+  max_duplicate_penalty: 0.10
+  pass_f1_threshold: 0.6
+
+grpo:
+  total_steps: 5
+  batch_size: 1
+  group_size: 4
+  learning_rate: 1.0e-5
+  weight_decay: 0.01
+  kl_coef: 0.04
+  clip_eps: 0.2
+  max_grad_norm: 1.0
+  save_every: 5
+  eval_every: 5
+  eval_limit: 10
+  seed: 42
+  mlx_cache_limit_mb: 2048
+  cooldown_sec_between_rollouts: 0.10
+  cooldown_sec_between_steps: 0.30
+
+harness:
+  enable_adaptive_sampling: true
+  enable_rollout_guidance: true
+  enable_dynamic_rubric: true

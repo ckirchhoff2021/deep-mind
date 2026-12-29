@@ -24,6 +24,7 @@ def render_session_markdown(
     session: SessionRecord,
     messages: list[SessionMessage],
     verifications: list[VerificationRecord],
+    board_files: list[dict[str, Any]] | None = None,
 ) -> str:
     lines: list[str] = [
         f"# {session.title}",
@@ -41,7 +42,57 @@ def render_session_markdown(
         "",
     ]
 
-    if session.final_summary:
+    conclusion = session.conclusion
+    if conclusion:
+        lines.extend(["## 结论速览", "", conclusion.overview or "未生成结论速览。", ""])
+
+        lines.extend(["## 共识", ""])
+        lines.extend([f"- {item}" for item in conclusion.consensus] or ["_未形成明确共识。_"])
+        lines.extend(["", "## 分歧", ""])
+        lines.extend([f"- {item}" for item in conclusion.disagreements] or ["_未记录未决分歧。_"])
+
+        lines.extend(["", "## 行动项", ""])
+        if conclusion.action_items:
+            lines.append("| 行动 | 负责角色 | 状态 | 依据 |")
+            lines.append("|---|---|---|---|")
+            for item in conclusion.action_items:
+                owner = item.owner_name or item.owner_agent_id or "待分配"
+                owner = f"{owner} (`{item.owner_agent_id}`)" if item.owner_agent_id else owner
+                values = [item.title, owner, item.status, item.basis or "见结论速览"]
+                escaped = [value.replace("\n", " ").replace("|", "\\|") for value in values]
+                lines.append("| " + " | ".join(escaped) + " |")
+        else:
+            lines.append("_无后续行动项。_")
+
+        lines.extend(["", "## 证据与产物", "", "### 证据", ""])
+        if conclusion.evidence:
+            for item in conclusion.evidence:
+                source = f"（{item.source}）" if item.source else ""
+                lines.append(f"- {item.text}{source}")
+        else:
+            lines.append("_未记录结构化证据。_")
+
+        artifacts: dict[tuple[str, str], dict[str, Any]] = {
+            (item.kind, item.name): item.model_dump() for item in conclusion.artifacts
+        }
+        for item in board_files or []:
+            key = (str(item.get("kind") or "artifact"), str(item.get("name") or ""))
+            if key[1]:
+                artifacts[key] = item
+        lines.extend(["", "### 共享产物", ""])
+        if artifacts:
+            for (kind, name), item in artifacts.items():
+                label = "产物" if kind == "artifact" else "笔记"
+                author = item.get("author") or "unknown"
+                size = int(item.get("size") or 0)
+                lines.append(f"- **{label}** `{name}` — @{author}，{size} B")
+        else:
+            lines.append("_无共享产物。_")
+        lines.append("")
+
+        if session.final_summary:
+            lines.extend(["## 完整总结", "", session.final_summary, ""])
+    elif session.final_summary:
         lines.extend(["## 最终结论", "", session.final_summary, ""])
 
     if verifications:
@@ -237,6 +288,9 @@ class SessionStore(ABC):
             json.dumps(payload, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-        markdown = render_session_markdown(session, messages, verifications)
+        from multi_agents.sandbox.board import SharedBoard
+
+        board_files = SharedBoard(sdir).list_entries()
+        markdown = render_session_markdown(session, messages, verifications, board_files)
         (sdir / "discussion_report.md").write_text(markdown, encoding="utf-8")
         return payload

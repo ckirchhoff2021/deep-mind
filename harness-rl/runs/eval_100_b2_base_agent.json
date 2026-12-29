@@ -1,0 +1,3896 @@
+{
+  "summary": {
+    "n": 100,
+    "em": 0.42,
+    "f1": 0.5582,
+    "pass_rate": 0.54,
+    "evidence_recall": 0.865,
+    "full_evidence_rate": 0.78,
+    "avg_tool_calls": 2.33,
+    "duplicate_query_rate": 0.03,
+    "retrieval_error_rate": 0.17,
+    "reasoning_error_rate": 0.29,
+    "comparison_em": 0.5,
+    "comparison_f1": 0.5857,
+    "comparison_ev_recall": 1.0,
+    "bridge_em": 0.3857,
+    "bridge_f1": 0.5465,
+    "bridge_ev_recall": 0.8071,
+    "mode": "agent",
+    "adapter_path": null,
+    "elapsed_sec": 1232.56
+  },
+  "details": [
+    {
+      "task_id": "5a893fc855429951533612f0",
+      "q_type": "comparison",
+      "question": "Are the Chien Français Blanc et Orange and Cretan Hound both used for hunting in packs?",
+      "gold_answer": "no",
+      "pred_answer": "Yes",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Chien Français Blanc et Orange",
+        "Chien Français Blanc et Noir",
+        "Grand Anglo-Français Blanc et Orange",
+        "Cretan Hound",
+        "Warren Hound",
+        "Andalusian Hound"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Chien Français Blanc et Orange hunting pack | Cretan Hound hunting pack",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nChien Français Blanc et Orange hunting pack\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nCretan Hound hunting pack\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Cretan Hound pack hunting",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCretan Hound pack hunting\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Yes</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a81a2705542990a1d231e30",
+      "q_type": "bridge",
+      "question": "Which is farther north, Wynantskill, New York or Hannaford Brothers Company?",
+      "gold_answer": "Hannaford",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Wynantskill, New York",
+        "Lake Wayne",
+        "New Creek Mountain",
+        "Hannaford Brothers Company",
+        "J. B. Hanauer",
+        "Ford Motor Company",
+        "HNA Infrastructure Investment Group"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Wynantskill New York latitude | Hannaford Brothers Company location",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWynantskill New York latitude\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nHannaford Brothers Company location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Hannaford Brothers Company headquarters latitude",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHannaford Brothers Company headquarters latitude\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adf9ee75542992d7e9f93c0",
+      "q_type": "bridge",
+      "question": "How many households does the network that Di-Gata Defenders plays on in South Africa reach?",
+      "gold_answer": "1.5 million households",
+      "pred_answer": "1.5 million",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Di-Gata Defenders",
+        "Daggakraal",
+        "Dialog TV",
+        "Nickelodeon (Africa)",
+        "Nick Jr.",
+        "Big Brother Naija"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Di-Gata Defenders South Africa network",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDi-Gata Defenders South Africa network\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Nickelodeon Africa households South Africa",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nNickelodeon Africa households South Africa\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>1.5 million</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8e4e7855429917b4a5bd92",
+      "q_type": "comparison",
+      "question": "Are both Papa John's Pizza and Papa Gino's specialized in Pizza?",
+      "gold_answer": "yes",
+      "pred_answer": "Yes",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Papa John's Pizza",
+        "PJI",
+        "Papa's Tomato Pies",
+        "Papa Gino's",
+        "Gino's Pizza and Spaghetti",
+        "LaRosa's Pizzeria"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Papa John's Pizza specialty | Papa Gino's specialty",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPapa John's Pizza specialty\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nPapa Gino's specialty\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Papa Gino's primary focus",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPapa Gino's primary focus\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Yes</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8cc8c2554299441c6b9efc",
+      "q_type": "bridge",
+      "question": "When did the author of the book One More River is based on win the Nobel Prize?",
+      "gold_answer": "1932",
+      "pred_answer": "1932",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "One More River",
+        "Young Pioneers (novel)",
+        "Ready or Not (novel)",
+        "John Galsworthy",
+        "Nobel Prize in Literature",
+        "Nobel Prize in Physics"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "One More River book",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nOne More River book\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "John Galsworthy Nobel Prize",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohn Galsworthy Nobel Prize\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>1932</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab21682554299722f9b4ca9",
+      "q_type": "bridge",
+      "question": "When was the cast member in the title role \"The Real Housewives of Beverly Hills\" and her staff at Vanderpump's West Hollywood, California, restaurant SUR born?",
+      "gold_answer": "born 15 September 1960",
+      "pred_answer": "15 September 1960",
+      "em": 0.0,
+      "f1": 0.8571,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Lisa Vanderpump",
+        "Vanderpump Rules",
+        "List of Vanderpump Rules episodes"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Real Housewives of Beverly Hills cast member Vanderpump's West Hollywood",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Real Housewives of Beverly Hills cast member Vanderpump's West Hollywood\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>15 September 1960</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7efa7a55429930675135ea",
+      "q_type": "bridge",
+      "question": "How did the prominent member of the Astor family who was a lieutenant colonel in the Spanish-American War die?",
+      "gold_answer": "perished on the RMS \"Titanic\"",
+      "pred_answer": "He died in the sinking of the RMS Titanic.",
+      "em": 0.0,
+      "f1": 0.3636,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "John Jacob Astor IV",
+        "John Jacob Astor III",
+        "William Waldorf Astor",
+        "John Jacob Astor VI"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Astor family lieutenant colonel Spanish-American War",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAstor family lieutenant colonel Spanish-American War\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "John Jacob Astor IV death cause",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohn Jacob Astor IV death cause\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>He died in the sinking of the RMS Titanic.\n</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab8338155429919ba4e2260",
+      "q_type": "bridge",
+      "question": "What is the name of a member of the North Melbourne Football Club, whose brother Rob has starred in Bridgetowns Cricket Clubs Premiership in 2016/7?",
+      "gold_answer": "Mark Andrew Brayshaw",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [
+        "2016 Premier League Darts",
+        "2017 Premier League Darts",
+        "2015 Premier League Darts",
+        "Brooklyn Cyclones",
+        "Princeton Rays",
+        "Grimsby Town F.C.",
+        "Justin Smith (rugby league)"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Bridgetowns Cricket Club 2016/7 premiership",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBridgetowns Cricket Club 2016/7 premiership\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Bridgetowns Cricket Club",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBridgetowns Cricket Club\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Rob Bridgetowns Cricket Club",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRob Bridgetowns Cricket Club\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Justin Smith North Melbourne Football Club",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJustin Smith North Melbourne Football Club\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab9812d554299753720f821",
+      "q_type": "comparison",
+      "question": "Are Mauritz Stiller and Johannes Grenzfurthner both of the same nationality?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mauritz Stiller",
+        "Markus Hinterhäuser",
+        "Dave Murray (musician)",
+        "Johannes Grenzfurthner",
+        "Soviet Unterzoegersdorf",
+        "Gottfried von der Goltz",
+        "Maja Ivarsson"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Mauritz Stiller nationality | Johannes Grenzfurthner nationality",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMauritz Stiller nationality\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohannes Grenzfurthner nationality\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Mauritz Stiller nationality Swedish",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMauritz Stiller nationality Swedish\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae37d265542994393b9e6e7",
+      "q_type": "bridge",
+      "question": "Which of the people featured on Wall of Fame is the daughter of Bernie Ecclestone?",
+      "gold_answer": "Tamara Ecclestone",
+      "pred_answer": "Tamara Ecclestone",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Tamara Ecclestone",
+        "Slavica Ecclestone",
+        "Alexandra Aitken",
+        "Wall of Fame (game show)"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Bernie Ecclestone daughter",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBernie Ecclestone daughter\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Wall of Fame Bernie Ecclestone",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWall of Fame Bernie Ecclestone\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Wall of Fame Tamara Ecclestone",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWall of Fame Tamara Ecclestone\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>Tamara Ecclestone</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae3776e5542992e3233c40c",
+      "q_type": "comparison",
+      "question": "Are 13 Engines and Oingo Boingo both new wave bands?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "13 Engines",
+        "13th Age",
+        "13Hrs",
+        "Oingo Boingo",
+        "Oingo Boingo (EP)",
+        "Oingo Boingo discography",
+        "The New Power Generation"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "13 Engines genre | Oingo Boingo genre",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n13 Engines genre\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nOingo Boingo genre\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "13 Engines new wave",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n13 Engines new wave\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5aba7d7d554299232ef4a303",
+      "q_type": "bridge",
+      "question": "The Juan Trippe Professor at Yale School of Management is named after a pioneer in which field?",
+      "gold_answer": "aviation",
+      "pred_answer": "commercial aviation",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Peter K. Schott",
+        "Edward H. Kaplan",
+        "Juan Trippe"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Juan Trippe Professor Yale School of Management",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJuan Trippe Professor Yale School of Management\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>commercial aviation</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8fa4d95542995b4424207b",
+      "q_type": "comparison",
+      "question": "Which airport is busier, Palm Springs International Airport or Trenton–Mercer Airport?",
+      "gold_answer": "Trenton–Mercer Airport",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Palm Springs International Airport",
+        "Pensacola International Airport",
+        "Charleston International Airport",
+        "Trenton–Mercer Airport",
+        "Greenville–Spartanburg International Airport"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Palm Springs International Airport annual passengers | Trenton–Mercer Airport annual passengers",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPalm Springs International Airport annual passengers\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nTrenton–Mercer Airport annual passengers\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Palm Springs International Airport 2019 passengers",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPalm Springs International Airport 2019 passengers\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Palm Springs International Airport 2019 annual passengers",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPalm Springs International Airport 2019 annual passengers\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Palm Springs International Airport 2019 annual passengers",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPalm Springs International Airport 2019 annual passengers\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae780bf554299540e5a55d0",
+      "q_type": "bridge",
+      "question": "The bomber who carried out a Provisional Irish Republican Army (IRA) assassination attempt against the top tier of the British government in 1984 was born in what year?",
+      "gold_answer": "1951",
+      "pred_answer": "1951",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Brighton hotel bombing",
+        "Patrick Magee (Irish republican)",
+        "Omagh bombing",
+        "Patrick Kerwin (politician)",
+        "Graeme Payne"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "IRA assassination attempt British government 1984 bomber",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nIRA assassination attempt British government 1984 bomber\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Patrick Magee birth year",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPatrick Magee birth year\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>1951</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5add566b5542995b365fab14",
+      "q_type": "bridge",
+      "question": "What multinational networking and telecommunications equipment and services company used to occupy the space in Umea, Sweden that is now occupied by Minerva Gymnasium?",
+      "gold_answer": "Ericsson (\"Telefonaktiebolaget L. M. Ericsson\")",
+      "pred_answer": "Ericsson",
+      "em": 0.0,
+      "f1": 0.3333,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Minerva Gymnasium",
+        "University of Minnesota",
+        "Nesna University College"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Minerva Gymnasium Umea",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMinerva Gymnasium Umea\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Ericsson</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab5035b5542996a3a969ff8",
+      "q_type": "bridge",
+      "question": "Q:The 7.92×57mm Mauser rifle cartridge was used by which country's military in the 20th century?",
+      "gold_answer": "German service cartridge",
+      "pred_answer": "Germany",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "9×57mm",
+        "7.92×57mm Mauser",
+        "7×57mm Mauser"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "7.92×57mm Mauser rifle cartridge",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n7.92×57mm Mauser rifle cartridge\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Germany</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7a230e5542996a35c170ee",
+      "q_type": "bridge",
+      "question": "What year was the film that starred the composer for \"The Naked Brothers Band\"?",
+      "gold_answer": "2014",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "The Naked Brothers Band (album)",
+        "Nat Wolff",
+        "Alex Wolff",
+        "Nat and Alex Wolff"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Naked Brothers Band composer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Naked Brothers Band composer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Nat Wolff film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nNat Wolff film\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Nat Wolff film year",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nNat Wolff film year\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "The Naked Brothers Band film release year",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Naked Brothers Band film release year\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac46bb05542991943173983",
+      "q_type": "comparison",
+      "question": "Are both Schweizerischer Niederlaufhund and Portuguese Podengo dog breeds from Portugal?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Schweizerischer Niederlaufhund",
+        "Berger Blanc Suisse",
+        "Old German herding dogs",
+        "Portuguese Podengo",
+        "Podenco Canario",
+        "Andalusian Hound"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Schweizerischer Niederlaufhund origin | Portuguese Podengo origin",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSchweizerischer Niederlaufhund origin\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nPortuguese Podengo origin\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Schweizerischer Niederlaufhund country",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSchweizerischer Niederlaufhund country\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a80f4c2554299260e20a1da",
+      "q_type": "bridge",
+      "question": "What is the nickname of the WWII battleship at the Fall River Heritage State Park?",
+      "gold_answer": "Big Mamie",
+      "pred_answer": "Big Mamie",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Fall River Heritage State Park",
+        "Battleship Cove",
+        "Fall River State Park",
+        "USS Massachusetts (BB-59)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Fall River Heritage State Park battleship",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFall River Heritage State Park battleship\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "USS Massachusetts nickname",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nUSS Massachusetts nickname\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Big Mamie</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7e59c855429934daa2fc0f",
+      "q_type": "comparison",
+      "question": "Who has held more positions in the film industry, Donald Cammell or Justin David Swibel?",
+      "gold_answer": "Justin David Swibel",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Donald Cammell",
+        "China Kong",
+        "Little World of Don Camillo",
+        "Justin David Swibel",
+        "David Yewdall",
+        "Justin Salter"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Donald Cammell film industry positions | Justin David Swibel film industry positions",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDonald Cammell film industry positions\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJustin David Swibel film industry positions\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Donald Cammell director producer writer | Justin David Swibel screenwriter director producer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDonald Cammell director producer writer\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJustin David Swibel screenwriter director producer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Donald Cammell writer | Justin David Swibel writer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDonald Cammell writer\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJustin David Swibel writer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Donald Cammell films written | Justin David Swibel films written",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDonald Cammell films written\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJustin David Swibel films written\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac13f425542991316484a96",
+      "q_type": "comparison",
+      "question": "Which airport is used for both public and military, Shenandoah Valley Regional Airport or Louisville International Airport?",
+      "gold_answer": "Louisville International Airport",
+      "pred_answer": "Louisville International Airport",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Shenandoah Valley Regional Airport",
+        "Clarence Valley Regional Airport",
+        "Charleston International Airport",
+        "Louisville International Airport",
+        "Bowman Field (airport)",
+        "L-3 Flight International Aviation"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Shenandoah Valley Regional Airport military use",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nShenandoah Valley Regional Airport military use\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Louisville International Airport military use",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nLouisville International Airport military use\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Louisville International Airport</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b85c4554299294a54a9d7",
+      "q_type": "bridge",
+      "question": "What type of vehicle is the Blue Bird Wanderlodge which was manufactured in Georgia by the Blue Bird Corporation?",
+      "gold_answer": "Class A motorhome recreational vehicle",
+      "pred_answer": "Class A motorhome recreational vehicle",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Blue Bird Wanderlodge",
+        "Blue Bird All American",
+        "Blue Bird Vision"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Blue Bird Wanderlodge",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBlue Bird Wanderlodge\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Class A motorhome recreational vehicle</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae402085542995dadf242ca",
+      "q_type": "bridge",
+      "question": "W41AP is a station owned by the daily newspaper serving what nearby city in Erie County?",
+      "gold_answer": "Port Clinton",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "W41AP",
+        "Monica Gayle (news anchor)",
+        "North Springs station",
+        "Sandusky Register",
+        "Rusty Paul",
+        "Sandy Pond Beach Unique Area"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "W41AP station",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nW41AP station\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Sandusky Register city",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSandusky Register city\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Sandusky Erie County",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSandusky Erie County\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Sandusky Ohio county",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSandusky Ohio county\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8c2adc554299240d9c20a9",
+      "q_type": "bridge",
+      "question": "Wade Watts is the uncle of a politican who played college footbal for which team ?",
+      "gold_answer": "the Oklahoma Sooners",
+      "pred_answer": "Oklahoma Sooners",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Wade Watts",
+        "J. C. Watts",
+        "Mark Wade",
+        "Jim Wacker",
+        "Jameis Winston"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Wade Watts uncle",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWade Watts uncle\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "J. C. Watts college football team",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJ. C. Watts college football team\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Oklahoma Sooners</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae30a4655429928c42395bb",
+      "q_type": "bridge",
+      "question": "Who designed the building that the 58th Technology & Engineering Emmy Awards were held in?",
+      "gold_answer": "Designed by KlingStubbins",
+      "pred_answer": "KlingStubbins",
+      "em": 0.0,
+      "f1": 0.5,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "59th Technology &amp; Engineering Emmy Awards",
+        "58th Technology &amp; Engineering Emmy Awards",
+        "57th Technology &amp; Engineering Emmy Awards",
+        "The Venetian Las Vegas",
+        "Dunes (hotel and casino)",
+        "El Rancho Vegas"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "58th Technology & Engineering Emmy Awards",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n58th Technology & Engineering Emmy Awards\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "The Venetian Hotel Las Vegas architect",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Venetian Hotel Las Vegas architect\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>KlingStubbins</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a83305d55429966c78a6b4a",
+      "q_type": "comparison",
+      "question": "In which U.S. state are MedStar Georgetown University Hospital and Providence Hospital?",
+      "gold_answer": "District of Columbia",
+      "pred_answer": "Washington, D.C.",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "MedStar Georgetown University Hospital",
+        "MedStar Washington Hospital Center",
+        "Georgetown University School of Medicine",
+        "Providence Hospital (Washington, D.C.)",
+        "Providence Hospital (Mobile, Alabama)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "MedStar Georgetown University Hospital location",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMedStar Georgetown University Hospital location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Providence Hospital Washington DC location",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nProvidence Hospital Washington DC location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Washington, D.C.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac2d9f65542996773102631",
+      "q_type": "bridge",
+      "question": "Which film featured Rosalind Cash prior to the release of \"Sister, Sister\"?",
+      "gold_answer": "The Omega Man",
+      "pred_answer": "The Omega Man",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Sister, Sister (1982 film)",
+        "Thai Thangai Paasam",
+        "The Great Giana Sisters",
+        "Rosalind Cash",
+        "Bernard Rose (director)",
+        "List of accolades received by Carol (film)",
+        "Anthony Zerbe",
+        "Tom Cruise filmography"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Sister Sister release year",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSister Sister release year\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Rosalind Cash film before 1982",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRosalind Cash film before 1982\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "The Omega Man 1971 Rosalind Cash",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Omega Man 1971 Rosalind Cash\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>The Omega Man</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b8f5e554299294a54a9f6",
+      "q_type": "bridge",
+      "question": "What was the population during the 2000 census of the town in Sagadahoc County, Maine that had a population of 3,411 during the 2010 census?",
+      "gold_answer": "1,864",
+      "pred_answer": "1,864",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Richmond, Maine",
+        "Bowdoinham, Maine",
+        "Bath, Maine",
+        "Richmond (CDP), Maine",
+        "Topsham (CDP), Maine"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Sagadahoc County Maine town population 3411 2010",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSagadahoc County Maine town population 3411 2010\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Richmond Maine population 2000 census",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRichmond Maine population 2000 census\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>1,864</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7f6f4b5542994857a76740",
+      "q_type": "bridge",
+      "question": "Flowers in the Attic starred what actress known for playing Sally Draper on Mad Men?",
+      "gold_answer": "Kiernan Brennan",
+      "pred_answer": "Kiernan Shipka",
+      "em": 0.0,
+      "f1": 0.5,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Flowers in the Attic (2014 film)",
+        "Flower Alley",
+        "Phyllanthus",
+        "Kiernan Shipka",
+        "Don Draper",
+        "Peggy Olson"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Flowers in the Attic cast",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFlowers in the Attic cast\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Kiernan Shipper Sally Draper Mad Men",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nKiernan Shipper Sally Draper Mad Men\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Kiernan Shipka</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab3bb7b55429969a97a8198",
+      "q_type": "bridge",
+      "question": "The actor that plays Joe MacMillan in \"Halt and Catch Fire\" also starred with Carrie Coon in what 2017 horror film?",
+      "gold_answer": "The Keeping Hours",
+      "pred_answer": "The Keeping Hours",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Lee Pace",
+        "List of Halt and Catch Fire episodes",
+        "Mark O'Brien (actor)",
+        "The Keeping Hours",
+        "Carrie Coon",
+        "Carrie (2013 film)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Joe MacMillan Halt and Catch Fire actor",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJoe MacMillan Halt and Catch Fire actor\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Lee Pace Carrie Coon 2017 horror film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nLee Pace Carrie Coon 2017 horror film\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>The Keeping Hours</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae20e265542994d89d5b325",
+      "q_type": "bridge",
+      "question": "Who is the psychologist who wrote about the disciple of the person known as the \"Wild Woman of Buttle\"?",
+      "gold_answer": "James G. Kiernan",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Mary MacLane",
+        "Pinguicula vulgaris",
+        "Wild Man of the Navidad",
+        "Mckenna Grace",
+        "Ann Mara",
+        "Maureen Dragone",
+        "Gloriana St. Clair"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Wild Woman of Buttle",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWild Woman of Buttle\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Mary MacLane disciple",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMary MacLane disciple\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Mary MacLane psychologist",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMary MacLane psychologist\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Mary MacLane disciple psychologist",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMary MacLane disciple psychologist\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a874e9b554299211dda2bd3",
+      "q_type": "bridge",
+      "question": "What did the second First Lady to be born outside the United States or areas that would become part of the United States do before marrying?",
+      "gold_answer": "fashion model",
+      "pred_answer": "She worked as a fashion model.",
+      "em": 0.0,
+      "f1": 0.5714,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Louisa Adams",
+        "Anna Harrison",
+        "Abigail Adams",
+        "Melania Trump",
+        "Ann Mara",
+        "Nancy Reagan"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "first ladies born outside the United States",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nfirst ladies born outside the United States\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Melania Trump occupation before marriage",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMelania Trump occupation before marriage\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>She worked as a fashion model.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae7cb575542997ec27276ea",
+      "q_type": "bridge",
+      "question": "Shinola LLC, an American luxury lifestyle band is owned and operated by Bedrock Brands a texas investment group launched by this man one of the founders of  Fossil Group",
+      "gold_answer": "Tom Kartsotis",
+      "pred_answer": "Tom Kartsotis",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Shinola",
+        "Dickson Poon",
+        "Major League Soccer owners"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Shinola LLC owner",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nShinola LLC owner\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Tom Kartsotis</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7bacf35542997c3ec9724b",
+      "q_type": "comparison",
+      "question": "Who was born first, Jorge Amado or James Leo Herlihy?",
+      "gold_answer": "Jorge Leal Amado de Faria",
+      "pred_answer": "Jorge Amado was born first (August 10, 1912) compared to James Leo Herlihy (February 27, 1927).",
+      "em": 0.0,
+      "f1": 0.1905,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Jorge Amado",
+        "Ilhéus Jorge Amado Airport",
+        "Zélia Gattai",
+        "James Leo Herlihy",
+        "Herbert Zelenko",
+        "James Kerwin"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "malformed_tool_call",
+        "duplicate_query",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Jorge Amado birth date | James Leo Herlihy birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJorge Amado birth date\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJames Leo Herlihy birth date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Jorge Amado birth date | James Leo Herlihy birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJorge Amado birth date\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJames Leo Herlihy birth date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<tool_call>\n<function=answer>\nJorge Amado was born first (August 10, 1912) compared to James Leo Herlihy (February 27, 1927).\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>Jorge Amado was born first (August 10, 1912) compared to James Leo Herlihy (February 27, 1927).</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a76cb9b55429966f1a36bf2",
+      "q_type": "bridge",
+      "question": "After David Stern retired from being commissioner of the NBA, this american lawyer and businessman succeed him and is now the current commissioner who is he?",
+      "gold_answer": "Adam Silver",
+      "pred_answer": "Adam Silver",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Commissioner of the NBA",
+        "David Falk",
+        "1998 NBA All-Star Game",
+        "Adam Silver",
+        "Rob Manfred"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "David Stern NBA successor",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDavid Stern NBA successor\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Adam Silver NBA commissioner",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAdam Silver NBA commissioner\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Adam Silver</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae268f35542994d89d5b416",
+      "q_type": "comparison",
+      "question": "What job do both Alfred Santell and David Fincher have in common?",
+      "gold_answer": "director",
+      "pred_answer": "film producer",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Alfred Santell",
+        "John Estey",
+        "Saud bin Faisal bin Abdulaziz Al Saud",
+        "David Fincher",
+        "Jack Fincher (screenwriter)",
+        "David Diaan",
+        "Justin Salter",
+        "This Is Heaven"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Alfred Santell job | David Fincher job",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAlfred Santell job\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nDavid Fincher job\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Alfred Santell producer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAlfred Santell producer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>film producer</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae61e7555429929b0807adf",
+      "q_type": "bridge",
+      "question": "Renzo Gracie has a victory over the UFC champion who was one of the pioneers of what sports organization?",
+      "gold_answer": "MMA",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Renzo Gracie",
+        "Renzo Gracie: Legacy",
+        "Renzo Gracie Academy",
+        "Arthur Cuming Ringland",
+        "Oakleigh Thorne",
+        "Frank Lewis Marsh",
+        "New York City FC",
+        "2014 St Helens RLFC season",
+        "Jisan Valley Rock Festival"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Renzo Gracie UFC victory",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRenzo Gracie UFC victory\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Frank Shamrock pioneer organization",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Shamrock pioneer organization\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Frank Shamrock Pride FC",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Shamrock Pride FC\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Frank Shamrock Pride FC pioneer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Shamrock Pride FC pioneer\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a74c85055429916b0164218",
+      "q_type": "bridge",
+      "question": "Born on 6 March 1937, this man was also a citizen of the United Kingdom.",
+      "gold_answer": "Alistair Grant",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [
+        "George Marlow",
+        "Australian referendum, 1937",
+        "The Inn of the Sixth Happiness",
+        "Brian London",
+        "Roger Daltrey"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "duplicate_query",
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "born 6 March 1937",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nborn 6 March 1937\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "born 6 March 1937 United Kingdom citizen",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nborn 6 March 1937 United Kingdom citizen\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "born 6 March 1937",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nborn 6 March 1937\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "born 6 March 1937 actor",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nborn 6 March 1937 actor\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8a0cb75542992d82986e7d",
+      "q_type": "bridge",
+      "question": "How long is the tidal estuary in which Branford is a shoreline town?",
+      "gold_answer": "110 miles",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Branford, Connecticut",
+        "Bush River (Maryland)",
+        "Suisun Marsh",
+        "East River",
+        "Long Island Sound",
+        "Vistula Lagoon"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Branford shoreline town tidal estuary",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBranford shoreline town tidal estuary\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Branford Connecticut tidal estuary",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBranford Connecticut tidal estuary\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Long Island Sound tidal estuary length",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nLong Island Sound tidal estuary length\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Branford Connecticut tidal estuary length",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBranford Connecticut tidal estuary length\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a89dd4d554299669944a5e3",
+      "q_type": "bridge",
+      "question": "Flower Alley was bred by the trainer who was killed at what Fayette County, Kentucky airport?",
+      "gold_answer": "Blue Grass Airport",
+      "pred_answer": "Blue Grass Airport",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Flower Alley",
+        "Flower Boy",
+        "Flying Horse Walk",
+        "Blue Grass Airport",
+        "Bowman Field (airport)",
+        "Louisville International Airport"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Flower Alley horse trainer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFlower Alley horse trainer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Blue Grass Airport Lexington Kentucky",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBlue Grass Airport Lexington Kentucky\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Blue Grass Airport</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8c2bb4554299240d9c20ac",
+      "q_type": "bridge",
+      "question": "What university in India hosts a literary festival which has had as a previous invitee the former Union Minister of Panchayati Raj?",
+      "gold_answer": "Central University of India",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "AMU Literary Festival",
+        "National Panchayati Raj Day",
+        "Jaipal Reddy",
+        "Mani Shankar Aiyar",
+        "Janardhana Poojary",
+        "Teen Yaari Katha"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "former Union Minister of Panchayati Raj literary festival India",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nformer Union Minister of Panchayati Raj literary festival India\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Mani Shankar Aiyar Panchayati Raj Minister",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMani Shankar Aiyar Panchayati Raj Minister\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "AMU Literary Festival Mani Shankar Aiyar",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAMU Literary Festival Mani Shankar Aiyar\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8f47785542997ba9cb3217",
+      "q_type": "comparison",
+      "question": "Does Frank Pepe Pizzeria Napoletana or Donatos Pizza have more locations?",
+      "gold_answer": "Donatos",
+      "pred_answer": "Donatos Pizza",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Frank Pepe Pizzeria Napoletana",
+        "Tony's Pizza Napoletana",
+        "Tutta Bella Neapolitan Pizzeria",
+        "Donatos Pizza",
+        "Antico Pizza",
+        "Pizza Land"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Frank Pepe Pizzeria Napoletana locations | Donatos Pizza locations",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Pepe Pizzeria Napoletana locations\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nDonatos Pizza locations\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Frank Pepe Pizzeria Napoletana number of locations",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Pepe Pizzeria Napoletana number of locations\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Frank Pepe Pizzeria Napoletana franchise locations",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Pepe Pizzeria Napoletana franchise locations\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>Donatos Pizza</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8133725542995ce29dcbdb",
+      "q_type": "comparison",
+      "question": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+      "gold_answer": "Robert Erskine Childers DSC",
+      "pred_answer": "Robert Erskine Childers",
+      "em": 0.0,
+      "f1": 0.8571,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Henry Roth",
+        "Asher Roth",
+        "Katherine Elizabeth Krohn",
+        "Robert Erskine Childers",
+        "Robert Caesar Childers",
+        "Erskine Barton Childers"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Henry Roth nationality | Robert Erskine Childers nationality",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHenry Roth nationality\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nRobert Erskine Childers nationality\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Robert Erskine Childers</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae6152d5542996de7b71b38",
+      "q_type": "bridge",
+      "question": "The Cat in the Hat was a comedy film directed by which production designer and director?",
+      "gold_answer": "Robert W. \"Bo\" Welch III",
+      "pred_answer": "Bo Welch",
+      "em": 0.0,
+      "f1": 0.5714,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "The Cat in the Hat (film)",
+        "The Haunting (1999 film)",
+        "Norm of the North",
+        "Bo Welch",
+        "Jim Vallely",
+        "Larry Wilson (screenwriter)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Cat in the Hat 1999 film director",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Cat in the Hat 1999 film director\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Bo Welch production designer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBo Welch production designer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Bo Welch</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8d1f015542994ba4e3dc08",
+      "q_type": "bridge",
+      "question": "The king of the Molossians and Epirus encamped between what two cities?",
+      "gold_answer": "Pandosia and Heraclea",
+      "pred_answer": "Pandosia and Heraclea",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Molossus (son of Neoptolemus)",
+        "Pyrrhus of Epirus",
+        "Beroea of Epirus",
+        "Battle of Asculum",
+        "Pandosia (Lucania)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "king of Molossians Epirus",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nking of Molossians Epirus\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Pyrrhus encamped between two cities",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPyrrhus encamped between two cities\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Pandosia and Heraclea</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a75fa14554299109176e5dc",
+      "q_type": "bridge",
+      "question": "Which tournament, organised by the Professional Darts Corporation, is planned to finish at the multi-purpose indoor arena located in the centre of The O2 entertainment complex on the Greenwich Peninsula in south-east London?",
+      "gold_answer": "2018 Unibet Premier League Darts",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "The O2 Arena",
+        "PDC World Darts Championship",
+        "2016 Premier League Darts",
+        "2015 Premier League Darts",
+        "2014 Premier League Darts"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "PDC tournament O2 arena Greenwich",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPDC tournament O2 arena Greenwich\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "PDC World Darts Championship venue",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPDC World Darts Championship venue\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "PDC World Darts Championship 2024 venue",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPDC World Darts Championship 2024 venue\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "PDC World Darts Championship 2025 venue",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPDC World Darts Championship 2025 venue\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a90d25655429916514e7585",
+      "q_type": "bridge",
+      "question": "Who is younger, Martin Luther King III or his brother Dexter?",
+      "gold_answer": "Dexter",
+      "pred_answer": "Dexter",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Martin Luther King III",
+        "Martin Luther King Jr. Day",
+        "Alberta Williams King",
+        "Dexter Scott King",
+        "Eddie Lee Sexton",
+        "Dexter Fletcher"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Martin Luther King III birth date | Dexter King birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMartin Luther King III birth date\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nDexter King birth date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Dexter</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a79caad5542994f819ef09f",
+      "q_type": "bridge",
+      "question": "Which professional baseball player was born in 1984 and played as a rookie for the Los Angeles Dogers in 2007?",
+      "gold_answer": "Matthew Ryan Kemp",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "2007 Los Angeles Dodgers season",
+        "Jason Heyward",
+        "Mike Marshall (outfielder)",
+        "Lance Kerwin",
+        "Robert William Jameson",
+        "James Hunt",
+        "Joe Rooney (American football)"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Los Angeles Dodgers rookies 2007",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nLos Angeles Dodgers rookies 2007\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "James Loney born year",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJames Loney born year\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "James Loney baseball born",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJames Loney baseball born\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "James Loney baseball player",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJames Loney baseball player\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab938fb554299131ca422ce",
+      "q_type": "bridge",
+      "question": "Löwenbräu and Bürgerbräukeller are both located where?",
+      "gold_answer": "Germany",
+      "pred_answer": "Munich, Germany",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Löwenbräu",
+        "Bürgerbräukeller",
+        "Voll-Damm",
+        "Burr Oak Cemetery",
+        "Wrought-iron cross sites of Holy Trinity Cemetery"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Löwenbräu location | Bürgerbräukeller location",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nLöwenbräu location\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nBürgerbräukeller location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Munich, Germany</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a83ab355542990548d0b218",
+      "q_type": "comparison",
+      "question": "Who was a higher ranked tennis player: Paola Suárez or Michael Venus?",
+      "gold_answer": "Paola Suárez",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Paola Suárez",
+        "1999 Copa Colsanitas – Singles",
+        "Clarisa Fernández",
+        "Michael Venus (tennis)",
+        "34th AVN Awards",
+        "15th AVN Awards"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Paola Suárez highest ranking | Michael Venus highest ranking",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPaola Suárez highest ranking\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nMichael Venus highest ranking\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Paola Suárez singles ranking",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPaola Suárez singles ranking\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Paola Suárez career high singles ranking",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPaola Suárez career high singles ranking\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Paola Suárez career high singles ranking",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPaola Suárez career high singles ranking\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac160bb5542994d76dccdfb",
+      "q_type": "bridge",
+      "question": "What corporation does the company that publishes the monthly magazine that focuses almost exclusively on the Western United States and featured photograph by Julius Shulman of a home designed by Rodney Walker belong to?",
+      "gold_answer": "Southern Progress Corporation",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Rodney Walker (architect)",
+        "Robert Townsend (actor)",
+        "Evan Farmer",
+        "Portland Monthly",
+        "WSJ.",
+        "Automobile (magazine)"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Rodney Walker home Julius Shulman",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRodney Walker home Julius Shulman\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Arts & Architecture magazine publisher",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nArts & Architecture magazine publisher\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Arts & Architecture magazine corporation",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nArts & Architecture magazine corporation\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Arts & Architecture magazine Time Inc",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nArts & Architecture magazine Time Inc\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7bbee85542997c3ec97270",
+      "q_type": "bridge",
+      "question": "Rafe Hernandez is a fictional character who played with Chrishell Stause's charachter on Days of our live?",
+      "gold_answer": "Jordan Ridgeway",
+      "pred_answer": "No",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Rafe Hernandez",
+        "Galen Gering",
+        "Gabi Hernandez",
+        "Chrishell Stause",
+        "Jordan Ridgeway",
+        "Kirsten Storms",
+        "Ryan Reynolds"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Rafe Hernandez Days of our lives",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRafe Hernandez Days of our lives\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Chrishell Stause Days of our lives character",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nChrishell Stause Days of our lives character\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Rafe Hernandez Jordan Ridgeway",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRafe Hernandez Jordan Ridgeway\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7929c8554299029c4b5f11",
+      "q_type": "comparison",
+      "question": "Which breed of dog has origins outside of the United States, Old German Shepherd Dog or Black Mouth Cur?",
+      "gold_answer": "Old German Shepherd Dog",
+      "pred_answer": "Old German Shepherd Dog",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Old German herding dogs",
+        "Old German Shepherd Dog",
+        "German Shepherd",
+        "Black Mouth Cur",
+        "DJ Black",
+        "Orphan Black (Original Television Score)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Old German Shepherd Dog origin | Black Mouth Cur origin",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nOld German Shepherd Dog origin\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nBlack Mouth Cur origin\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Old German Shepherd Dog</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8038b55542996402f6a485",
+      "q_type": "bridge",
+      "question": "Jacques Sernas, actor in Fugitive in Trieste, was of what nationality?",
+      "gold_answer": "Lithuanian-born French",
+      "pred_answer": "Lithuanian-born French",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Jacques Sernas",
+        "Bernard Fresson",
+        "Jonathan Cake",
+        "Fugitive in Trieste",
+        "Rififi",
+        "Steve Buscemi"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Jacques Sernas actor",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJacques Sernas actor\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Fugitive in Trieste cast",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFugitive in Trieste cast\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Lithuanian-born French</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab720685542993667793f44",
+      "q_type": "bridge",
+      "question": "What type of believer does Mir Jafar Baghirov and Joseph Stalin have in common?",
+      "gold_answer": "communist",
+      "pred_answer": "Marxist-Leninist",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mir Jafar Baghirov",
+        "Jafar Khan Jamali",
+        "Mir Jafar",
+        "Joseph Stalin",
+        "Stalin (1992 film)",
+        "Revolutionary Marxist Party",
+        "Franz Anton von Kolowrat-Liebsteinsky"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Mir Jafar Baghirov | Joseph Stalin",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMir Jafar Baghirov\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nJoseph Stalin\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Marxist Leninist",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMarxist Leninist\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Marxist-Leninist</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae3fcfc5542995dadf2428c",
+      "q_type": "bridge",
+      "question": "When was the  American singer-songwriter born who recorded “Spirit In The Sky”?",
+      "gold_answer": "November 20, 1942",
+      "pred_answer": "November 20, 1942",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Norman Greenbaum",
+        "Scott Weiland",
+        "The Stovall Sisters"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Spirit In The Sky singer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSpirit In The Sky singer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>November 20, 1942</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b66135542997c3ec97145",
+      "q_type": "comparison",
+      "question": "Which 2008 American documentary film, Pond Hockey or I.O.U.S.A., delves into fiscal issues?",
+      "gold_answer": "I.O.U.S.A.",
+      "pred_answer": "I.O.U.S.A.",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "I.O.U.S.A.",
+        "The Seven Five",
+        "Eugene Jarecki",
+        "Pond Hockey (film)",
+        "Poetry in Motion (film)",
+        "The Cool School (film)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "I.O.U.S.A. documentary fiscal issues",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nI.O.U.S.A. documentary fiscal issues\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Pond Hockey documentary 2008",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPond Hockey documentary 2008\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>I.O.U.S.A.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae1b1445542997283cd223d",
+      "q_type": "bridge",
+      "question": "Who starred in her final film role in the 1964 film directed by the man who also did Vera Cruz and Kiss Me Deadly?",
+      "gold_answer": "Mary Astor",
+      "pred_answer": "Mary Astor",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Evil Dead (2013 film)",
+        "Happy Face Killer (film)",
+        "A Kiss for Corliss",
+        "Vera Cruz (film)",
+        "Robert Aldrich",
+        "Amir Naderi",
+        "Hush… Hush, Sweet Charlotte",
+        "The Inn of the Sixth Happiness",
+        "Rosalind Cash"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Kiss Me Deadly director",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nKiss Me Deadly director\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Vera Cruz director",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nVera Cruz director\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Hush Hush Sweet Charlotte 1964 star",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHush Hush Sweet Charlotte 1964 star\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>Mary Astor</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae3dfb05542992e3233c490",
+      "q_type": "bridge",
+      "question": "The 1991–92 NBA season included an Achilles tendon injury to which nine-time NBA All-Star?",
+      "gold_answer": "Jacques Dominique Wilkins",
+      "pred_answer": "Dominique Wilkins",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "1991–92 Atlanta Hawks season",
+        "1991–92 Boston Celtics season",
+        "1996–97 Indiana Pacers season",
+        "Dominique Wilkins",
+        "1998 NBA All-Star Game"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "1991-92 NBA season Achilles tendon injury",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n1991-92 NBA season Achilles tendon injury\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Dominique Wilkins nine-time NBA All-Star",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDominique Wilkins nine-time NBA All-Star\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Dominique Wilkins</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae1408a5542997b2ef7d17c",
+      "q_type": "comparison",
+      "question": "Which is a university in Pennsylvania, University of New Haven or Carnegie Mellon University?",
+      "gold_answer": "Carnegie Mellon University",
+      "pred_answer": "Carnegie Mellon University",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "University of New Haven",
+        "Yale–New Haven Hospital",
+        "University of Rochester",
+        "Carnegie Mellon University",
+        "Carnegie Mellon University in Qatar",
+        "Mellon College of Science"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "University of New Haven location | Carnegie Mellon University location",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nUniversity of New Haven location\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nCarnegie Mellon University location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Carnegie Mellon University</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5abbb116554299642a094b1d",
+      "q_type": "comparison",
+      "question": "Which university - the University of Rochester or the University of Colorado - is located further east?",
+      "gold_answer": "University of Rochester",
+      "pred_answer": "University of Rochester",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "University of Rochester",
+        "University of Rochester Medical Center",
+        "RIT Kosovo",
+        "University of Colorado",
+        "Colorado Heights University",
+        "University of Kansas",
+        "Rochester High School (Illinois)",
+        "East High School (Rochester, New York)"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "University of Rochester location | University of Colorado location",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nUniversity of Rochester location\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nUniversity of Colorado location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Rocherster New York longitude | Denver Colorado longitude",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRocherster New York longitude\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nDenver Colorado longitude\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Rochester New York coordinates | Denver Colorado coordinates",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRochester New York coordinates\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nDenver Colorado coordinates\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>University of Rochester</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5abd74c95542993062266ca2",
+      "q_type": "bridge",
+      "question": "Who does the current PFA Young Player of the Year currently play for?",
+      "gold_answer": "Premier League club",
+      "pred_answer": "Tottenham Hotspur",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "PFA Young Player of the Year",
+        "PFA Women's Young Player of the Year",
+        "PFAI Young Player of the Year",
+        "Dele Alli",
+        "R. J. Allen"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "PFA Young Player of the Year 2023",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPFA Young Player of the Year 2023\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Dele Alli current club",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDele Alli current club\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Tottenham Hotspur</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5abc0e095542996583600417",
+      "q_type": "bridge",
+      "question": "50th Military Airlift Squadron was stationed at this base named in honor of who",
+      "gold_answer": "Lieutenant Colonel Horace Meek Hickam",
+      "pred_answer": "Horace Meek Hickam",
+      "em": 0.0,
+      "f1": 0.75,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "50th Military Airlift Squadron",
+        "85th Military Airlift Squadron",
+        "40th Military Airlift Squadron",
+        "Hickam Air Force Base",
+        "Kirtland Air Force Base",
+        "Robins Air Force Base"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "50th Military Airlift Squadron base",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n50th Military Airlift Squadron base\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Hickam Air Force Base named after",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHickam Air Force Base named after\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Horace Meek Hickam</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a801e68554299485f59856f",
+      "q_type": "bridge",
+      "question": "What's the name of the differential equation that was developed by the German physicist who was the doctoral advisor to another German Physicist who identified the Stark effect?",
+      "gold_answer": "Lommel differential equation",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Johannes Stark",
+        "Harry Blackstone Sr.",
+        "John Slattery",
+        "Dhruv Raina",
+        "Gloriana St. Clair",
+        "Eugen von Lommel",
+        "Philipp Lenard"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Stark effect physicist",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nStark effect physicist\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Johannes Stark doctoral advisor",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohannes Stark doctoral advisor\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Johannes Stark doctoral advisor German physicist",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohannes Stark doctoral advisor German physicist\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Lommel differential equation",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nLommel differential equation\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab85d6c55429919ba4e22cb",
+      "q_type": "bridge",
+      "question": "What is another movie the director of Marvel Cinematic Universe's fifteenth film is known for?",
+      "gold_answer": "\"Nanny McPhee\"",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [
+        "The Avengers (2012 film)",
+        "The Amazing Spider-Man 2",
+        "Captain America: The Winter Soldier",
+        "Marvel Cinematic Universe",
+        "Manny Pacquiao vs. Juan Manuel Márquez III",
+        "15th AVN Awards",
+        "Rooney Mara"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Marvel Cinematic Universe fifteenth film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMarvel Cinematic Universe fifteenth film\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "MCU fifteenth film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMCU fifteenth film\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "MCU 15th film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMCU 15th film\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a738b855542992d56e7e363",
+      "q_type": "comparison",
+      "question": "Which hospital opened first, St. Elizabeths Hospital or Providence Hospital?",
+      "gold_answer": "St. Elizabeths Hospital",
+      "pred_answer": "St. Elizabeths Hospital",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "St. Elizabeths Hospital",
+        "University Hospital (Augusta, Georgia)",
+        "History of psychiatric hospitals in Pittsburgh",
+        "Providence Hospital (Washington, D.C.)",
+        "Providence Hospital (Mobile, Alabama)",
+        "The Providence Journal",
+        "Georgetown University School of Medicine"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "St. Elizabeths Hospital opening date | Providence Hospital Washington DC opening date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSt. Elizabeths Hospital opening date\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nProvidence Hospital Washington DC opening date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Providence Hospital Washington DC founded 1861",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nProvidence Hospital Washington DC founded 1861\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "St. Elizabeths Hospital opened 1855",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSt. Elizabeths Hospital opened 1855\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>St. Elizabeths Hospital</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae5fd395542996de7b71ab3",
+      "q_type": "bridge",
+      "question": "What is the size of the archaeological site which is in the hamlet of the Guilderland in Albany County, New York?",
+      "gold_answer": "2 acre",
+      "pred_answer": "2 acres",
+      "em": 0.0,
+      "f1": 0.5,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Guilderland Cemetery Vault",
+        "Albany Glassworks Site",
+        "Guilderland Center, New York"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Guilderland hamlet Albany County archaeological site",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nGuilderland hamlet Albany County archaeological site\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>2 acres</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab7fa4f5542993667794080",
+      "q_type": "comparison",
+      "question": "Which of the following was founded in 2003: University of Arizona or Presbyterian University College?",
+      "gold_answer": "Presbyterian University College",
+      "pred_answer": "Presbyterian University College",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "University of Arizona",
+        "University of Texas at Arlington",
+        "University of Texas at Austin",
+        "Presbyterian University College",
+        "Evangelical Presbyterian University College",
+        "Nesna University College"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "University of Arizona founded | Presbyterian University College founded",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nUniversity of Arizona founded\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nPresbyterian University College founded\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Presbyterian University College</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac51c2855429924173fb5b5",
+      "q_type": "bridge",
+      "question": "The Genesis Flood is a book by John C. Whitcomb and what founder of the Creation Research Society and the Institute for Creation Research?",
+      "gold_answer": "Henry Madison Morris",
+      "pred_answer": "Henry M. Morris",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Creation Research Society",
+        "Biblical Creation Society",
+        "RATE project",
+        "Henry M. Morris",
+        "Institute for Creation Research"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Creation Research Society founder",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCreation Research Society founder\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Henry M. Morris founder Creation Research Society",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHenry M. Morris founder Creation Research Society\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Henry M. Morris</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac1c6805542994ab5c67e11",
+      "q_type": "bridge",
+      "question": "For what type of work is the production company for The Year Without a Santa Claus best known?",
+      "gold_answer": "seasonal television specials, particularly its work in stop motion animation",
+      "pred_answer": "stop motion animation",
+      "em": 0.0,
+      "f1": 0.4615,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "The Year Without a Santa Claus",
+        "The Year Without a Santa Claus (2006 film)",
+        "Santa Claus: The Movie",
+        "Rankin/Bass Productions",
+        "Michael Tollin",
+        "Gregori J. Martin"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Year Without a Santa Claus production company",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Year Without a Santa Claus production company\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Rankin/Bass Productions best known for",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRankin/Bass Productions best known for\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>stop motion animation</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae1e1e55542997f29b3c15e",
+      "q_type": "bridge",
+      "question": "Lenroy Thomas is the current commonwealth heavyweight champion after beating a British , professional boxer who has a record of 12 wins, 3 defeats, and how many draws?",
+      "gold_answer": "1",
+      "pred_answer": "1",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Lenroy Thomas",
+        "Dave Allen (boxer)",
+        "Brian London"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Lenroy Thomas Commonwealth heavyweight champion",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nLenroy Thomas Commonwealth heavyweight champion\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>1</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae53fcb55429960a22e029e",
+      "q_type": "bridge",
+      "question": "Who created the show with Wendy Schaal doing the voice of Francine?",
+      "gold_answer": "Seth MacFarlane",
+      "pred_answer": "Seth MacFarlane, Mike Barker, and Matt Weitzman",
+      "em": 0.0,
+      "f1": 0.4444,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Wendy Schaal",
+        "Francine Smith",
+        "Linda Cardellini",
+        "American Dad!"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Wendy Schaal Francine voice",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWendy Schaal Francine voice\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "American Dad! creator",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAmerican Dad! creator\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Seth MacFarlane, Mike Barker, and Matt Weitzman</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8ce9ed554299585d9e3764",
+      "q_type": "bridge",
+      "question": "Which American singer and songwriter born in 1983 formed the band Pistol Annies with Ashley Monroe and a third band member?",
+      "gold_answer": "Miranda Lambert",
+      "pred_answer": "Miranda Lambert",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Pistol Annies",
+        "Annie Up",
+        "Hell on Heels",
+        "Miranda Lambert",
+        "Aretha Henry",
+        "Rita Lafontaine"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Pistol Annies members",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPistol Annies members\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Miranda Lambert birth year",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMiranda Lambert birth year\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Miranda Lambert</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae6828f5542996d980e7bb9",
+      "q_type": "bridge",
+      "question": "Salisbury Woodland Gardens links a zoo with a park designed and built under the watchful eye of who?",
+      "gold_answer": "Thomas Mawson",
+      "pred_answer": "Thomas Mawson",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Salisbury Woodland Gardens, Blackpool",
+        "Wayanad Wildlife Sanctuary",
+        "Living Desert Zoo and Gardens",
+        "Stanley Park, Blackpool",
+        "Park Row Building"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Salisbury Woodland Gardens zoo park",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nSalisbury Woodland Gardens zoo park\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Stanley Park Blackpool designer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nStanley Park Blackpool designer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Thomas Mawson</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a81028b55429938b614228a",
+      "q_type": "comparison",
+      "question": "For which film did the Director team with NASA scientists, Aliens of the Deep or Poetry in Motion?",
+      "gold_answer": "Aliens of the Deep",
+      "pred_answer": "Aliens of the Deep",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Aliens of the Deep",
+        "Planet V",
+        "Allen Taylor (scientist)",
+        "Poetry in Motion (film)",
+        "Night Moves (2013 film)",
+        "Ed's Next Move",
+        "James Cameron filmography",
+        "Game Face (film)"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Aliens of the Deep NASA scientists",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAliens of the Deep NASA scientists\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Poetry in Motion film director",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPoetry in Motion film director\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "James Cameron NASA scientists film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJames Cameron NASA scientists film\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>Aliens of the Deep</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab2c5e255429916697740ba",
+      "q_type": "bridge",
+      "question": "Which professional ice hockey position does the Captain of the National Hockey League All-Star Game \"Away Team\" play?",
+      "gold_answer": "Canadian professional ice hockey centre",
+      "pred_answer": "Centre",
+      "em": 0.0,
+      "f1": 0.3333,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "60th National Hockey League All-Star Game",
+        "57th National Hockey League All-Star Game",
+        "List of Chicago Blackhawks head coaches",
+        "Jonathan Toews",
+        "Joe Andrew",
+        "Nick Sinai"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "NHL All-Star Game Away Team captain",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nNHL All-Star Game Away Team captain\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Jonathan Toews position",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJonathan Toews position\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Centre</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab2b630554299545a2cfa17",
+      "q_type": "comparison",
+      "question": "Are the films Gasland from 2010 and Pumping Iron from 1977 both documentaries?",
+      "gold_answer": "yes",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Gasland",
+        "Big Fat Gypsy Weddings",
+        "The Heart of Texas",
+        "Pumping Iron",
+        "Pumping Iron II: The Women",
+        "Pumping Iron &amp; Sweating Steel",
+        "Ken Waller"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Gasland 2010 documentary | Pumping Iron 1977 documentary",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nGasland 2010 documentary\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nPumping Iron 1977 documentary\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Pumping Iron 1977 genre",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nPumping Iron 1977 genre\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a82a91155429940e5e1a911",
+      "q_type": "comparison",
+      "question": "Which documentary film came out first The Last Lions or Prophet's Prey ?",
+      "gold_answer": "The Last Lions",
+      "pred_answer": "The Last Lions",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "The Last Lions",
+        "Eye of the Leopard",
+        "The Last of the Mohicans (1992 film)",
+        "Prophet's Prey",
+        "Muhammad: Legacy of a Prophet",
+        "Prey (Planes Mistaken for Stars album)",
+        "List of accolades received by The Last of Us"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Last Lions documentary release date | Prophet's Prey documentary release date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Last Lions documentary release date\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nProphet's Prey documentary release date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "The Last Lions release date February 2011 | Prophet's Prey release date October 2015",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Last Lions release date February 2011\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nProphet's Prey release date October 2015\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>The Last Lions</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac19d4c55429963665198bb",
+      "q_type": "bridge",
+      "question": "The Argentine National Anthem was adopted 3 years after which event that led to the removal of Viceroy Baltasar Hildalgo de Cisneros?",
+      "gold_answer": "May Revolution",
+      "pred_answer": "May Revolution",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Baltasar Hidalgo de Cisneros",
+        "The Trial of Henry Kissinger",
+        "Tricia Hunter",
+        "May Revolution",
+        "Argentina Centennial",
+        "Argentina Bicentennial",
+        "Argentine National Anthem",
+        "List of heads of state of Argentina"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Baltasar Hildalgo de Cisneros removal",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBaltasar Hildalgo de Cisneros removal\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "May Revolution Argentina date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMay Revolution Argentina date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Argentine National Anthem adoption date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nArgentine National Anthem adoption date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>May Revolution</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab5cdb85542997d4ad1f1e0",
+      "q_type": "bridge",
+      "question": "\"Take Me\" is a song recorded by which American singer, actor, and producer who was one of the most popular and influential musical artists of the 20th century?",
+      "gold_answer": "Frank Sinatra",
+      "pred_answer": "Frank Sinatra",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Take Me (song)",
+        "Just Ask Me To",
+        "Look at Me (Geri Halliwell song)",
+        "Frank Sinatra filmography",
+        "Frank Sinatra",
+        "Pharrell Williams"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Take Me song artist",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nTake Me song artist\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Frank Sinatra singer actor producer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Sinatra singer actor producer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Frank Sinatra</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac02835554299294b218f2e",
+      "q_type": "bridge",
+      "question": "Frank Lamson-Scribner was adopted by a family near which town in Kennebec County?",
+      "gold_answer": "Manchester",
+      "pred_answer": "Manchester",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Frank Lamson-Scribner",
+        "Lorenzo Lamas",
+        "Francine Smith",
+        "Manchester, Maine",
+        "Kennebec County, Maine",
+        "Kennebec County Courthouse"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Frank Lamson-Scribner adopted family",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nFrank Lamson-Scribner adopted family\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Manchester Maine Kennebec County",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nManchester Maine Kennebec County\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Manchester</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adf6aca5542993344016c8d",
+      "q_type": "bridge",
+      "question": "Ocean Springs School District is located in the city in what Mississippi county?",
+      "gold_answer": "Jackson",
+      "pred_answer": "Jackson County",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Ocean Springs School District",
+        "Ocean Springs High School",
+        "Ocean Springs, Mississippi"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Ocean Springs School District",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nOcean Springs School District\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Jackson County</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7cb993554299452d57b9c2",
+      "q_type": "bridge",
+      "question": "How much change in elevation is there at the site of the 1999 FIA GT Hockenheim 500km?",
+      "gold_answer": "very little",
+      "pred_answer": "very little",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "1999 FIA GT Hockenheim 500km",
+        "1998 FIA GT Hockenheim 500km",
+        "1999 FIA GT Oschersleben 500km",
+        "Hockenheimring",
+        "2004 FIA GT Hockenheim 500km"
+      ],
+      "num_tool_calls": 3,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "1999 FIA GT Hockenheim 500km",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n1999 FIA GT Hockenheim 500km\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Hockenheimring Short Circuit elevation",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHockenheimring Short Circuit elevation\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Hockenheimring elevation change meters",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHockenheimring elevation change meters\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": null,
+          "assistant_text": "<answer>very little</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a810506554299260e20a202",
+      "q_type": "bridge",
+      "question": "What is the birth date of this American composer, who composed the Ghost Quartet?",
+      "gold_answer": "January 4, 1976",
+      "pred_answer": "January 4, 1976",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Ghost Quartet",
+        "Flute, viola and harp",
+        "Alhambra Love Songs",
+        "Dave Malloy",
+        "Dave Murray (musician)",
+        "Jonathan Davis"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Ghost Quartet composer",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nGhost Quartet composer\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Dave Malloy birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDave Malloy birth date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>January 4, 1976</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adde2475542997545bbbdc1",
+      "q_type": "bridge",
+      "question": "Who, born February 20, 1983, played for The Monarchs and in the World Series?",
+      "gold_answer": "Justin Brooks Verlander",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Billy Bean",
+        "Jason Heyward",
+        "Bob Bailey (baseball)",
+        "YoungBloodZ",
+        "Brian Fair",
+        "Old Dominion Monarchs baseball",
+        "Hank Aaron"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "born February 20 1983 baseball",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nborn February 20 1983 baseball\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Billy Bean born February 20 1983",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBilly Bean born February 20 1983\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "The Monarchs baseball player born 1983",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nThe Monarchs baseball player born 1983\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Justin Verlander born February 20 1983",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJustin Verlander born February 20 1983\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae731ae5542991bbc9761c1",
+      "q_type": "bridge",
+      "question": "Where do the team that John Grant joined after the 1972 World Cup now play their games ?",
+      "gold_answer": "Halliwell Jones Stadium",
+      "pred_answer": "Halliwell Jones Stadium",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "John Grant (rugby league)",
+        "John Wilson (New Zealand rugby league)",
+        "Gary Sullivan (rugby league)",
+        "Warrington Wolves",
+        "Wigan Warriors",
+        "2010 Super League Grand Final"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "John Grant footballer 1972 World Cup",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nJohn Grant footballer 1972 World Cup\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Warrington Wolves current stadium",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWarrington Wolves current stadium\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Halliwell Jones Stadium</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b215f55429931da12c9e3",
+      "q_type": "comparison",
+      "question": "Who was born first Cid Corman or Elswyth Thane?",
+      "gold_answer": "Helen Elswyth Thane Ricker Beebe",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Cid Corman",
+        "Theodore Enslin",
+        "Jerome Caminada",
+        "Elswyth Thane",
+        "Gytha Thorkelsdóttir",
+        "Tryst (novel)"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "duplicate_query",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Cid Corman birth date | Elswyth Thane birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCid Corman birth date\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nElswyth Thane birth date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Elswyth Thane birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nElswyth Thane birth date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Elswyth Thane birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nElswyth Thane birth date\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Elswyth Thane birth date",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nElswyth Thane birth date\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a90ba1b55429933b8a205c6",
+      "q_type": "comparison",
+      "question": "Who has a better career-high singles ranking Daniel Vacek or Fabio Fognini ?",
+      "gold_answer": "Fabio Fognini",
+      "pred_answer": "Fabio Fognini",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Daniel Vacek",
+        "Adam Pavlásek",
+        "1995 Kremlin Cup – Singles",
+        "Fabio Fognini",
+        "Paolo Lorenzi",
+        "Martina Hingis"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Daniel Vacek career-high singles ranking | Fabio Fognini career-high singles ranking",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDaniel Vacek career-high singles ranking\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nFabio Fognini career-high singles ranking\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Fabio Fognini</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adbfbd555429947ff173893",
+      "q_type": "bridge",
+      "question": "What British singer-songwriter hosted the 16th Annual Young Hollywood Awards?",
+      "gold_answer": "Kelly Lee Osbourne",
+      "pred_answer": "Kelly Osbourne",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "2014 Young Hollywood Awards",
+        "2013 Young Hollywood Awards",
+        "Young Hollywood Awards",
+        "Kelly Osbourne",
+        "Shaun Ryder",
+        "Sade (singer)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "16th Annual Young Hollywood Awards host",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\n16th Annual Young Hollywood Awards host\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Kelly Osbourne British singer-songwriter",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nKelly Osbourne British singer-songwriter\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Kelly Osbourne</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a87bc3f5542996432c57275",
+      "q_type": "comparison",
+      "question": "Which is located farther West, the Cascade Locks and Canal or Lake Worth Lagoon?",
+      "gold_answer": "Cascade Locks and Canal",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Cascade Locks and Canal",
+        "Cascade Locks Work Center",
+        "Cascade Locks State Airport",
+        "Lake Worth Lagoon",
+        "Lake Worth, Florida",
+        "South Lake Worth Inlet"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Cascade Locks and Canal location | Lake Worth Lagoon location",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCascade Locks and Canal location\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nLake Worth Lagoon location\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Cascade Locks Oregon longitude | Lake Worth Florida longitude",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCascade Locks Oregon longitude\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nLake Worth Florida longitude\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Cascade Locks Oregon coordinates | Lake Worth Florida coordinates",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCascade Locks Oregon coordinates\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nLake Worth Florida coordinates\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Cascade Locks Oregon latitude longitude | Lake Worth Florida latitude longitude",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nCascade Locks Oregon latitude longitude\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nLake Worth Florida latitude longitude\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab48c325542996a3a969f93",
+      "q_type": "bridge",
+      "question": "In which county is the English king Harold Godwinson buried?",
+      "gold_answer": "Essex",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [
+        "Cultural depictions of Harold Godwinson",
+        "Tostig Godwinson",
+        "Godwin, Earl of Wessex"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Harold Godwinson burial place",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHarold Godwinson burial place\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Harold Godwinson buried Westminster Abbey",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHarold Godwinson buried Westminster Abbey\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Harold Godwinson burial Westminster Abbey county",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHarold Godwinson burial Westminster Abbey county\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Westminster Abbey county London",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWestminster Abbey county London\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a77101d5542994aec3b71d7",
+      "q_type": "bridge",
+      "question": "Who was born in 1922 and published a book in 1985 by Delacorte Press?",
+      "gold_answer": "Kurt Vonnegut",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [
+        "The Scarlet Letter (1995 film)",
+        "Duluth (novel)",
+        "What Am I Doing Here (book)",
+        "Lucile Saunders McDonald",
+        "Charles Carrington",
+        "Bruce Chatwin",
+        "Janet Hobhouse"
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Delacorte Press book 1985",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDelacorte Press book 1985\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Delacorte Press 1985 author",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDelacorte Press 1985 author\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Delacorte Press 1985 book author born 1922",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDelacorte Press 1985 book author born 1922\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Delacorte Press 1985 book",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nDelacorte Press 1985 book\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a82817555429954d2e2eb5a",
+      "q_type": "bridge",
+      "question": "Which film does \"Naked Weapon\" follow in the \"Naked\" series?",
+      "gold_answer": "\"Naked Killer\"",
+      "pred_answer": "Naked Killer",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Naked Weapon",
+        "Naked Soldier",
+        "Naked Gun 33⅓: The Final Insult",
+        "The Naked Gun 2½: The Smell of Fear"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Naked Weapon film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nNaked Weapon film\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Naked Killer 1992 film",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nNaked Killer 1992 film\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Naked Killer</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7300b85542994cef4bc41a",
+      "q_type": "comparison",
+      "question": "Gaia is a space observatory of the European Space Agency, what is Astrosat?",
+      "gold_answer": "India's first dedicated multi-wavelength space observatory.",
+      "pred_answer": "Astrosat is India's first dedicated multi-wavelength space observatory.",
+      "em": 0.0,
+      "f1": 0.8571,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Astrosat",
+        "Gaia (spacecraft)",
+        "COROT"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Astrosat space observatory",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nAstrosat space observatory\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>Astrosat is India's first dedicated multi-wavelength space observatory.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab84c6955429916710eb021",
+      "q_type": "comparison",
+      "question": "What genre of composers were both Claudio Monteverdi and Georges Bizet?",
+      "gold_answer": "opera",
+      "pred_answer": "Operatic",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Claudio Monteverdi",
+        "Lost operas by Claudio Monteverdi",
+        "Stattkus-Verzeichnis",
+        "Georges Bizet",
+        "L'Arlésienne (Bizet)",
+        "Symphony in C (Bizet)",
+        "Josquin des Prez"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Claudio Monteverdi genre | Georges Bizet genre",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nClaudio Monteverdi genre\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nGeorges Bizet genre\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Baroque composers | Romantic composers",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBaroque composers\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nRomantic composers\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Operatic</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab73eaf5542992aa3b8c7ef",
+      "q_type": "bridge",
+      "question": "Humanzee is a hypothetical hybrid of humans with what great ape?",
+      "gold_answer": "Chimpanzees",
+      "pred_answer": "chimpanzee",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Humanzee",
+        "Oliver the chimpanzee",
+        "Africanized bee"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Humanzee hybrid",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nHumanzee hybrid\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": null,
+          "assistant_text": "<answer>chimpanzee</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5addf05a5542997dc79070cd",
+      "q_type": "comparison",
+      "question": "Were Maurice Tourneur and Greg Mottola both American film directors?",
+      "gold_answer": "French film director",
+      "pred_answer": "No",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Maurice Tourneur",
+        "The Sporting Life (1918 film)",
+        "The Two Orphans (1933 film)",
+        "Greg Mottola",
+        "Peter Segal",
+        "Michael McGruther"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Maurice Tourneur director nationality | Greg Mottola director nationality",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMaurice Tourneur director nationality\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nGreg Mottola director nationality\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Maurice Tourneur birthplace",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMaurice Tourneur birthplace\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae819ac55429952e35eaa16",
+      "q_type": "bridge",
+      "question": "What station broadcast the episode \"Marry Me a Little, Marry Me a Little More\" , of the series created by Max Mutchnick and David Kohan?",
+      "gold_answer": "National Broadcasting Company",
+      "pred_answer": "NBC",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Marry Me a Little, Marry Me a Little More",
+        "Changed the Way You Kiss Me",
+        "I'ma Be Me (2009)",
+        "David Kohan",
+        "Will &amp; Grace",
+        "Pilot (Will &amp; Grace)"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Marry Me a Little Marry Me a Little More episode",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nMarry Me a Little Marry Me a Little More episode\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Will & Grace creator Max Mutchnick David Kohan",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nWill & Grace creator Max Mutchnick David Kohan\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>NBC</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae0b7cf554299603e418446",
+      "q_type": "comparison",
+      "question": "Which dog originated in Galicia, the Bullenbeisser or Can de Palleiro?",
+      "gold_answer": "Can de Palleiro",
+      "pred_answer": "Can de Palleiro",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Bullenbeisser",
+        "Emerald furrow bees in Australia",
+        "Baloo",
+        "Can de Palleiro",
+        "Mosquera",
+        "Albacete Balompié",
+        "Kingdom of Galicia"
+      ],
+      "num_tool_calls": 2,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Bullenbeisser origin | Can de Palleiro origin",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBullenbeisser origin\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search_wiki>\n<parameter=query>\nCan de Palleiro origin\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Bullenbeisser Galicia",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nBullenbeisser Galicia\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": null,
+          "assistant_text": "<answer>Can de Palleiro</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab44cd555429942dd415f10",
+      "q_type": "bridge",
+      "question": "Rafael de Souza Pereira is a defensive midfielder for what organization that is the top level of the Mexican football league system?",
+      "gold_answer": "Liga MX",
+      "pred_answer": "",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Josef de Souza",
+        "Rafael Carioca",
+        "Pipoca",
+        "Liga MX",
+        "Liga Mexicana de Fútbol Femenil",
+        "Querétaro F.C."
+      ],
+      "num_tool_calls": 4,
+      "failure_tags": [
+        "no_answer_tag",
+        "max_turns_exceeded",
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Rafael de Souza Pereira defensive midfielder",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nRafael de Souza Pereira defensive midfielder\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 2,
+          "tool_query": "Tigres UANL top level Mexican football league",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nTigres UANL top level Mexican football league\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 3,
+          "tool_query": "Tigres UANL Liga MX",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nTigres UANL Liga MX\n</parameter>\n</function>\n</tool_call>"
+        },
+        {
+          "turn": 4,
+          "tool_query": "Tigres UANL Liga MX",
+          "assistant_text": "<tool_call>\n<function=search_wiki>\n<parameter=query>\nTigres UANL Liga MX\n</parameter>\n</function>\n</tool_call>"
+        }
+      ]
+    }
+  ]
+}

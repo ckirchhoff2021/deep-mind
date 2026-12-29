@@ -9,6 +9,10 @@ import pytest
 
 from multi_agents.models import (
     AgentProfile,
+    ConclusionActionItem,
+    ConclusionArtifact,
+    ConclusionEvidence,
+    DiscussionConclusion,
     ExternalSource,
     ExternalToolRecord,
     SessionMessage,
@@ -131,3 +135,36 @@ def test_session_messages_verifications_and_snapshots(store):
     assert store.delete_session(session.id) is True
     assert store.get_session(session.id) is None
     assert not sdir.exists()
+
+
+def test_structured_conclusion_round_trip_and_markdown(store):
+    session = SessionRecord(
+        id="sess-conclusion",
+        title="结构化结论",
+        goal="验证结论卡与同构报告",
+        conclusion=DiscussionConclusion(
+            overview="可以采用分阶段交付。",
+            consensus=["先验证核心链路"],
+            disagreements=["缓存策略仍需压测"],
+            action_items=[
+                ConclusionActionItem(
+                    title="补充压测",
+                    owner_agent_id="engineer",
+                    owner_name="工程师",
+                    basis="当前只有功能验证",
+                    status="pending",
+                )
+            ],
+            evidence=[ConclusionEvidence(text="核心用例通过", source="复核员 · PASS")],
+            artifacts=[ConclusionArtifact(kind="artifact", name="plan.md", author="architect")],
+        ),
+        final_summary="完整总结正文",
+    )
+    store.create_session(session)
+
+    fetched = store.get_session(session.id)
+    assert fetched is not None and fetched.conclusion is not None
+    assert fetched.conclusion.action_items[0].owner_agent_id == "engineer"
+    report = (store.session_dir(session.id) / "discussion_report.md").read_text(encoding="utf-8")
+    for expected in ("结论速览", "先验证核心链路", "缓存策略仍需压测", "补充压测", "核心用例通过", "plan.md"):
+        assert expected in report

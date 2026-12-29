@@ -1,0 +1,16 @@
+{
+  "step": 3,
+  "active_guidance_tasks": 2,
+  "rubric_weights": {
+    "no_answer_tag": 0.0857,
+    "max_turns_exceeded": 0.0857,
+    "duplicate_query": 0.0107
+  },
+  "failure_counts": {
+    "retrieval_miss_partial": 5,
+    "no_answer_tag": 8,
+    "max_turns_exceeded": 8,
+    "reasoning_error_with_evidence": 6,
+    "duplicate_query": 1
+  }
+}

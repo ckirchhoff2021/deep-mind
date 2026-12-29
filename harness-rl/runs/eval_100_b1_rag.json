@@ -1,0 +1,2731 @@
+{
+  "summary": {
+    "n": 100,
+    "em": 0.46,
+    "f1": 0.5969,
+    "pass_rate": 0.57,
+    "evidence_recall": 0.84,
+    "full_evidence_rate": 0.69,
+    "avg_tool_calls": 1.0,
+    "duplicate_query_rate": 0.0,
+    "retrieval_error_rate": 0.21,
+    "reasoning_error_rate": 0.22,
+    "comparison_em": 0.6667,
+    "comparison_f1": 0.7476,
+    "comparison_ev_recall": 0.9667,
+    "bridge_em": 0.3714,
+    "bridge_f1": 0.5324,
+    "bridge_ev_recall": 0.7857,
+    "mode": "b1_rag",
+    "adapter_path": null,
+    "elapsed_sec": 243.68
+  },
+  "details": [
+    {
+      "task_id": "5a893fc855429951533612f0",
+      "q_type": "comparison",
+      "question": "Are the Chien Français Blanc et Orange and Cretan Hound both used for hunting in packs?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Chien Français Blanc et Orange",
+        "Chien Français Blanc et Noir",
+        "Grand Anglo-Français Blanc et Orange",
+        "Grand Anglo-Français Blanc et Noir",
+        "Chien Français Tricolore"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are the Chien Français Blanc et Orange and Cretan Hound both used for hunting in packs?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a81a2705542990a1d231e30",
+      "q_type": "bridge",
+      "question": "Which is farther north, Wynantskill, New York or Hannaford Brothers Company?",
+      "gold_answer": "Hannaford",
+      "pred_answer": "Hannaford Brothers Company",
+      "em": 0.0,
+      "f1": 0.5,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Wynantskill, New York",
+        "Hannaford Brothers Company",
+        "McKownville, New York",
+        "Oakleigh Thorne",
+        "Windsor Forge Mansion"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which is farther north, Wynantskill, New York or Hannaford Brothers Company?",
+          "assistant_text": "<answer>Hannaford Brothers Company</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adf9ee75542992d7e9f93c0",
+      "q_type": "bridge",
+      "question": "How many households does the network that Di-Gata Defenders plays on in South Africa reach?",
+      "gold_answer": "1.5 million households",
+      "pred_answer": "1.5 million",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Di-Gata Defenders",
+        "Daggakraal",
+        "Nickelodeon (Africa)",
+        "Dish TV Sri Lanka",
+        "Dialog TV"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "How many households does the network that Di-Gata Defenders plays on in South Africa reach?",
+          "assistant_text": "<answer>1.5 million</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8e4e7855429917b4a5bd92",
+      "q_type": "comparison",
+      "question": "Are both Papa John's Pizza and Papa Gino's specialized in Pizza?",
+      "gold_answer": "yes",
+      "pred_answer": "No",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Papa Gino's",
+        "Papa John's Pizza",
+        "Gino's Pizza and Spaghetti",
+        "Papa's Tomato Pies",
+        "PJI"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are both Papa John's Pizza and Papa Gino's specialized in Pizza?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8cc8c2554299441c6b9efc",
+      "q_type": "bridge",
+      "question": "When did the author of the book One More River is based on win the Nobel Prize?",
+      "gold_answer": "1932",
+      "pred_answer": "Not applicable",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "One More River",
+        "Nobel Prize in Literature",
+        "My Name Is Red",
+        "Bruce Chatwin",
+        "Growth of the Soil"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "When did the author of the book One More River is based on win the Nobel Prize?",
+          "assistant_text": "<answer>Not applicable</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab21682554299722f9b4ca9",
+      "q_type": "bridge",
+      "question": "When was the cast member in the title role \"The Real Housewives of Beverly Hills\" and her staff at Vanderpump's West Hollywood, California, restaurant SUR born?",
+      "gold_answer": "born 15 September 1960",
+      "pred_answer": "15 September 1960",
+      "em": 0.0,
+      "f1": 0.8571,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Lisa Vanderpump",
+        "Vanderpump Rules",
+        "List of Vanderpump Rules episodes",
+        "The Real Housewives of Beverly Hills",
+        "List of The Real Housewives cast members"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "When was the cast member in the title role \"The Real Housewives of Beverly Hills\" and her staff at Vanderpump's West Hollywood, California, restaurant SUR born?",
+          "assistant_text": "<answer>15 September 1960</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7efa7a55429930675135ea",
+      "q_type": "bridge",
+      "question": "How did the prominent member of the Astor family who was a lieutenant colonel in the Spanish-American War die?",
+      "gold_answer": "perished on the RMS \"Titanic\"",
+      "pred_answer": "He died in the sinking of the RMS Titanic.",
+      "em": 0.0,
+      "f1": 0.3636,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "John Jacob Astor IV",
+        "John Jacob Astor III",
+        "William Waldorf Astor",
+        "William Astor, 4th Viscount Astor",
+        "John Jacob Astor VI"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "How did the prominent member of the Astor family who was a lieutenant colonel in the Spanish-American War die?",
+          "assistant_text": "<answer>He died in the sinking of the RMS Titanic.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab8338155429919ba4e2260",
+      "q_type": "bridge",
+      "question": "What is the name of a member of the North Melbourne Football Club, whose brother Rob has starred in Bridgetowns Cricket Clubs Premiership in 2016/7?",
+      "gold_answer": "Mark Andrew Brayshaw",
+      "pred_answer": "Mark Brayshaw",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mark Brayshaw",
+        "Ian Brayshaw",
+        "Aaron Black (footballer, born 1990)",
+        "Ryan Clarke (Australian footballer)",
+        "Darren Crocker"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What is the name of a member of the North Melbourne Football Club, whose brother Rob has starred in Bridgetowns Cricket Clubs Premiership in 2016/7?",
+          "assistant_text": "<answer>Mark Brayshaw</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab9812d554299753720f821",
+      "q_type": "comparison",
+      "question": "Are Mauritz Stiller and Johannes Grenzfurthner both of the same nationality?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mauritz Stiller",
+        "Johannes Grenzfurthner",
+        "Gottfried von der Goltz",
+        "Johannes Stark",
+        "Markus Hinterhäuser"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are Mauritz Stiller and Johannes Grenzfurthner both of the same nationality?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae37d265542994393b9e6e7",
+      "q_type": "bridge",
+      "question": "Which of the people featured on Wall of Fame is the daughter of Bernie Ecclestone?",
+      "gold_answer": "Tamara Ecclestone",
+      "pred_answer": "Tamara Ecclestone",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Tamara Ecclestone",
+        "Slavica Ecclestone",
+        "Wall of Fame (game show)",
+        "Sonja Bernhardt",
+        "58th Technology &amp; Engineering Emmy Awards"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which of the people featured on Wall of Fame is the daughter of Bernie Ecclestone?",
+          "assistant_text": "<answer>Tamara Ecclestone</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae3776e5542992e3233c40c",
+      "q_type": "comparison",
+      "question": "Are 13 Engines and Oingo Boingo both new wave bands?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Oingo Boingo",
+        "13 Engines",
+        "Oingo Boingo discography",
+        "Oingo Boingo (EP)",
+        "Boingo (album)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are 13 Engines and Oingo Boingo both new wave bands?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5aba7d7d554299232ef4a303",
+      "q_type": "bridge",
+      "question": "The Juan Trippe Professor at Yale School of Management is named after a pioneer in which field?",
+      "gold_answer": "aviation",
+      "pred_answer": "commercial aviation",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Peter K. Schott",
+        "Juan Trippe",
+        "Edward H. Kaplan",
+        "Sharon Oster",
+        "Roberta Romano"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Juan Trippe Professor at Yale School of Management is named after a pioneer in which field?",
+          "assistant_text": "<answer>commercial aviation</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8fa4d95542995b4424207b",
+      "q_type": "comparison",
+      "question": "Which airport is busier, Palm Springs International Airport or Trenton–Mercer Airport?",
+      "gold_answer": "Trenton–Mercer Airport",
+      "pred_answer": "Trenton–Mercer Airport",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Trenton–Mercer Airport",
+        "Palm Springs International Airport",
+        "Greenville–Spartanburg International Airport",
+        "Pensacola International Airport",
+        "Albuquerque International Sunport"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which airport is busier, Palm Springs International Airport or Trenton–Mercer Airport?",
+          "assistant_text": "<answer>Trenton–Mercer Airport</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae780bf554299540e5a55d0",
+      "q_type": "bridge",
+      "question": "The bomber who carried out a Provisional Irish Republican Army (IRA) assassination attempt against the top tier of the British government in 1984 was born in what year?",
+      "gold_answer": "1951",
+      "pred_answer": "1951",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Brighton hotel bombing",
+        "Patrick Magee (Irish republican)",
+        "Omagh bombing",
+        "Joe Cahill",
+        "Real Irish Republican Army"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The bomber who carried out a Provisional Irish Republican Army (IRA) assassination attempt against the top tier of the British government in 1984 was born in what year?",
+          "assistant_text": "<answer>1951</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5add566b5542995b365fab14",
+      "q_type": "bridge",
+      "question": "What multinational networking and telecommunications equipment and services company used to occupy the space in Umea, Sweden that is now occupied by Minerva Gymnasium?",
+      "gold_answer": "Ericsson (\"Telefonaktiebolaget L. M. Ericsson\")",
+      "pred_answer": "Ericsson",
+      "em": 0.0,
+      "f1": 0.3333,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Minerva Gymnasium",
+        "Ericsson",
+        "University of Minnesota",
+        "Nesna University College",
+        "Huawei"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What multinational networking and telecommunications equipment and services company used to occupy the space in Umea, Sweden that is now occupied by Minerva Gymnasium?",
+          "assistant_text": "<answer>Ericsson</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab5035b5542996a3a969ff8",
+      "q_type": "bridge",
+      "question": "Q:The 7.92×57mm Mauser rifle cartridge was used by which country's military in the 20th century?",
+      "gold_answer": "German service cartridge",
+      "pred_answer": "Germany",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "7.92×57mm Mauser",
+        "7×57mm Mauser",
+        "9×57mm",
+        "9.3×57mm",
+        "9.5×57mm Mannlicher–Schönauer"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Q:The 7.92×57mm Mauser rifle cartridge was used by which country's military in the 20th century?",
+          "assistant_text": "<answer>Germany</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7a230e5542996a35c170ee",
+      "q_type": "bridge",
+      "question": "What year was the film that starred the composer for \"The Naked Brothers Band\"?",
+      "gold_answer": "2014",
+      "pred_answer": "2009",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "The Naked Brothers Band (album)",
+        "The Naked Brothers Band: Music from the Movie",
+        "Nat Wolff",
+        "The Premiere (film)",
+        "Alex Wolff"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What year was the film that starred the composer for \"The Naked Brothers Band\"?",
+          "assistant_text": "<answer>2009</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac46bb05542991943173983",
+      "q_type": "comparison",
+      "question": "Are both Schweizerischer Niederlaufhund and Portuguese Podengo dog breeds from Portugal?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Portuguese Podengo",
+        "Schweizerischer Niederlaufhund",
+        "Andalusian Hound",
+        "Podenco Canario",
+        "Pudú"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are both Schweizerischer Niederlaufhund and Portuguese Podengo dog breeds from Portugal?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a80f4c2554299260e20a1da",
+      "q_type": "bridge",
+      "question": "What is the nickname of the WWII battleship at the Fall River Heritage State Park?",
+      "gold_answer": "Big Mamie",
+      "pred_answer": "USS \"Massachusetts\"",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Fall River Heritage State Park",
+        "Battleship Cove",
+        "Marine Museum at Fall River",
+        "Fall River (Wyoming, Idaho)",
+        "Fall River State Park"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What is the nickname of the WWII battleship at the Fall River Heritage State Park?",
+          "assistant_text": "<answer>USS \"Massachusetts\"</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7e59c855429934daa2fc0f",
+      "q_type": "comparison",
+      "question": "Who has held more positions in the film industry, Donald Cammell or Justin David Swibel?",
+      "gold_answer": "Justin David Swibel",
+      "pred_answer": "Justin David Swibel",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Justin David Swibel",
+        "Donald Cammell",
+        "David Yewdall",
+        "China Kong",
+        "John Bailey (cinematographer)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who has held more positions in the film industry, Donald Cammell or Justin David Swibel?",
+          "assistant_text": "<answer>Justin David Swibel</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac13f425542991316484a96",
+      "q_type": "comparison",
+      "question": "Which airport is used for both public and military, Shenandoah Valley Regional Airport or Louisville International Airport?",
+      "gold_answer": "Louisville International Airport",
+      "pred_answer": "Louisville International Airport",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Shenandoah Valley Regional Airport",
+        "Louisville International Airport",
+        "Bowman Field (airport)",
+        "Blue Grass Airport",
+        "Charleston International Airport"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which airport is used for both public and military, Shenandoah Valley Regional Airport or Louisville International Airport?",
+          "assistant_text": "<answer>Louisville International Airport</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b85c4554299294a54a9d7",
+      "q_type": "bridge",
+      "question": "What type of vehicle is the Blue Bird Wanderlodge which was manufactured in Georgia by the Blue Bird Corporation?",
+      "gold_answer": "Class A motorhome recreational vehicle",
+      "pred_answer": "Class A motorhome recreational vehicle",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Blue Bird Wanderlodge",
+        "Blue Bird Corporation",
+        "Blue Bird All American",
+        "Blue Bird Vision",
+        "Blue Bird TC/2000"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What type of vehicle is the Blue Bird Wanderlodge which was manufactured in Georgia by the Blue Bird Corporation?",
+          "assistant_text": "<answer>Class A motorhome recreational vehicle</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae402085542995dadf242ca",
+      "q_type": "bridge",
+      "question": "W41AP is a station owned by the daily newspaper serving what nearby city in Erie County?",
+      "gold_answer": "Port Clinton",
+      "pred_answer": "Tyrone",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "W41AP",
+        "Tyrone Daily Herald",
+        "Ashland Daily Press",
+        "Times Union (Albany)",
+        "The Herald-Times"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "W41AP is a station owned by the daily newspaper serving what nearby city in Erie County?",
+          "assistant_text": "<answer>Tyrone</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8c2adc554299240d9c20a9",
+      "q_type": "bridge",
+      "question": "Wade Watts is the uncle of a politican who played college footbal for which team ?",
+      "gold_answer": "the Oklahoma Sooners",
+      "pred_answer": "University of Oklahoma",
+      "em": 0.0,
+      "f1": 0.4,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Wade Watts",
+        "J. C. Watts",
+        "Bill Wade",
+        "Jonathan Wade",
+        "Mark Wade"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Wade Watts is the uncle of a politican who played college footbal for which team ?",
+          "assistant_text": "<answer>University of Oklahoma</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae30a4655429928c42395bb",
+      "q_type": "bridge",
+      "question": "Who designed the building that the 58th Technology & Engineering Emmy Awards were held in?",
+      "gold_answer": "Designed by KlingStubbins",
+      "pred_answer": "Not mentioned",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "58th Technology &amp; Engineering Emmy Awards",
+        "59th Technology &amp; Engineering Emmy Awards",
+        "60th Technology &amp; Engineering Emmy Awards",
+        "57th Technology &amp; Engineering Emmy Awards",
+        "Technology &amp; Engineering Emmy Award"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who designed the building that the 58th Technology & Engineering Emmy Awards were held in?",
+          "assistant_text": "<answer>Not mentioned</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a83305d55429966c78a6b4a",
+      "q_type": "comparison",
+      "question": "In which U.S. state are MedStar Georgetown University Hospital and Providence Hospital?",
+      "gold_answer": "District of Columbia",
+      "pred_answer": "District of Columbia",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "MedStar Georgetown University Hospital",
+        "Georgetown University School of Medicine",
+        "MedStar Washington Hospital Center",
+        "Providence Hospital (Washington, D.C.)",
+        "Providence Hospital (Mobile, Alabama)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "In which U.S. state are MedStar Georgetown University Hospital and Providence Hospital?",
+          "assistant_text": "<answer>District of Columbia</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac2d9f65542996773102631",
+      "q_type": "bridge",
+      "question": "Which film featured Rosalind Cash prior to the release of \"Sister, Sister\"?",
+      "gold_answer": "The Omega Man",
+      "pred_answer": "The Omega Man",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Sister, Sister (1982 film)",
+        "Rosalind Cash",
+        "Casino Royale (1967 film)",
+        "City Slickers II: The Legend of Curly's Gold",
+        "List of accolades received by Carol (film)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which film featured Rosalind Cash prior to the release of \"Sister, Sister\"?",
+          "assistant_text": "<answer>The Omega Man</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b8f5e554299294a54a9f6",
+      "q_type": "bridge",
+      "question": "What was the population during the 2000 census of the town in Sagadahoc County, Maine that had a population of 3,411 during the 2010 census?",
+      "gold_answer": "1,864",
+      "pred_answer": "Richmond",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Richmond, Maine",
+        "Richmond (CDP), Maine",
+        "Bowdoinham, Maine",
+        "Bath, Maine",
+        "Topsham (CDP), Maine"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What was the population during the 2000 census of the town in Sagadahoc County, Maine that had a population of 3,411 during the 2010 census?",
+          "assistant_text": "<answer>Richmond</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7f6f4b5542994857a76740",
+      "q_type": "bridge",
+      "question": "Flowers in the Attic starred what actress known for playing Sally Draper on Mad Men?",
+      "gold_answer": "Kiernan Brennan",
+      "pred_answer": "Kiernan Shipka",
+      "em": 0.0,
+      "f1": 0.5,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Flowers in the Attic (2014 film)",
+        "Kiernan Shipka",
+        "Megan Henning",
+        "Peggy Olson",
+        "Annabeth Schott"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Flowers in the Attic starred what actress known for playing Sally Draper on Mad Men?",
+          "assistant_text": "<answer>Kiernan Shipka</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab3bb7b55429969a97a8198",
+      "q_type": "bridge",
+      "question": "The actor that plays Joe MacMillan in \"Halt and Catch Fire\" also starred with Carrie Coon in what 2017 horror film?",
+      "gold_answer": "The Keeping Hours",
+      "pred_answer": "Annihilation",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Lee Pace",
+        "Carrie Coon",
+        "Kerry Bishé",
+        "Halt and Catch Fire (TV series)",
+        "Harrison Ford"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The actor that plays Joe MacMillan in \"Halt and Catch Fire\" also starred with Carrie Coon in what 2017 horror film?",
+          "assistant_text": "<answer>Annihilation</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae20e265542994d89d5b325",
+      "q_type": "bridge",
+      "question": "Who is the psychologist who wrote about the disciple of the person known as the \"Wild Woman of Buttle\"?",
+      "gold_answer": "James G. Kiernan",
+      "pred_answer": "Adele Schopenhauer",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Mary MacLane",
+        "Anne E. Russon",
+        "Adele Schopenhauer",
+        "Helen Cowie",
+        "My Teacher's Wife"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who is the psychologist who wrote about the disciple of the person known as the \"Wild Woman of Buttle\"?",
+          "assistant_text": "<answer>Adele Schopenhauer</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a874e9b554299211dda2bd3",
+      "q_type": "bridge",
+      "question": "What did the second First Lady to be born outside the United States or areas that would become part of the United States do before marrying?",
+      "gold_answer": "fashion model",
+      "pred_answer": "She worked as a fashion model.",
+      "em": 0.0,
+      "f1": 0.5714,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Louisa Adams",
+        "List of current United States first spouses",
+        "Abigail Adams",
+        "Anna Harrison",
+        "Melania Trump"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What did the second First Lady to be born outside the United States or areas that would become part of the United States do before marrying?",
+          "assistant_text": "<answer>She worked as a fashion model.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae7cb575542997ec27276ea",
+      "q_type": "bridge",
+      "question": "Shinola LLC, an American luxury lifestyle band is owned and operated by Bedrock Brands a texas investment group launched by this man one of the founders of  Fossil Group",
+      "gold_answer": "Tom Kartsotis",
+      "pred_answer": "Tom Kartsotis",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Shinola",
+        "Fossil Group",
+        "Focus Brands",
+        "Bradford Cox",
+        "Safehouse Records"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Shinola LLC, an American luxury lifestyle band is owned and operated by Bedrock Brands a texas investment group launched by this man one of the founders of  Fossil Group",
+          "assistant_text": "<answer>Tom Kartsotis</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7bacf35542997c3ec9724b",
+      "q_type": "comparison",
+      "question": "Who was born first, Jorge Amado or James Leo Herlihy?",
+      "gold_answer": "Jorge Leal Amado de Faria",
+      "pred_answer": "James Leo Herlihy",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "James Leo Herlihy",
+        "Jorge Amado",
+        "Ilhéus Jorge Amado Airport",
+        "Zélia Gattai",
+        "Jubiabá"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who was born first, Jorge Amado or James Leo Herlihy?",
+          "assistant_text": "<answer>James Leo Herlihy</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a76cb9b55429966f1a36bf2",
+      "q_type": "bridge",
+      "question": "After David Stern retired from being commissioner of the NBA, this american lawyer and businessman succeed him and is now the current commissioner who is he?",
+      "gold_answer": "Adam Silver",
+      "pred_answer": "Adam Silver",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Commissioner of the NBA",
+        "Adam Silver",
+        "David Falk",
+        "Rob Manfred",
+        "Jerry Sloan"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "After David Stern retired from being commissioner of the NBA, this american lawyer and businessman succeed him and is now the current commissioner who is he?",
+          "assistant_text": "<answer>Adam Silver</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae268f35542994d89d5b416",
+      "q_type": "comparison",
+      "question": "What job do both Alfred Santell and David Fincher have in common?",
+      "gold_answer": "director",
+      "pred_answer": "film director and film producer",
+      "em": 0.0,
+      "f1": 0.3333,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Alfred Santell",
+        "David Fincher",
+        "Jack Fincher (screenwriter)",
+        "David Snyder",
+        "David Yewdall"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What job do both Alfred Santell and David Fincher have in common?",
+          "assistant_text": "<answer>film director and film producer</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae61e7555429929b0807adf",
+      "q_type": "bridge",
+      "question": "Renzo Gracie has a victory over the UFC champion who was one of the pioneers of what sports organization?",
+      "gold_answer": "MMA",
+      "pred_answer": "Mixed martial arts",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Renzo Gracie",
+        "Renzo Gracie: Legacy",
+        "Roger Gracie",
+        "Daniel Gracie",
+        "Robson Gracie"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Renzo Gracie has a victory over the UFC champion who was one of the pioneers of what sports organization?",
+          "assistant_text": "<answer>Mixed martial arts</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a74c85055429916b0164218",
+      "q_type": "bridge",
+      "question": "Born on 6 March 1937, this man was also a citizen of the United Kingdom.",
+      "gold_answer": "Alistair Grant",
+      "pred_answer": "Alistair Grant",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Brian London",
+        "Cecil Parkinson",
+        "Alistair Grant",
+        "Jack London (boxer)",
+        "James Callaghan"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Born on 6 March 1937, this man was also a citizen of the United Kingdom.",
+          "assistant_text": "<answer>Alistair Grant</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8a0cb75542992d82986e7d",
+      "q_type": "bridge",
+      "question": "How long is the tidal estuary in which Branford is a shoreline town?",
+      "gold_answer": "110 miles",
+      "pred_answer": "110 miles",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Branford, Connecticut",
+        "Bush River (Maryland)",
+        "Humber",
+        "East River",
+        "Long Island Sound"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "How long is the tidal estuary in which Branford is a shoreline town?",
+          "assistant_text": "<answer>110 miles</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a89dd4d554299669944a5e3",
+      "q_type": "bridge",
+      "question": "Flower Alley was bred by the trainer who was killed at what Fayette County, Kentucky airport?",
+      "gold_answer": "Blue Grass Airport",
+      "pred_answer": "Blue Grass Airport",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Flower Alley",
+        "Blue Grass Airport",
+        "Kentucky Route 212",
+        "Bowman Field (airport)",
+        "Joseph A. Hardy Connellsville Airport"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Flower Alley was bred by the trainer who was killed at what Fayette County, Kentucky airport?",
+          "assistant_text": "<answer>Blue Grass Airport</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8c2bb4554299240d9c20ac",
+      "q_type": "bridge",
+      "question": "What university in India hosts a literary festival which has had as a previous invitee the former Union Minister of Panchayati Raj?",
+      "gold_answer": "Central University of India",
+      "pred_answer": "Aligarh Muslim University",
+      "em": 0.0,
+      "f1": 0.2857,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "AMU Literary Festival",
+        "National Panchayati Raj Day",
+        "Jaipal Reddy",
+        "Janardhana Poojary",
+        "Dinesh Trivedi"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What university in India hosts a literary festival which has had as a previous invitee the former Union Minister of Panchayati Raj?",
+          "assistant_text": "<answer>Aligarh Muslim University</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8f47785542997ba9cb3217",
+      "q_type": "comparison",
+      "question": "Does Frank Pepe Pizzeria Napoletana or Donatos Pizza have more locations?",
+      "gold_answer": "Donatos",
+      "pred_answer": "Donatos Pizza",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Frank Pepe Pizzeria Napoletana",
+        "Donatos Pizza",
+        "Tony's Pizza Napoletana",
+        "Antico Pizza",
+        "Tutta Bella Neapolitan Pizzeria"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Does Frank Pepe Pizzeria Napoletana or Donatos Pizza have more locations?",
+          "assistant_text": "<answer>Donatos Pizza</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8133725542995ce29dcbdb",
+      "q_type": "comparison",
+      "question": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+      "gold_answer": "Robert Erskine Childers DSC",
+      "pred_answer": "Robert Erskine Childers",
+      "em": 0.0,
+      "f1": 0.8571,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Henry Roth",
+        "Robert Erskine Childers",
+        "Erskine Barton Childers",
+        "Robert Caesar Childers",
+        "Molly Childers"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which writer was from England, Henry Roth or Robert Erskine Childers?",
+          "assistant_text": "<answer>Robert Erskine Childers</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae6152d5542996de7b71b38",
+      "q_type": "bridge",
+      "question": "The Cat in the Hat was a comedy film directed by which production designer and director?",
+      "gold_answer": "Robert W. \"Bo\" Welch III",
+      "pred_answer": "Bo Welch",
+      "em": 0.0,
+      "f1": 0.5714,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "The Cat in the Hat (film)",
+        "Rick Carter",
+        "The Man Who Could Work Miracles",
+        "Chris Richmond",
+        "David Snyder"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Cat in the Hat was a comedy film directed by which production designer and director?",
+          "assistant_text": "<answer>Bo Welch</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8d1f015542994ba4e3dc08",
+      "q_type": "bridge",
+      "question": "The king of the Molossians and Epirus encamped between what two cities?",
+      "gold_answer": "Pandosia and Heraclea",
+      "pred_answer": "Heraclea and Lissus",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Molossus (son of Neoptolemus)",
+        "Pyrrhus of Epirus",
+        "Aidoneus",
+        "Deidamia II of Epirus",
+        "Beroea of Epirus"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The king of the Molossians and Epirus encamped between what two cities?",
+          "assistant_text": "<answer>Heraclea and Lissus</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a75fa14554299109176e5dc",
+      "q_type": "bridge",
+      "question": "Which tournament, organised by the Professional Darts Corporation, is planned to finish at the multi-purpose indoor arena located in the centre of The O2 entertainment complex on the Greenwich Peninsula in south-east London?",
+      "gold_answer": "2018 Unibet Premier League Darts",
+      "pred_answer": "2018 Premier League Darts",
+      "em": 0.0,
+      "f1": 0.8889,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "2018 Premier League Darts",
+        "2014 Premier League Darts",
+        "The O2 Arena",
+        "2015 Premier League Darts",
+        "PDC World Darts Championship"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which tournament, organised by the Professional Darts Corporation, is planned to finish at the multi-purpose indoor arena located in the centre of The O2 entertainment complex on the Greenwich Peninsula in south-east London?",
+          "assistant_text": "<answer>2018 Premier League Darts</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a90d25655429916514e7585",
+      "q_type": "bridge",
+      "question": "Who is younger, Martin Luther King III or his brother Dexter?",
+      "gold_answer": "Dexter",
+      "pred_answer": "Dexter",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Martin Luther King III",
+        "Dexter Scott King",
+        "Eddie Lee Sexton",
+        "Alberta Williams King",
+        "King (miniseries)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who is younger, Martin Luther King III or his brother Dexter?",
+          "assistant_text": "<answer>Dexter</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a79caad5542994f819ef09f",
+      "q_type": "bridge",
+      "question": "Which professional baseball player was born in 1984 and played as a rookie for the Los Angeles Dogers in 2007?",
+      "gold_answer": "Matthew Ryan Kemp",
+      "pred_answer": "None",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "2007 Los Angeles Dodgers season",
+        "Billy Bean",
+        "Jason Heyward",
+        "Mike Marshall (outfielder)",
+        "Justin Verlander"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which professional baseball player was born in 1984 and played as a rookie for the Los Angeles Dogers in 2007?",
+          "assistant_text": "<answer>None</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab938fb554299131ca422ce",
+      "q_type": "bridge",
+      "question": "Löwenbräu and Bürgerbräukeller are both located where?",
+      "gold_answer": "Germany",
+      "pred_answer": "Munich",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Löwenbräu",
+        "Bürgerbräukeller",
+        "Märzen",
+        "Voll-Damm",
+        "Brava (beer)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Löwenbräu and Bürgerbräukeller are both located where?",
+          "assistant_text": "<answer>Munich</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a83ab355542990548d0b218",
+      "q_type": "comparison",
+      "question": "Who was a higher ranked tennis player: Paola Suárez or Michael Venus?",
+      "gold_answer": "Paola Suárez",
+      "pred_answer": "Michael Venus",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Michael Venus (tennis)",
+        "Paola Suárez",
+        "1999 Italian Open – Women's Doubles",
+        "Clarisa Fernández",
+        "1999 Copa Colsanitas – Singles"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who was a higher ranked tennis player: Paola Suárez or Michael Venus?",
+          "assistant_text": "<answer>Michael Venus</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac160bb5542994d76dccdfb",
+      "q_type": "bridge",
+      "question": "What corporation does the company that publishes the monthly magazine that focuses almost exclusively on the Western United States and featured photograph by Julius Shulman of a home designed by Rodney Walker belong to?",
+      "gold_answer": "Southern Progress Corporation",
+      "pred_answer": "Time Warner",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Rodney Walker (architect)",
+        "Sunset (magazine)",
+        "Portland Monthly",
+        "Better Homes and Gardens (magazine)",
+        "Country Living"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What corporation does the company that publishes the monthly magazine that focuses almost exclusively on the Western United States and featured photograph by Julius Shulman of a home designed by Rodney Walker belong to?",
+          "assistant_text": "<answer>Time Warner</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7bbee85542997c3ec97270",
+      "q_type": "bridge",
+      "question": "Rafe Hernandez is a fictional character who played with Chrishell Stause's charachter on Days of our live?",
+      "gold_answer": "Jordan Ridgeway",
+      "pred_answer": "No",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Rafe Hernandez",
+        "Gabi Hernandez",
+        "Galen Gering",
+        "Arianna Hernandez",
+        "Jordan Ridgeway"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Rafe Hernandez is a fictional character who played with Chrishell Stause's charachter on Days of our live?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7929c8554299029c4b5f11",
+      "q_type": "comparison",
+      "question": "Which breed of dog has origins outside of the United States, Old German Shepherd Dog or Black Mouth Cur?",
+      "gold_answer": "Old German Shepherd Dog",
+      "pred_answer": "Old German Shepherd Dog",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Black Mouth Cur",
+        "Old German herding dogs",
+        "Old German Shepherd Dog",
+        "German Shepherd",
+        "Berger Blanc Suisse"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which breed of dog has origins outside of the United States, Old German Shepherd Dog or Black Mouth Cur?",
+          "assistant_text": "<answer>Old German Shepherd Dog</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8038b55542996402f6a485",
+      "q_type": "bridge",
+      "question": "Jacques Sernas, actor in Fugitive in Trieste, was of what nationality?",
+      "gold_answer": "Lithuanian-born French",
+      "pred_answer": "Lithuanian-born French",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Jacques Sernas",
+        "Fugitive in Trieste",
+        "Bernard Fresson",
+        "Loving You Is My Sin",
+        "Balearic Caper"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Jacques Sernas, actor in Fugitive in Trieste, was of what nationality?",
+          "assistant_text": "<answer>Lithuanian-born French</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab720685542993667793f44",
+      "q_type": "bridge",
+      "question": "What type of believer does Mir Jafar Baghirov and Joseph Stalin have in common?",
+      "gold_answer": "communist",
+      "pred_answer": "Marxist",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mir Jafar Baghirov",
+        "Joseph Stalin",
+        "Jafar Khan Jamali",
+        "Stalin (1992 film)",
+        "Mir Jafar Dasni"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What type of believer does Mir Jafar Baghirov and Joseph Stalin have in common?",
+          "assistant_text": "<answer>Marxist</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae3fcfc5542995dadf2428c",
+      "q_type": "bridge",
+      "question": "When was the  American singer-songwriter born who recorded “Spirit In The Sky”?",
+      "gold_answer": "November 20, 1942",
+      "pred_answer": "November 20, 1942",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Norman Greenbaum",
+        "Sparks Fly (song)",
+        "Frank Sinatra",
+        "Scott Weiland",
+        "Sweet Dreams (Don Gibson song)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "When was the  American singer-songwriter born who recorded “Spirit In The Sky”?",
+          "assistant_text": "<answer>November 20, 1942</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b66135542997c3ec97145",
+      "q_type": "comparison",
+      "question": "Which 2008 American documentary film, Pond Hockey or I.O.U.S.A., delves into fiscal issues?",
+      "gold_answer": "I.O.U.S.A.",
+      "pred_answer": "I.O.U.S.A.",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "I.O.U.S.A.",
+        "Pond Hockey (film)",
+        "Gasland",
+        "New Haven Documentary Film Festival",
+        "Game Face (film)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which 2008 American documentary film, Pond Hockey or I.O.U.S.A., delves into fiscal issues?",
+          "assistant_text": "<answer>I.O.U.S.A.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae1b1445542997283cd223d",
+      "q_type": "bridge",
+      "question": "Who starred in her final film role in the 1964 film directed by the man who also did Vera Cruz and Kiss Me Deadly?",
+      "gold_answer": "Mary Astor",
+      "pred_answer": "Mary Astor",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Vera Cruz (film)",
+        "Robert Aldrich",
+        "A Kiss for Corliss",
+        "Hush… Hush, Sweet Charlotte",
+        "The Inn of the Sixth Happiness"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who starred in her final film role in the 1964 film directed by the man who also did Vera Cruz and Kiss Me Deadly?",
+          "assistant_text": "<answer>Mary Astor</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae3dfb05542992e3233c490",
+      "q_type": "bridge",
+      "question": "The 1991–92 NBA season included an Achilles tendon injury to which nine-time NBA All-Star?",
+      "gold_answer": "Jacques Dominique Wilkins",
+      "pred_answer": "Dominique Wilkins",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "1991–92 Boston Celtics season",
+        "1991–92 Atlanta Hawks season",
+        "1996–97 Indiana Pacers season",
+        "1998 NBA All-Star Game",
+        "1990–91 San Antonio Spurs season"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The 1991–92 NBA season included an Achilles tendon injury to which nine-time NBA All-Star?",
+          "assistant_text": "<answer>Dominique Wilkins</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae1408a5542997b2ef7d17c",
+      "q_type": "comparison",
+      "question": "Which is a university in Pennsylvania, University of New Haven or Carnegie Mellon University?",
+      "gold_answer": "Carnegie Mellon University",
+      "pred_answer": "Carnegie Mellon University",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "University of New Haven",
+        "Carnegie Mellon University",
+        "University of Minnesota",
+        "University of Pittsburgh",
+        "Mellon College of Science"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which is a university in Pennsylvania, University of New Haven or Carnegie Mellon University?",
+          "assistant_text": "<answer>Carnegie Mellon University</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5abbb116554299642a094b1d",
+      "q_type": "comparison",
+      "question": "Which university - the University of Rochester or the University of Colorado - is located further east?",
+      "gold_answer": "University of Rochester",
+      "pred_answer": "University of Rochester",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "University of Rochester",
+        "University of Colorado",
+        "University of Rochester Medical Center",
+        "Colorado Heights University",
+        "RIT Kosovo"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which university - the University of Rochester or the University of Colorado - is located further east?",
+          "assistant_text": "<answer>University of Rochester</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5abd74c95542993062266ca2",
+      "q_type": "bridge",
+      "question": "Who does the current PFA Young Player of the Year currently play for?",
+      "gold_answer": "Premier League club",
+      "pred_answer": "Dele Alli",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "PFA Young Player of the Year",
+        "PFAI Young Player of the Year",
+        "PFA Women's Young Player of the Year",
+        "PFA Scotland Young Player of the Year",
+        "SFWA Young Player of the Year"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who does the current PFA Young Player of the Year currently play for?",
+          "assistant_text": "<answer>Dele Alli</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5abc0e095542996583600417",
+      "q_type": "bridge",
+      "question": "50th Military Airlift Squadron was stationed at this base named in honor of who",
+      "gold_answer": "Lieutenant Colonel Horace Meek Hickam",
+      "pred_answer": "Not mentioned in the provided text",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "50th Military Airlift Squadron",
+        "40th Military Airlift Squadron",
+        "85th Military Airlift Squadron",
+        "84th Military Airlift Squadron",
+        "44th Military Airlift Squadron"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "50th Military Airlift Squadron was stationed at this base named in honor of who",
+          "assistant_text": "<answer>Not mentioned in the provided text</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a801e68554299485f59856f",
+      "q_type": "bridge",
+      "question": "What's the name of the differential equation that was developed by the German physicist who was the doctoral advisor to another German Physicist who identified the Stark effect?",
+      "gold_answer": "Lommel differential equation",
+      "pred_answer": "Lommel differential equation",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Johannes Stark",
+        "Eugen von Lommel",
+        "Philipp Lenard",
+        "Aage Bohr",
+        "Frobenius solution to the hypergeometric equation"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What's the name of the differential equation that was developed by the German physicist who was the doctoral advisor to another German Physicist who identified the Stark effect?",
+          "assistant_text": "<answer>Lommel differential equation</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab85d6c55429919ba4e22cb",
+      "q_type": "bridge",
+      "question": "What is another movie the director of Marvel Cinematic Universe's fifteenth film is known for?",
+      "gold_answer": "\"Nanny McPhee\"",
+      "pred_answer": "Guardians of the Galaxy",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "The Amazing Spider-Man 2",
+        "The Avengers (2012 film)",
+        "Marvel Cinematic Universe",
+        "Captain America: The Winter Soldier",
+        "Guardians of the Galaxy Vol. 2"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What is another movie the director of Marvel Cinematic Universe's fifteenth film is known for?",
+          "assistant_text": "<answer>Guardians of the Galaxy</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a738b855542992d56e7e363",
+      "q_type": "comparison",
+      "question": "Which hospital opened first, St. Elizabeths Hospital or Providence Hospital?",
+      "gold_answer": "St. Elizabeths Hospital",
+      "pred_answer": "St. Elizabeths Hospital",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "St. Elizabeths Hospital",
+        "Providence Hospital (Washington, D.C.)",
+        "Providence Hospital (Mobile, Alabama)",
+        "History of psychiatric hospitals in Pittsburgh",
+        "University Hospital (Augusta, Georgia)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which hospital opened first, St. Elizabeths Hospital or Providence Hospital?",
+          "assistant_text": "<answer>St. Elizabeths Hospital</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae5fd395542996de7b71ab3",
+      "q_type": "bridge",
+      "question": "What is the size of the archaeological site which is in the hamlet of the Guilderland in Albany County, New York?",
+      "gold_answer": "2 acre",
+      "pred_answer": "2 acre",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Albany Glassworks Site",
+        "Guilderland Cemetery Vault",
+        "Guilderland (hamlet), New York",
+        "Guilderland Center, New York",
+        "McKownville, New York"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What is the size of the archaeological site which is in the hamlet of the Guilderland in Albany County, New York?",
+          "assistant_text": "<answer>2 acre</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab7fa4f5542993667794080",
+      "q_type": "comparison",
+      "question": "Which of the following was founded in 2003: University of Arizona or Presbyterian University College?",
+      "gold_answer": "Presbyterian University College",
+      "pred_answer": "Presbyterian University College",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "University of Arizona",
+        "Presbyterian University College",
+        "Evangelical Presbyterian University College",
+        "Nazarene International Education Association",
+        "Tunku Abdul Rahman University College"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which of the following was founded in 2003: University of Arizona or Presbyterian University College?",
+          "assistant_text": "<answer>Presbyterian University College</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac51c2855429924173fb5b5",
+      "q_type": "bridge",
+      "question": "The Genesis Flood is a book by John C. Whitcomb and what founder of the Creation Research Society and the Institute for Creation Research?",
+      "gold_answer": "Henry Madison Morris",
+      "pred_answer": "Henry M. Morris",
+      "em": 0.0,
+      "f1": 0.6667,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "The Genesis Flood",
+        "John C. Whitcomb",
+        "Henry M. Morris",
+        "Institute for Creation Research",
+        "Frank Lewis Marsh"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Genesis Flood is a book by John C. Whitcomb and what founder of the Creation Research Society and the Institute for Creation Research?",
+          "assistant_text": "<answer>Henry M. Morris</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac1c6805542994ab5c67e11",
+      "q_type": "bridge",
+      "question": "For what type of work is the production company for The Year Without a Santa Claus best known?",
+      "gold_answer": "seasonal television specials, particularly its work in stop motion animation",
+      "pred_answer": "stop motion animation",
+      "em": 0.0,
+      "f1": 0.4615,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "The Year Without a Santa Claus",
+        "The Year Without a Santa Claus (2006 film)",
+        "Santa Claus: The Movie",
+        "A Miser Brothers' Christmas",
+        "Rankin/Bass Productions"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "For what type of work is the production company for The Year Without a Santa Claus best known?",
+          "assistant_text": "<answer>stop motion animation</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae1e1e55542997f29b3c15e",
+      "q_type": "bridge",
+      "question": "Lenroy Thomas is the current commonwealth heavyweight champion after beating a British , professional boxer who has a record of 12 wins, 3 defeats, and how many draws?",
+      "gold_answer": "1",
+      "pred_answer": "1",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Lenroy Thomas",
+        "Dave Allen (boxer)",
+        "Brian London",
+        "Danny Williams (boxer)",
+        "Jack London (boxer)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Lenroy Thomas is the current commonwealth heavyweight champion after beating a British , professional boxer who has a record of 12 wins, 3 defeats, and how many draws?",
+          "assistant_text": "<answer>1</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae53fcb55429960a22e029e",
+      "q_type": "bridge",
+      "question": "Who created the show with Wendy Schaal doing the voice of Francine?",
+      "gold_answer": "Seth MacFarlane",
+      "pred_answer": "Trey Parker and Matt Stone",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Wendy Schaal",
+        "Francine Smith",
+        "Chris Parnell",
+        "Wendy Testaburger",
+        "Linda Cardellini"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who created the show with Wendy Schaal doing the voice of Francine?",
+          "assistant_text": "<answer>Trey Parker and Matt Stone</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8ce9ed554299585d9e3764",
+      "q_type": "bridge",
+      "question": "Which American singer and songwriter born in 1983 formed the band Pistol Annies with Ashley Monroe and a third band member?",
+      "gold_answer": "Miranda Lambert",
+      "pred_answer": "Miranda Lambert",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Pistol Annies",
+        "Annie Up",
+        "Ashley Monroe",
+        "Miranda Lambert",
+        "Hell on Heels"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which American singer and songwriter born in 1983 formed the band Pistol Annies with Ashley Monroe and a third band member?",
+          "assistant_text": "<answer>Miranda Lambert</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae6828f5542996d980e7bb9",
+      "q_type": "bridge",
+      "question": "Salisbury Woodland Gardens links a zoo with a park designed and built under the watchful eye of who?",
+      "gold_answer": "Thomas Mawson",
+      "pred_answer": "Thomas Mawson",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Salisbury Woodland Gardens, Blackpool",
+        "Living Desert Zoo and Gardens",
+        "Stanley Park, Blackpool",
+        "Middletown Nature Gardens",
+        "Walt Disney World Swan"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Salisbury Woodland Gardens links a zoo with a park designed and built under the watchful eye of who?",
+          "assistant_text": "<answer>Thomas Mawson</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a81028b55429938b614228a",
+      "q_type": "comparison",
+      "question": "For which film did the Director team with NASA scientists, Aliens of the Deep or Poetry in Motion?",
+      "gold_answer": "Aliens of the Deep",
+      "pred_answer": "Aliens of the Deep",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Aliens of the Deep",
+        "Poetry in Motion (film)",
+        "Alien Nation (film)",
+        "Guardians of the Galaxy (film)",
+        "Night Moves (2013 film)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "For which film did the Director team with NASA scientists, Aliens of the Deep or Poetry in Motion?",
+          "assistant_text": "<answer>Aliens of the Deep</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab2c5e255429916697740ba",
+      "q_type": "bridge",
+      "question": "Which professional ice hockey position does the Captain of the National Hockey League All-Star Game \"Away Team\" play?",
+      "gold_answer": "Canadian professional ice hockey centre",
+      "pred_answer": "Centre",
+      "em": 0.0,
+      "f1": 0.3333,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "60th National Hockey League All-Star Game",
+        "Jonathan Toews",
+        "List of Chicago Blackhawks head coaches",
+        "Ryan Johansen",
+        "Patrick Eaves"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which professional ice hockey position does the Captain of the National Hockey League All-Star Game \"Away Team\" play?",
+          "assistant_text": "<answer>Centre</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab2b630554299545a2cfa17",
+      "q_type": "comparison",
+      "question": "Are the films Gasland from 2010 and Pumping Iron from 1977 both documentaries?",
+      "gold_answer": "yes",
+      "pred_answer": "No",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Gasland",
+        "Pumping Iron",
+        "Pumping Iron II: The Women",
+        "Pumping Iron &amp; Sweating Steel",
+        "Salad Days (film)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are the films Gasland from 2010 and Pumping Iron from 1977 both documentaries?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a82a91155429940e5e1a911",
+      "q_type": "comparison",
+      "question": "Which documentary film came out first The Last Lions or Prophet's Prey ?",
+      "gold_answer": "The Last Lions",
+      "pred_answer": "Prophet's Prey",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Prophet's Prey",
+        "The Last Lions",
+        "Eye of the Leopard",
+        "The Last of the Mohicans (1992 film)",
+        "Muhammad: Legacy of a Prophet"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which documentary film came out first The Last Lions or Prophet's Prey ?",
+          "assistant_text": "<answer>Prophet's Prey</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac19d4c55429963665198bb",
+      "q_type": "bridge",
+      "question": "The Argentine National Anthem was adopted 3 years after which event that led to the removal of Viceroy Baltasar Hildalgo de Cisneros?",
+      "gold_answer": "May Revolution",
+      "pred_answer": "May Revolution",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Argentine National Anthem",
+        "Argentina Bicentennial",
+        "List of heads of state of Argentina",
+        "Argentina Centennial",
+        "Baltasar Hidalgo de Cisneros"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "The Argentine National Anthem was adopted 3 years after which event that led to the removal of Viceroy Baltasar Hildalgo de Cisneros?",
+          "assistant_text": "<answer>May Revolution</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab5cdb85542997d4ad1f1e0",
+      "q_type": "bridge",
+      "question": "\"Take Me\" is a song recorded by which American singer, actor, and producer who was one of the most popular and influential musical artists of the 20th century?",
+      "gold_answer": "Frank Sinatra",
+      "pred_answer": "Frank Sinatra",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Take Me (song)",
+        "Frank Sinatra filmography",
+        "Frank Sinatra",
+        "Look at Me (Geri Halliwell song)",
+        "Gary Barlow"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "\"Take Me\" is a song recorded by which American singer, actor, and producer who was one of the most popular and influential musical artists of the 20th century?",
+          "assistant_text": "<answer>Frank Sinatra</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ac02835554299294b218f2e",
+      "q_type": "bridge",
+      "question": "Frank Lamson-Scribner was adopted by a family near which town in Kennebec County?",
+      "gold_answer": "Manchester",
+      "pred_answer": "Manchester",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Frank Lamson-Scribner",
+        "Francine Smith",
+        "Shadow Brook Farm Historic District",
+        "Gretchen Osgood Warren",
+        "Lorenzo Lamas"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Frank Lamson-Scribner was adopted by a family near which town in Kennebec County?",
+          "assistant_text": "<answer>Manchester</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adf6aca5542993344016c8d",
+      "q_type": "bridge",
+      "question": "Ocean Springs School District is located in the city in what Mississippi county?",
+      "gold_answer": "Jackson",
+      "pred_answer": "Jackson",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Ocean Springs School District",
+        "Ocean Springs High School",
+        "Ocean Springs, Mississippi",
+        "Rivercrest School District",
+        "Blue Springs R-IV School District"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Ocean Springs School District is located in the city in what Mississippi county?",
+          "assistant_text": "<answer>Jackson</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7cb993554299452d57b9c2",
+      "q_type": "bridge",
+      "question": "How much change in elevation is there at the site of the 1999 FIA GT Hockenheim 500km?",
+      "gold_answer": "very little",
+      "pred_answer": "very little",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "1999 FIA GT Hockenheim 500km",
+        "1998 FIA GT Hockenheim 500km",
+        "Hockenheimring",
+        "1999 FIA GT Oschersleben 500km",
+        "2004 FIA GT Hockenheim 500km"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "How much change in elevation is there at the site of the 1999 FIA GT Hockenheim 500km?",
+          "assistant_text": "<answer>very little</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a810506554299260e20a202",
+      "q_type": "bridge",
+      "question": "What is the birth date of this American composer, who composed the Ghost Quartet?",
+      "gold_answer": "January 4, 1976",
+      "pred_answer": "January 4, 1976",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Ghost Quartet",
+        "Symphony in C (Bizet)",
+        "Georges Bizet",
+        "Dave Malloy",
+        "Bryce Dessner"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What is the birth date of this American composer, who composed the Ghost Quartet?",
+          "assistant_text": "<answer>January 4, 1976</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adde2475542997545bbbdc1",
+      "q_type": "bridge",
+      "question": "Who, born February 20, 1983, played for The Monarchs and in the World Series?",
+      "gold_answer": "Justin Brooks Verlander",
+      "pred_answer": "None of the provided passages mention a person born on February 20, 1983, who played for The Monarchs and in the World Series.",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Old Dominion Monarchs baseball",
+        "Pablo Sandoval",
+        "Tommy Henrich",
+        "1924 Colored World Series",
+        "NBA 2K17"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who, born February 20, 1983, played for The Monarchs and in the World Series?",
+          "assistant_text": "<answer>None of the provided passages mention a person born on February 20, 1983, who played for The Monarchs and in the World Series.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae731ae5542991bbc9761c1",
+      "q_type": "bridge",
+      "question": "Where do the team that John Grant joined after the 1972 World Cup now play their games ?",
+      "gold_answer": "Halliwell Jones Stadium",
+      "pred_answer": "Warrington",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "John Grant (rugby league)",
+        "Jonny Evans",
+        "Gary Sullivan (rugby league)",
+        "John Wilson (New Zealand rugby league)",
+        "Grimsby Town F.C."
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Where do the team that John Grant joined after the 1972 World Cup now play their games ?",
+          "assistant_text": "<answer>Warrington</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7b215f55429931da12c9e3",
+      "q_type": "comparison",
+      "question": "Who was born first Cid Corman or Elswyth Thane?",
+      "gold_answer": "Helen Elswyth Thane Ricker Beebe",
+      "pred_answer": "Elswyth Thane",
+      "em": 0.0,
+      "f1": 0.5714,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Cid Corman",
+        "Theodore Enslin",
+        "Elswyth Thane",
+        "Tassie Cameron",
+        "Donald Cammell"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who was born first Cid Corman or Elswyth Thane?",
+          "assistant_text": "<answer>Elswyth Thane</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a90ba1b55429933b8a205c6",
+      "q_type": "comparison",
+      "question": "Who has a better career-high singles ranking Daniel Vacek or Fabio Fognini ?",
+      "gold_answer": "Fabio Fognini",
+      "pred_answer": "Fabio Fognini",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Fabio Fognini",
+        "Daniel Vacek",
+        "Paolo Lorenzi",
+        "Adam Pavlásek",
+        "Michael Venus (tennis)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who has a better career-high singles ranking Daniel Vacek or Fabio Fognini ?",
+          "assistant_text": "<answer>Fabio Fognini</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adbfbd555429947ff173893",
+      "q_type": "bridge",
+      "question": "What British singer-songwriter hosted the 16th Annual Young Hollywood Awards?",
+      "gold_answer": "Kelly Lee Osbourne",
+      "pred_answer": "Kelly Osbourne",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "2014 Young Hollywood Awards",
+        "Young Hollywood Awards",
+        "2013 Young Hollywood Awards",
+        "12th Youth in Film Awards",
+        "Faron Young"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What British singer-songwriter hosted the 16th Annual Young Hollywood Awards?",
+          "assistant_text": "<answer>Kelly Osbourne</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a87bc3f5542996432c57275",
+      "q_type": "comparison",
+      "question": "Which is located farther West, the Cascade Locks and Canal or Lake Worth Lagoon?",
+      "gold_answer": "Cascade Locks and Canal",
+      "pred_answer": "Cascade Locks and Canal",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Lake Worth Lagoon",
+        "South Lake Worth Inlet",
+        "Lake Worth Inlet",
+        "Lake Osborne",
+        "Lake Worth, Florida"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which is located farther West, the Cascade Locks and Canal or Lake Worth Lagoon?",
+          "assistant_text": "<answer>Cascade Locks and Canal</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab48c325542996a3a969f93",
+      "q_type": "bridge",
+      "question": "In which county is the English king Harold Godwinson buried?",
+      "gold_answer": "Essex",
+      "pred_answer": "Essex",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Cultural depictions of Harold Godwinson",
+        "Tostig Godwinson",
+        "Godwin, Earl of Wessex",
+        "Battle of Stamford Bridge",
+        "Edith Walks"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "In which county is the English king Harold Godwinson buried?",
+          "assistant_text": "<answer>Essex</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a77101d5542994aec3b71d7",
+      "q_type": "bridge",
+      "question": "Who was born in 1922 and published a book in 1985 by Delacorte Press?",
+      "gold_answer": "Kurt Vonnegut",
+      "pred_answer": "None of the individuals mentioned in the provided passages were born in 1922 or published a book in 1985 by Delacorte Press.",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.0,
+      "retrieved_titles": [
+        "Janet Hobhouse",
+        "Bruce Chatwin",
+        "J. K. Rowling",
+        "Richard Marsh (author)",
+        "World Publishing Company"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_all"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Who was born in 1922 and published a book in 1985 by Delacorte Press?",
+          "assistant_text": "<answer>None of the individuals mentioned in the provided passages were born in 1922 or published a book in 1985 by Delacorte Press.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a82817555429954d2e2eb5a",
+      "q_type": "bridge",
+      "question": "Which film does \"Naked Weapon\" follow in the \"Naked\" series?",
+      "gold_answer": "\"Naked Killer\"",
+      "pred_answer": "Naked Killer",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Naked Soldier",
+        "Naked Weapon",
+        "Naked Gun 33⅓: The Final Insult",
+        "Naked City (TV series)",
+        "The Naked Gun 2½: The Smell of Fear"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which film does \"Naked Weapon\" follow in the \"Naked\" series?",
+          "assistant_text": "<answer>Naked Killer</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7300b85542994cef4bc41a",
+      "q_type": "comparison",
+      "question": "Gaia is a space observatory of the European Space Agency, what is Astrosat?",
+      "gold_answer": "India's first dedicated multi-wavelength space observatory.",
+      "pred_answer": "India's first dedicated multi-wavelength space observatory",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Gaia (spacecraft)",
+        "Astrosat",
+        "Herschel Space Observatory",
+        "XEUS",
+        "COROT"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Gaia is a space observatory of the European Space Agency, what is Astrosat?",
+          "assistant_text": "<answer>India's first dedicated multi-wavelength space observatory</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab84c6955429916710eb021",
+      "q_type": "comparison",
+      "question": "What genre of composers were both Claudio Monteverdi and Georges Bizet?",
+      "gold_answer": "opera",
+      "pred_answer": "Opera",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Claudio Monteverdi",
+        "Lost operas by Claudio Monteverdi",
+        "Georges Bizet",
+        "Symphony in C (Bizet)",
+        "Roma Symphony (Bizet)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What genre of composers were both Claudio Monteverdi and Georges Bizet?",
+          "assistant_text": "<answer>Opera</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab73eaf5542992aa3b8c7ef",
+      "q_type": "bridge",
+      "question": "Humanzee is a hypothetical hybrid of humans with what great ape?",
+      "gold_answer": "Chimpanzees",
+      "pred_answer": "chimpanzee",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Humanzee",
+        "Oliver the chimpanzee",
+        "Great ape personhood",
+        "Chimpanzee",
+        "Bonobo"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Humanzee is a hypothetical hybrid of humans with what great ape?",
+          "assistant_text": "<answer>chimpanzee</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5addf05a5542997dc79070cd",
+      "q_type": "comparison",
+      "question": "Were Maurice Tourneur and Greg Mottola both American film directors?",
+      "gold_answer": "French film director",
+      "pred_answer": "No",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Maurice Tourneur",
+        "Greg Mottola",
+        "Michael McGruther",
+        "The Sporting Life (1918 film)",
+        "The Sporting Life (1925 film)"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Were Maurice Tourneur and Greg Mottola both American film directors?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae819ac55429952e35eaa16",
+      "q_type": "bridge",
+      "question": "What station broadcast the episode \"Marry Me a Little, Marry Me a Little More\" , of the series created by Max Mutchnick and David Kohan?",
+      "gold_answer": "National Broadcasting Company",
+      "pred_answer": "NBC",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Marry Me a Little, Marry Me a Little More",
+        "David Kohan",
+        "Randy Merriman",
+        "Partners (2012 TV series)",
+        "Will &amp; Grace"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What station broadcast the episode \"Marry Me a Little, Marry Me a Little More\" , of the series created by Max Mutchnick and David Kohan?",
+          "assistant_text": "<answer>NBC</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae0b7cf554299603e418446",
+      "q_type": "comparison",
+      "question": "Which dog originated in Galicia, the Bullenbeisser or Can de Palleiro?",
+      "gold_answer": "Can de Palleiro",
+      "pred_answer": "Can de Palleiro",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Can de Palleiro",
+        "Bullenbeisser",
+        "Andalusian Hound",
+        "Villano de las Encartaciones",
+        "Canaan Dog"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which dog originated in Galicia, the Bullenbeisser or Can de Palleiro?",
+          "assistant_text": "<answer>Can de Palleiro</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab44cd555429942dd415f10",
+      "q_type": "bridge",
+      "question": "Rafael de Souza Pereira is a defensive midfielder for what organization that is the top level of the Mexican football league system?",
+      "gold_answer": "Liga MX",
+      "pred_answer": "Tigres UANL",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Rafael Carioca",
+        "Josef de Souza",
+        "Liga MX",
+        "Querétaro F.C.",
+        "Pipoca"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Rafael de Souza Pereira is a defensive midfielder for what organization that is the top level of the Mexican football league system?",
+          "assistant_text": "<answer>Tigres UANL</answer>"
+        }
+      ]
+    }
+  ]
+}

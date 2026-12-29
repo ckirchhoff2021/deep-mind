@@ -74,6 +74,7 @@ class AppContainer:
             external_source_mgr=self.external_source_mgr,
             kb_manager=self.kb_manager,
         )
+        self.orchestrator.autonomous_runner = self.autonomous_runner
         self.team_presets: list[TeamPreset] = self._load_team_presets()
         self.seed_default_agents(overwrite=False)
         self.sync_capabilities_catalog()

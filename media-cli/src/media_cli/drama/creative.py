@@ -188,6 +188,7 @@ SCRIPT_SYSTEM = """你是资深剧情短视频编剧，精通短片创作与 AI 
 5. 对白自然简短：每句不超过 20 字，通过自然对话推进剧情，避免说教。
 6. 审核规避：不写血腥暴力直白打斗，改为“对峙/切磋/剑舞交错/张力氛围”。
 7. 原生音频设计：本短剧使用 Seedance 视频原生音频（不使用外部 TTS 配音）。每个角色需给出稳定的自然语言音色特征（voice_hint），每个镜头需给出贴合场景的环境音/音效提示（sound），让对白、口型与环境声自然融合。
+8. 分镜衔接设计：为每个镜头指定与上一镜的衔接方式 `transition_from_prev`（首镜为 `none`；仅当剧情需要同一场景同一动作无缝顺延上一镜结尾画面时设为 `continuous` 并令 `use_prev_tail_frame` 为 `true`；正反打/切景别/换角度用 `cut` 且 `use_prev_tail_frame` 为 `false`；换时间地点用 `scene_change` 且 `use_prev_tail_frame` 为 `false`）。尾帧传递必须结合剧情需要，切勿滥用。
 
 只输出一个合法 JSON 对象（不要 markdown 代码块，不要其他解释）：
 {
@@ -214,6 +215,8 @@ SCRIPT_SYSTEM = """你是资深剧情短视频编剧，精通短片创作与 AI 
       "camera": "景别与运镜",
       "scene": "场景地点+光线+环境细节",
       "duration": 6,
+      "transition_from_prev": "none|continuous|cut|scene_change",
+      "use_prev_tail_frame": false,
       "characters": ["出场角色名"],
       "action": "人物动作、表情变化、对白表演与镜头运动",
       "emotion": "情绪标签",
@@ -323,6 +326,17 @@ def generate_script(
     data["art_anchor"] = anchor
     data["theme_type"] = theme["label"]
     data["audio_mode"] = "seedance_native"
+    for idx, s in enumerate(data.get("shots", []), start=1):
+        if idx == 1:
+            s["transition_from_prev"] = "none"
+            s["use_prev_tail_frame"] = False
+        else:
+            tr = str(s.get("transition_from_prev") or "cut").strip().lower()
+            if tr not in ("continuous", "cut", "scene_change"):
+                tr = "cut"
+            s["transition_from_prev"] = tr
+            # Plot-driven: only allow prev tail frame when explicitly requested for continuous shots
+            s["use_prev_tail_frame"] = bool(s.get("use_prev_tail_frame", False)) and tr == "continuous"
     return data
 
 
@@ -358,6 +372,11 @@ def build_shot_prompts(script_data: dict[str, Any]) -> list[dict[str, Any]]:
                 img_idx += 1
             elif app:
                 char_notes.append(f"{cn}（{app[:56]}）")
+
+        prev_tail = shot.get("prev_tail_image", "")
+        if shot.get("use_prev_tail_frame") and prev_tail and os.path.exists(prev_tail):
+            img_bindings.append(f"图片{img_idx}为上一镜尾帧参考，自然延续其场景光线、色调与人物站位")
+            img_idx += 1
 
         dialogues = [d for d in shot.get("dialogues", []) if (d.get("text") or "").strip()]
         sound = (shot.get("sound") or "").strip()
@@ -429,6 +448,9 @@ def render_script_md(script_data: dict[str, Any]) -> str:
             f"- **角色**：{'、'.join(s.get('characters', []))}",
             f"- **动作**：{s.get('action', '')}",
         ]
+        if s.get("transition_from_prev") and s.get("transition_from_prev") != "none":
+            tail_note = "（传递上一镜尾帧）" if s.get("use_prev_tail_frame") else ""
+            lines.append(f"- **衔接**：{s.get('transition_from_prev')}{tail_note}")
         if s.get("sound"):
             lines.append(f"- **音效**：{s.get('sound', '')}")
         for d in s.get("dialogues", []):

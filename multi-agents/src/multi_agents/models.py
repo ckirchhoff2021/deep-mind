@@ -18,6 +18,7 @@ CollaborationMode = Literal[
     "free_chat",
     "deepagents_supervisor",
     "autonomous_plan",
+    "topic_discussion",
 ]
 MilestoneStatus = Literal["pending", "in_progress", "completed", "blocked"]
 SessionStatus = Literal[
@@ -141,12 +142,55 @@ class MilestoneSpec(BaseModel):
     summary: str = ""
 
 
+class TopicSpec(BaseModel):
+    id: str = Field(..., min_length=1, max_length=64)
+    title: str = Field(..., min_length=1, max_length=160)
+    focus: str = Field(..., min_length=1)
+    participant_agent_ids: list[str] = Field(default_factory=list)
+    status: MilestoneStatus = "pending"
+    summary: str = ""
+
+
 class ExecutionPlan(BaseModel):
     goal: str
     rationale: str = ""
     milestones: list[MilestoneSpec] = Field(default_factory=list)
+    topics: list[TopicSpec] = Field(default_factory=list)
     revision: int = 1
     updated_at: str = Field(default_factory=utc_now_iso)
+
+
+class ConclusionActionItem(BaseModel):
+    id: str = Field(default_factory=lambda: new_id("action"))
+    title: str
+    owner_agent_id: str = ""
+    owner_name: str = ""
+    basis: str = ""
+    status: MilestoneStatus = "pending"
+
+
+class ConclusionEvidence(BaseModel):
+    text: str
+    source: str = ""
+    reference_id: str | None = None
+
+
+class ConclusionArtifact(BaseModel):
+    kind: Literal["artifact", "note"] = "artifact"
+    name: str
+    author: str = ""
+    updated_at: str = ""
+    size: int = 0
+
+
+class DiscussionConclusion(BaseModel):
+    overview: str = ""
+    consensus: list[str] = Field(default_factory=list)
+    disagreements: list[str] = Field(default_factory=list)
+    action_items: list[ConclusionActionItem] = Field(default_factory=list)
+    evidence: list[ConclusionEvidence] = Field(default_factory=list)
+    artifacts: list[ConclusionArtifact] = Field(default_factory=list)
+    generated_at: str = Field(default_factory=utc_now_iso)
 
 
 class KnowledgeBaseRecord(BaseModel):
@@ -194,6 +238,7 @@ class SessionRecord(BaseModel):
     current_round: int = 0
     consensus_reached: bool = False
     final_summary: str = ""
+    conclusion: DiscussionConclusion | None = None
     error_message: str | None = None
     workdir: str | None = None
     output_dir: str | None = None
@@ -270,11 +315,23 @@ class CreateSessionRequest(BaseModel):
     goal: str = Field(..., min_length=1)
     mode: CollaborationMode = "propose_verify"
     default_runtime: RuntimeKind = "native_openai"
+    runtime_strategy: RuntimeStrategy | None = None
     agent_ids: list[str] = Field(default_factory=list)
     agent_runtime_overrides: dict[str, RuntimeKind] = Field(default_factory=dict)
     max_rounds: int = Field(default=6, ge=1, le=30)
     max_tool_steps: int = Field(default=8, ge=1, le=30)
+    plan: ExecutionPlan | None = None
+    dynamic_roles: list[AgentProfile] = Field(default_factory=list)
+    save_dynamic_roles: bool = True
     auto_start: bool = True
+
+
+class PlannerPreviewRequest(BaseModel):
+    goal: str = Field(..., min_length=1)
+    mode: Literal["autonomous_plan", "topic_discussion"] = "autonomous_plan"
+    agent_ids: list[str] = Field(default_factory=list)
+    max_milestones: int = Field(default=5, ge=1, le=8)
+    max_topics: int = Field(default=4, ge=1, le=6)
 
 
 class HumanInterjectRequest(BaseModel):

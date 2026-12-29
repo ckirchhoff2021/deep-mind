@@ -14,6 +14,7 @@ from media_cli.drama.pipeline import (
     list_dramas,
     redo_drama_item,
 )
+from media_cli.drama.review import review_drama
 
 
 def _handle_new(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
@@ -41,9 +42,28 @@ def _handle_gen(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
         video_model=args.model,
         shot_indices=args.shots,
         force=args.force,
+        review=args.review,
+        auto_fix=args.auto_fix,
+        max_retries=args.max_retries,
+        min_score=args.min_score,
     )
     artifacts = res.pop("artifacts", [])
     return {"model": res.get("video_model"), "artifacts": artifacts, "data": res}
+
+
+def _handle_review(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
+    res = review_drama(
+        settings,
+        project_id=args.project_id,
+        scope=args.scope,
+        use_stt=not args.no_stt,
+        use_vision=not args.no_vision,
+        auto_fix=args.auto_fix,
+        max_retries=args.max_retries,
+        min_score=args.min_score,
+    )
+    artifacts = res.pop("artifacts", [])
+    return {"artifacts": artifacts, "data": res}
 
 
 def _handle_redo(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
@@ -66,6 +86,7 @@ def _handle_compose(args: argparse.Namespace, settings: Settings) -> dict[str, A
         bgm_file=args.bgm,
         auto_bgm=args.auto_bgm,
         bgm_volume=args.bgm_volume,
+        normalize_audio=not args.no_loudnorm,
         output_path=args.output,
     )
     artifacts = res.pop("artifacts", [])
@@ -86,8 +107,32 @@ def _handle_run(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
         out_dir=args.out_dir,
     )
     pid = r_new["project_id"]
-    r_gen = generate_drama_segments(settings, project_id=pid, video_model=args.model)
-    r_comp = compose_drama(settings, project_id=pid, bgm_file=args.bgm, auto_bgm=args.auto_bgm, output_path=args.output)
+    if args.review:
+        review_drama(
+            settings,
+            project_id=pid,
+            scope="portraits",
+            auto_fix=args.auto_fix,
+            max_retries=args.max_retries,
+            min_score=args.min_score,
+        )
+    r_gen = generate_drama_segments(
+        settings,
+        project_id=pid,
+        video_model=args.model,
+        review=args.review,
+        auto_fix=args.auto_fix,
+        max_retries=args.max_retries,
+        min_score=args.min_score,
+    )
+    r_comp = compose_drama(
+        settings,
+        project_id=pid,
+        bgm_file=args.bgm,
+        auto_bgm=args.auto_bgm,
+        normalize_audio=not args.no_loudnorm,
+        output_path=args.output,
+    )
     return {
         "model": r_gen.get("video_model"),
         "artifacts": r_comp.get("artifacts", []),
@@ -100,6 +145,7 @@ def _handle_run(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
             "duration_sec": r_comp["duration_sec"],
             "segments_succeeded": r_gen["succeeded"],
             "segments_failed": r_gen["failed"],
+            "review": r_gen.get("review"),
         },
     }
 
@@ -137,15 +183,34 @@ def register_drama_commands(subparsers: argparse._SubParsersAction) -> None:
         else:
             p.add_argument("--bgm", default=None, help="Optional custom BGM audio file")
             p.add_argument("--auto-bgm", action="store_true", help="Synthesize procedural BGM automatically")
+            p.add_argument("--review", action=argparse.BooleanOptionalAction, default=True, help="Enable inline portrait, shot, and transition continuity review (default: on)")
+            p.add_argument("--auto-fix", action=argparse.BooleanOptionalAction, default=True, help="Automatically redo low-scoring portraits/shots during review (default: on)")
+            p.add_argument("--max-retries", type=int, default=1, help="Max auto-fix retries per item (best-of-N kept)")
+            p.add_argument("--min-score", type=float, default=3.5, help="Minimum review pass score (1..5)")
+            p.add_argument("--no-loudnorm", action="store_true", help="Disable per-shot audio loudness normalization during compose")
             p.add_argument("--output", "-o", default=None, help="Output final.mp4 path")
         p.set_defaults(handler=handler, command_name=f"drama.{cmd_name}")
 
-    p_g = sub.add_parser("gen", help="Generate shot videos with Seedance native audio & 3-level privacy fallback (Seedance 2.6 default / 2.0)")
+    p_g = sub.add_parser("gen", help="Generate shot videos with Seedance native audio, inline review & 3-level privacy fallback")
     p_g.add_argument("project_id")
     p_g.add_argument("--model", default=None, help="seedance2.6 | seedance2.0 | endpoint ID")
     p_g.add_argument("--shots", default=None, help="Optional comma-separated 1-based shot indices (e.g. 1,3)")
     p_g.add_argument("--force", action="store_true")
+    p_g.add_argument("--review", action=argparse.BooleanOptionalAction, default=True, help="Review each shot and its transition right after generation (default: on)")
+    p_g.add_argument("--auto-fix", action=argparse.BooleanOptionalAction, default=True, help="Automatically redo failing shots/transitions during review (default: on)")
+    p_g.add_argument("--max-retries", type=int, default=1, help="Max auto-fix retries per shot")
+    p_g.add_argument("--min-score", type=float, default=3.5, help="Minimum pass score (1..5)")
     p_g.set_defaults(handler=_handle_gen, command_name="drama.gen")
+
+    p_rev = sub.add_parser("review", help="Evaluate script, portraits, shots (audio/STT/visual), and shot-to-shot transition smoothness")
+    p_rev.add_argument("project_id")
+    p_rev.add_argument("--scope", default="all", choices=["all", "script", "portraits", "shots", "transitions"])
+    p_rev.add_argument("--no-stt", action="store_true", help="Skip local SenseVoiceSmall dialogue verification")
+    p_rev.add_argument("--no-vision", action="store_true", help="Skip Vision/LLM qualitative checks (hard metrics + STT only)")
+    p_rev.add_argument("--auto-fix", action="store_true", help="Automatically redo failing items and keep best-scoring version")
+    p_rev.add_argument("--max-retries", type=int, default=1, help="Max auto-fix retries per item")
+    p_rev.add_argument("--min-score", type=float, default=3.5, help="Minimum pass score (1..5)")
+    p_rev.set_defaults(handler=_handle_review, command_name="drama.review")
 
     p_r = sub.add_parser("redo", help="Regenerate a single shot or character portrait with feedback")
     p_r.add_argument("project_id")
@@ -155,11 +220,12 @@ def register_drama_commands(subparsers: argparse._SubParsersAction) -> None:
     p_r.add_argument("--model", default=None)
     p_r.set_defaults(handler=_handle_redo, command_name="drama.redo")
 
-    p_c = sub.add_parser("compose", help="Assemble segments preserving Seedance native audio with xfade/acrossfade and optional BGM")
+    p_c = sub.add_parser("compose", help="Assemble segments preserving Seedance native audio with adaptive xfade/acrossfade and loudnorm")
     p_c.add_argument("project_id")
     p_c.add_argument("--bgm", default=None, help="Optional custom BGM audio path")
     p_c.add_argument("--auto-bgm", action="store_true", help="Synthesize stylized procedural BGM")
     p_c.add_argument("--bgm-volume", type=float, default=0.22)
+    p_c.add_argument("--no-loudnorm", action="store_true", help="Disable per-shot audio loudness normalization")
     p_c.add_argument("--output", "-o", default=None)
     p_c.set_defaults(handler=_handle_compose, command_name="drama.compose")
 

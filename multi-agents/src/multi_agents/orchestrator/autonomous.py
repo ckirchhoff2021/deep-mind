@@ -22,6 +22,7 @@ from multi_agents.models import (
 )
 from multi_agents.orchestrator.engine import DiscussionOrchestrator
 from multi_agents.orchestrator.planner import MetaPlanner
+from multi_agents.orchestrator.synthesis import SYNTHESIS_OUTPUT_INSTRUCTION
 from multi_agents.orchestrator.verification import evaluate_consensus
 from multi_agents.persistence.base import SessionStore, render_session_markdown
 from multi_agents.sandbox.board import SharedBoard
@@ -449,13 +450,21 @@ class AutonomousRunner:
                     "全部里程碑均已通过独立实证验收！请输出最终完整交付总报告，包含：\n"
                     "1. 核心目标达成总结\n"
                     "2. 各里程碑关键产出与实证依据\n"
-                    "3. 交付文件清单与后续使用建议\n\n"
+                    "3. 交付文件清单与后续使用建议\n"
+                    "4. 带负责角色、依据和状态的行动项\n\n"
                     f"里程碑完成概览：\n{ms_summary}"
+                    + SYNTHESIS_OUTPUT_INSTRUCTION
                 ),
                 cancel_event=cancel,
             )
 
-            session.final_summary = synth_msg.content
+            self.orchestrator.apply_synthesis(
+                session=session,
+                raw_summary=synth_msg.content,
+                synthesizer=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+            )
             session.consensus_reached = True
             session.status = "completed"
             session.deliverables = self._collect_deliverables(session, shared_board)
@@ -469,6 +478,7 @@ class AutonomousRunner:
                     "consensus_reached": True,
                     "deliverables": session.deliverables,
                     "final_summary": session.final_summary,
+                    "conclusion": session.conclusion.model_dump() if session.conclusion else None,
                 }
             )
             return session
@@ -508,6 +518,7 @@ class AutonomousRunner:
             session,
             self.store.list_messages(session.id),
             self.store.list_verifications(session.id),
+            shared_board.list_entries(),
         )
         (deliv_dir / "discussion_report.md").write_text(report_md, encoding="utf-8")
         collected.append("discussion_report.md")

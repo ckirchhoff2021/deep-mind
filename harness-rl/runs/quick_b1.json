@@ -1,0 +1,295 @@
+{
+  "summary": {
+    "n": 10,
+    "em": 0.3,
+    "f1": 0.6321,
+    "pass_rate": 0.6,
+    "evidence_recall": 0.85,
+    "full_evidence_rate": 0.7,
+    "avg_tool_calls": 1.0,
+    "duplicate_query_rate": 0.0,
+    "retrieval_error_rate": 0.2,
+    "reasoning_error_rate": 0.2,
+    "comparison_em": 0.6667,
+    "comparison_f1": 0.6667,
+    "comparison_ev_recall": 0.8333,
+    "bridge_em": 0.1429,
+    "bridge_f1": 0.6172,
+    "bridge_ev_recall": 0.8571,
+    "mode": "b1_rag",
+    "adapter_path": null,
+    "elapsed_sec": 29.79
+  },
+  "details": [
+    {
+      "task_id": "5a893fc855429951533612f0",
+      "q_type": "comparison",
+      "question": "Are the Chien Français Blanc et Orange and Cretan Hound both used for hunting in packs?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "Chien Français Blanc et Orange",
+        "Chien Français Blanc et Noir",
+        "Grand Anglo-Français Blanc et Orange",
+        "Grand Anglo-Français Blanc et Noir",
+        "Chien Français Tricolore"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are the Chien Français Blanc et Orange and Cretan Hound both used for hunting in packs?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a81a2705542990a1d231e30",
+      "q_type": "bridge",
+      "question": "Which is farther north, Wynantskill, New York or Hannaford Brothers Company?",
+      "gold_answer": "Hannaford",
+      "pred_answer": "Hannaford Brothers Company",
+      "em": 0.0,
+      "f1": 0.5,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Wynantskill, New York",
+        "Hannaford Brothers Company",
+        "McKownville, New York",
+        "Oakleigh Thorne",
+        "Windsor Forge Mansion"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which is farther north, Wynantskill, New York or Hannaford Brothers Company?",
+          "assistant_text": "<answer>Hannaford Brothers Company</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5adf9ee75542992d7e9f93c0",
+      "q_type": "bridge",
+      "question": "How many households does the network that Di-Gata Defenders plays on in South Africa reach?",
+      "gold_answer": "1.5 million households",
+      "pred_answer": "1.5 million",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Di-Gata Defenders",
+        "Daggakraal",
+        "Nickelodeon (Africa)",
+        "Dish TV Sri Lanka",
+        "Dialog TV"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "How many households does the network that Di-Gata Defenders plays on in South Africa reach?",
+          "assistant_text": "<answer>1.5 million</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8e4e7855429917b4a5bd92",
+      "q_type": "comparison",
+      "question": "Are both Papa John's Pizza and Papa Gino's specialized in Pizza?",
+      "gold_answer": "yes",
+      "pred_answer": "No",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Papa Gino's",
+        "Papa John's Pizza",
+        "Gino's Pizza and Spaghetti",
+        "Papa's Tomato Pies",
+        "PJI"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "reasoning_error_with_evidence"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are both Papa John's Pizza and Papa Gino's specialized in Pizza?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a8cc8c2554299441c6b9efc",
+      "q_type": "bridge",
+      "question": "When did the author of the book One More River is based on win the Nobel Prize?",
+      "gold_answer": "1932",
+      "pred_answer": "Not applicable",
+      "em": 0.0,
+      "f1": 0.0,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "One More River",
+        "Nobel Prize in Literature",
+        "My Name Is Red",
+        "Bruce Chatwin",
+        "Growth of the Soil"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "When did the author of the book One More River is based on win the Nobel Prize?",
+          "assistant_text": "<answer>Not applicable</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab21682554299722f9b4ca9",
+      "q_type": "bridge",
+      "question": "When was the cast member in the title role \"The Real Housewives of Beverly Hills\" and her staff at Vanderpump's West Hollywood, California, restaurant SUR born?",
+      "gold_answer": "born 15 September 1960",
+      "pred_answer": "15 September 1960",
+      "em": 0.0,
+      "f1": 0.8571,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Lisa Vanderpump",
+        "Vanderpump Rules",
+        "List of Vanderpump Rules episodes",
+        "The Real Housewives of Beverly Hills",
+        "List of The Real Housewives cast members"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "When was the cast member in the title role \"The Real Housewives of Beverly Hills\" and her staff at Vanderpump's West Hollywood, California, restaurant SUR born?",
+          "assistant_text": "<answer>15 September 1960</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5a7efa7a55429930675135ea",
+      "q_type": "bridge",
+      "question": "How did the prominent member of the Astor family who was a lieutenant colonel in the Spanish-American War die?",
+      "gold_answer": "perished on the RMS \"Titanic\"",
+      "pred_answer": "He died in the sinking of the RMS Titanic.",
+      "em": 0.0,
+      "f1": 0.3636,
+      "evidence_recall": 0.5,
+      "retrieved_titles": [
+        "John Jacob Astor IV",
+        "John Jacob Astor III",
+        "William Waldorf Astor",
+        "William Astor, 4th Viscount Astor",
+        "John Jacob Astor VI"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [
+        "retrieval_miss_partial"
+      ],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "How did the prominent member of the Astor family who was a lieutenant colonel in the Spanish-American War die?",
+          "assistant_text": "<answer>He died in the sinking of the RMS Titanic.</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab8338155429919ba4e2260",
+      "q_type": "bridge",
+      "question": "What is the name of a member of the North Melbourne Football Club, whose brother Rob has starred in Bridgetowns Cricket Clubs Premiership in 2016/7?",
+      "gold_answer": "Mark Andrew Brayshaw",
+      "pred_answer": "Mark Brayshaw",
+      "em": 0.0,
+      "f1": 0.8,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mark Brayshaw",
+        "Ian Brayshaw",
+        "Aaron Black (footballer, born 1990)",
+        "Ryan Clarke (Australian footballer)",
+        "Darren Crocker"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "What is the name of a member of the North Melbourne Football Club, whose brother Rob has starred in Bridgetowns Cricket Clubs Premiership in 2016/7?",
+          "assistant_text": "<answer>Mark Brayshaw</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ab9812d554299753720f821",
+      "q_type": "comparison",
+      "question": "Are Mauritz Stiller and Johannes Grenzfurthner both of the same nationality?",
+      "gold_answer": "no",
+      "pred_answer": "No",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Mauritz Stiller",
+        "Johannes Grenzfurthner",
+        "Gottfried von der Goltz",
+        "Johannes Stark",
+        "Markus Hinterhäuser"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Are Mauritz Stiller and Johannes Grenzfurthner both of the same nationality?",
+          "assistant_text": "<answer>No</answer>"
+        }
+      ]
+    },
+    {
+      "task_id": "5ae37d265542994393b9e6e7",
+      "q_type": "bridge",
+      "question": "Which of the people featured on Wall of Fame is the daughter of Bernie Ecclestone?",
+      "gold_answer": "Tamara Ecclestone",
+      "pred_answer": "Tamara Ecclestone",
+      "em": 1.0,
+      "f1": 1.0,
+      "evidence_recall": 1.0,
+      "retrieved_titles": [
+        "Tamara Ecclestone",
+        "Slavica Ecclestone",
+        "Wall of Fame (game show)",
+        "Sonja Bernhardt",
+        "58th Technology &amp; Engineering Emmy Awards"
+      ],
+      "num_tool_calls": 1,
+      "failure_tags": [],
+      "turns": [
+        {
+          "turn": 1,
+          "tool_query": "Which of the people featured on Wall of Fame is the daughter of Bernie Ecclestone?",
+          "assistant_text": "<answer>Tamara Ecclestone</answer>"
+        }
+      ]
+    }
+  ]
+}

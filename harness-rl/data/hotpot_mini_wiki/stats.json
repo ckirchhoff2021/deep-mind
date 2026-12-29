@@ -1,0 +1,23 @@
+{
+  "n_train": 500,
+  "n_dev": 100,
+  "n_corpus_docs": 5852,
+  "missing_supporting_titles": 0,
+  "train_types": {
+    "bridge": 350,
+    "comparison": 150
+  },
+  "train_levels": {
+    "medium": 250,
+    "easy": 100,
+    "hard": 150
+  },
+  "dev_types": {
+    "comparison": 30,
+    "bridge": 70
+  },
+  "dev_levels": {
+    "hard": 100
+  },
+  "seed": 42
+}

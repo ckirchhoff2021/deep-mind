@@ -43,6 +43,7 @@ def test_mcp_protocol_lifecycle_and_tools(tmp_path: Path, monkeypatch) -> None:
         "video_status",
         "drama_new",
         "drama_gen",
+        "drama_review",
         "drama_compose",
         "audio_tts",
         "audio_clone",

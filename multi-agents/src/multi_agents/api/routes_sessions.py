@@ -39,19 +39,63 @@ def list_sessions(request: Request) -> list[dict[str, Any]]:
 @router.post("")
 async def create_session(req: CreateSessionRequest, request: Request) -> dict[str, Any]:
     c = _get_container(request)
-    agent_ids = req.agent_ids
+    planned_mode = req.mode in {"autonomous_plan", "topic_discussion"}
+    if planned_mode and req.plan is None:
+        raise HTTPException(status_code=400, detail="请先预览并确认执行计划，再启动会话。")
+    if req.mode == "autonomous_plan" and req.plan and not req.plan.milestones:
+        raise HTTPException(status_code=400, detail="自治计划至少需要一个里程碑。")
+    if req.mode == "topic_discussion" and req.plan and not req.plan.topics:
+        raise HTTPException(status_code=400, detail="话题讨论至少需要一个话题。")
+    if len({role.id for role in req.dynamic_roles}) != len(req.dynamic_roles):
+        raise HTTPException(status_code=400, detail="动态角色 ID 不能重复。")
+
+    plan = req.plan.model_copy(deep=True) if req.plan else None
+    agent_ids = list(req.agent_ids)
+    if plan:
+        plan.goal = req.goal
+        for milestone in plan.milestones:
+            milestone.status = "pending"
+            milestone.attempts = 0
+            milestone.stall_count = 0
+            milestone.summary = ""
+            agent_ids.extend(milestone.assigned_agent_ids)
+            agent_ids.extend(milestone.verifier_agent_ids)
+        for topic in plan.topics:
+            topic.status = "pending"
+            topic.summary = ""
+            agent_ids.extend(topic.participant_agent_ids)
+    agent_ids.extend(role.id for role in req.dynamic_roles)
+    if planned_mode and c.store.get_agent("moderator"):
+        agent_ids.append("moderator")
     if not agent_ids:
         agent_ids = [a.id for a in c.store.list_agents()[:4]]
+    agent_ids = list(dict.fromkeys(agent_ids))
+
+    known_ids = {a.id for a in c.store.list_agents()} | {r.id for r in req.dynamic_roles}
+    unknown_ids = [aid for aid in agent_ids if aid not in known_ids]
+    if unknown_ids:
+        raise HTTPException(status_code=400, detail=f"计划引用了不存在的角色：{', '.join(unknown_ids)}")
+
+    if req.save_dynamic_roles:
+        for role in req.dynamic_roles:
+            existing = c.store.get_agent(role.id)
+            if existing and existing.is_builtin:
+                raise HTTPException(status_code=400, detail=f"动态角色不能覆盖内置角色：{role.id}")
+            c.store.upsert_agent(role)
+
     title = (req.title or req.goal.strip().splitlines()[0][:60]).strip()
     session = SessionRecord(
         title=title or "未命名多 Agent 讨论",
         goal=req.goal,
         mode=req.mode,
         default_runtime=req.default_runtime,
+        runtime_strategy=req.runtime_strategy or req.default_runtime,
         agent_ids=agent_ids,
         agent_runtime_overrides=req.agent_runtime_overrides,
         max_rounds=req.max_rounds,
         max_tool_steps=req.max_tool_steps,
+        plan=plan,
+        dynamic_roles=req.dynamic_roles,
     )
     c.store.create_session(session)
     if req.auto_start:
@@ -114,6 +158,21 @@ async def interject(
         return msg.model_dump()
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/{session_id}/dynamic-roles/{agent_id}/promote")
+def promote_dynamic_role(session_id: str, agent_id: str, request: Request) -> dict[str, Any]:
+    c = _get_container(request)
+    session = c.store.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
+    role = next((item for item in session.dynamic_roles if item.id == agent_id), None)
+    if role is None:
+        raise HTTPException(status_code=404, detail=f"Dynamic role '{agent_id}' not found.")
+    existing = c.store.get_agent(agent_id)
+    if existing and existing.is_builtin:
+        raise HTTPException(status_code=400, detail=f"动态角色不能覆盖内置角色：{agent_id}")
+    return c.store.upsert_agent(role).model_dump()
 
 
 @router.delete("/{session_id}")
@@ -206,6 +265,7 @@ def export_session_markdown(session_id: str, request: Request) -> PlainTextRespo
         session,
         c.store.list_messages(session_id),
         c.store.list_verifications(session_id),
+        SharedBoard(c.store.session_dir(session_id)).list_entries(),
     )
     return PlainTextResponse(md, media_type="text/markdown; charset=utf-8")
 

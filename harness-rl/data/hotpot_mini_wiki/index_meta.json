@@ -1,0 +1,7 @@
+{
+  "num_docs": 5852,
+  "embedding_dim": 512,
+  "embedding_model_path": "/Users/chenxiang/Downloads/Git/research-cli/checkpoints/Qwen3-Embedding-0.6B-bf16",
+  "max_length": 512,
+  "elapsed_sec": 397.03
+}

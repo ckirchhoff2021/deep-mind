@@ -238,8 +238,13 @@ async def _run_free_chat_test(tmp_path: Path):
     assert final.status == "completed"
 
     msgs = container.store.list_messages(session.id)
-    assert [m.sender_id for m in msgs] == ["architect", "critic"]
+    discussion_msgs = [m for m in msgs if m.phase == "free_chat"]
+    assert [m.sender_id for m in discussion_msgs] == ["architect", "critic"]
     assert "critic" in msgs[0].mentions
+    assert msgs[-1].phase == "synthesis"
+    assert final.conclusion is not None
+    assert final.conclusion.overview
+    assert final.conclusion.action_items[0].owner_agent_id == "critic"
 
     # Human interjection targeting @architect without auto-resume
     hmsg = await container.orchestrator.interject_human(

@@ -1,0 +1,70 @@
+experiment_name: hotpot_e3_harness_rl
+train_path: data/hotpot_mini_wiki/train.jsonl
+dev_path: data/hotpot_mini_wiki/dev.jsonl
+output_dir: runs/hotpot_e3_harness_rl
+model:
+  model_path: /Users/chenxiang/Downloads/Git/research-cli/checkpoints/Qwen3.5-4B-OptiQ-4bit
+  init_adapter_path: null
+  enable_thinking: false
+  lora_rank: 8
+  lora_scale: 16.0
+  lora_dropout: 0.0
+  lora_num_layers: 8
+  lora_keys: null
+  use_dora: false
+  grad_checkpoint: true
+retrieval:
+  index_dir: data/hotpot_mini_wiki
+  embedding_model_path: /Users/chenxiang/Downloads/Git/research-cli/checkpoints/Qwen3-Embedding-0.6B-bf16
+  embedding_dim: 512
+  top_k: 3
+  max_doc_words: 150
+  title_match_boost: 0.2
+  faiss_threads: 2
+  query_cache_size: 4096
+agent:
+  max_turns: 4
+  max_tool_calls: 3
+  max_tokens_per_turn: 160
+  max_trajectory_tokens: 2048
+  temperature: 0.8
+  top_p: 0.95
+  min_p: 0.05
+reward:
+  em_weight: 0.5
+  f1_weight: 0.5
+  enable_evidence_reward: true
+  evidence_weight: 0.25
+  format_bonus: 0.1
+  format_penalty: 0.2
+  duplicate_query_penalty: 0.05
+  max_duplicate_penalty: 0.1
+  pass_f1_threshold: 0.6
+grpo:
+  total_steps: 30
+  batch_size: 1
+  group_size: 4
+  learning_rate: 1.0e-05
+  weight_decay: 0.01
+  kl_coef: 0.04
+  clip_eps: 0.2
+  max_grad_norm: 1.0
+  normalize_adv_by_std: true
+  advantage_eps: 1.0e-06
+  save_every: 20
+  eval_every: 0
+  eval_limit: 50
+  seed: 42
+  mlx_cache_limit_mb: 2048
+  cooldown_sec_between_rollouts: 0.1
+  cooldown_sec_between_steps: 0.3
+harness:
+  enable_adaptive_sampling: true
+  enable_rollout_guidance: true
+  enable_dynamic_rubric: true
+  exploration_floor: 0.15
+  target_pass_rate: 0.5
+  zero_group_trigger: 1
+  full_group_decay: 2
+  ema_alpha: 0.3
+  failure_penalty_boost: 0.12

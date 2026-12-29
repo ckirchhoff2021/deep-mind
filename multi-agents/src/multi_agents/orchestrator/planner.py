@@ -15,6 +15,7 @@ from multi_agents.models import (
     KnowledgeBaseRecord,
     MilestoneSpec,
     SkillInfo,
+    TopicSpec,
     utc_now_iso,
 )
 from multi_agents.skills.tool_loader import BUILTIN_TOOL_METADATA
@@ -141,6 +142,7 @@ class MetaPlanner:
         approved_external_tools: list[str] | None = None,
         workdir: str | None = None,
         max_milestones: int = 5,
+        max_topics: int = 4,
     ) -> tuple[ExecutionPlan, list[AgentProfile]]:
         valid_skill_ids = {s.id for s in skills}
         valid_tools = set(ALL_BUILTIN_TOOL_NAMES) | set(approved_external_tools or [])
@@ -161,12 +163,13 @@ class MetaPlanner:
         sys_prompt = (
             "你是多 Agent 自治系统的总架构规划师（Meta-Planner）。\n"
             "你的任务是将用户的复杂目标拆解为清晰、有序、可实证验收的里程碑（Milestones），"
-            "并为每个里程碑分配执行角色与独立验证角色。\n"
+            "并拆出可分别讨论、质询和收敛的话题（Topics）。\n"
             "规则：\n"
             "1. 优先复用已有角色；如果任务涉及特定细分专业领域（例如安全审计、压测调优、算法数学推导、行业文献考据），"
             "可以在 `dynamic_roles` 中设计 1-3 个新的专属临时角色，并为其匹配最相关的公共技能 ID 与最小必要权限。\n"
             "2. 每个里程碑必须有清晰的 `acceptance_criteria`（可验证的验收标准），且至少指定 1 名 `assigned_agent_ids` 与 1 名不同的 `verifier_agent_ids`。\n"
-            "3. 严格只输出一个合法 JSON 对象，不要包含额外解释文本。"
+            "3. 每个话题必须有独立标题、具体讨论焦点和参与角色；参与角色只能使用已有或动态角色 ID，留空表示全体参与。\n"
+            "4. 严格只输出一个合法 JSON 对象，不要包含额外解释文本。"
         )
         user_prompt = (
             f"## 用户复杂任务目标\n{goal}\n\n"
@@ -174,7 +177,7 @@ class MetaPlanner:
             f"## 现有常驻角色\n{existing_summary}\n\n"
             f"## 可用公共技能 ID\n{skills_summary or '无'}\n\n"
             f"## 已接入外部知识库\n{kbs_summary or '无'}\n\n"
-            f"## 输出 JSON 格式（最多 {max_milestones} 个里程碑）\n"
+            f"## 输出 JSON 格式（最多 {max_milestones} 个里程碑、{max_topics} 个话题）\n"
             "```json\n"
             "{\n"
             '  "rationale": "整体拆解思路与角色分工说明",\n'
@@ -204,6 +207,14 @@ class MetaPlanner:
             '      "verifier_agent_ids": ["critic"],\n'
             '      "expected_deliverables": ["design_spec.md"]\n'
             "    }\n"
+            "  ],\n"
+            '  "topics": [\n'
+            "    {\n"
+            '      "id": "t1",\n'
+            '      "title": "可独立收敛的讨论话题",\n'
+            '      "focus": "本话题需要质询、修订并收敛的具体问题",\n'
+            '      "participant_agent_ids": ["architect", "critic"]\n'
+            "    }\n"
             "  ]\n"
             "}\n"
             "```"
@@ -216,8 +227,14 @@ class MetaPlanner:
         except Exception:
             parsed = None
 
-        if not parsed or not isinstance(parsed.get("milestones"), list) or not parsed["milestones"]:
-            return self._fallback_plan(goal, existing_agents), []
+        raw_milestones = parsed.get("milestones") if parsed else None
+        raw_topics = parsed.get("topics") if parsed else None
+        if not parsed or not any(
+            isinstance(items, list) and items for items in (raw_milestones, raw_topics)
+        ):
+            fallback = self._fallback_plan(goal, existing_agents)
+            fallback.topics = self._topics_from_milestones(fallback.milestones, max_topics)
+            return fallback, []
 
         existing_ids = {a.id for a in existing_agents}
         dynamic_roles: list[AgentProfile] = []
@@ -237,7 +254,8 @@ class MetaPlanner:
         fallback_ver = next((a.id for a in existing_agents if a.stance == "verifier"), existing_agents[-1].id)
 
         milestones: list[MilestoneSpec] = []
-        for idx, raw_m in enumerate(parsed["milestones"][:max_milestones], start=1):
+        milestone_items = raw_milestones if isinstance(raw_milestones, list) else []
+        for idx, raw_m in enumerate(milestone_items[:max_milestones], start=1):
             if not isinstance(raw_m, dict):
                 continue
             assigned = [aid for aid in (raw_m.get("assigned_agent_ids") or []) if aid in all_valid_agent_ids]
@@ -259,13 +277,40 @@ class MetaPlanner:
                 )
             )
 
-        if not milestones:
-            return self._fallback_plan(goal, existing_agents), dynamic_roles
+        topics: list[TopicSpec] = []
+        seen_topic_ids: set[str] = set()
+        topic_items = raw_topics if isinstance(raw_topics, list) else []
+        for idx, raw_t in enumerate(topic_items[:max_topics], start=1):
+            if not isinstance(raw_t, dict):
+                continue
+            topic_id = re.sub(r"[^a-zA-Z0-9_\-]", "_", str(raw_t.get("id") or f"t{idx}"))[:64]
+            if not topic_id or topic_id in seen_topic_ids:
+                continue
+            seen_topic_ids.add(topic_id)
+            participant_ids = list(dict.fromkeys(
+                aid for aid in (raw_t.get("participant_agent_ids") or []) if aid in all_valid_agent_ids
+            ))
+            topics.append(
+                TopicSpec(
+                    id=topic_id,
+                    title=str(raw_t.get("title") or f"话题 {idx}")[:140],
+                    focus=str(raw_t.get("focus") or goal).strip() or goal,
+                    participant_agent_ids=participant_ids,
+                )
+            )
+
+        if not milestones and not topics:
+            fallback = self._fallback_plan(goal, existing_agents)
+            fallback.topics = self._topics_from_milestones(fallback.milestones, max_topics)
+            return fallback, dynamic_roles
+        if not topics:
+            topics = self._topics_from_milestones(milestones, max_topics)
 
         plan = ExecutionPlan(
             goal=goal,
             rationale=str(parsed.get("rationale") or "按里程碑拆解与交叉验证闭环推进"),
             milestones=milestones,
+            topics=topics,
             revision=1,
             updated_at=utc_now_iso(),
         )
@@ -393,6 +438,22 @@ class MetaPlanner:
                 "read_skill",
             ],
         )
+
+    @staticmethod
+    def _topics_from_milestones(
+        milestones: list[MilestoneSpec], max_topics: int
+    ) -> list[TopicSpec]:
+        return [
+            TopicSpec(
+                id=f"t_{milestone.id}"[:64],
+                title=milestone.title,
+                focus=milestone.objective,
+                participant_agent_ids=list(dict.fromkeys(
+                    [*milestone.assigned_agent_ids, *milestone.verifier_agent_ids]
+                )),
+            )
+            for milestone in milestones[:max_topics]
+        ]
 
     @staticmethod
     def _fallback_plan(goal: str, existing_agents: list[AgentProfile]) -> ExecutionPlan:

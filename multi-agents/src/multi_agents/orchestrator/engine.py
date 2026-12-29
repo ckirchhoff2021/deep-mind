@@ -16,6 +16,10 @@ from multi_agents.models import (
     SessionRecord,
     VerificationRecord,
 )
+from multi_agents.orchestrator.synthesis import (
+    SYNTHESIS_OUTPUT_INSTRUCTION,
+    build_discussion_conclusion,
+)
 from multi_agents.orchestrator.verification import evaluate_consensus, parse_verification_blocks
 from multi_agents.persistence.base import SessionStore
 from multi_agents.runtimes.base import AgentRuntime, TurnContext, extract_mentions
@@ -64,6 +68,7 @@ class DiscussionOrchestrator:
             skill_registry=skill_registry,
             external_source_mgr=external_source_mgr,
         )
+        self.autonomous_runner: Any | None = None
         self._tasks: dict[str, asyncio.Task[Any]] = {}
         self._cancel_events: dict[str, asyncio.Event] = {}
         self._subscribers: dict[str, set[asyncio.Queue[dict[str, Any]]]] = {}
@@ -121,6 +126,25 @@ class DiscussionOrchestrator:
         if not participants:
             participants = list(agent_map.values())[:4]
         return participants
+
+    def apply_synthesis(
+        self,
+        *,
+        session: SessionRecord,
+        raw_summary: str,
+        synthesizer: AgentProfile,
+        participants: list[AgentProfile],
+        shared_board: SharedBoard,
+    ) -> None:
+        session.final_summary, session.conclusion = build_discussion_conclusion(
+            session=session,
+            raw_summary=raw_summary,
+            synthesizer=synthesizer,
+            participants=[synthesizer, *participants],
+            verifications=self.store.list_verifications(session.id),
+            board_files=shared_board.list_entries(),
+        )
+        self.store.update_session(session)
 
     def is_running(self, session_id: str) -> bool:
         task = self._tasks.get(session_id)
@@ -214,6 +238,14 @@ class DiscussionOrchestrator:
             raise KeyError(f"Session '{session_id}' not found.")
 
         cancel = cancel_event or self._cancel_events.setdefault(session_id, asyncio.Event())
+        if session.mode == "autonomous_plan":
+            if self.autonomous_runner is None or session.plan is None:
+                raise RuntimeError("自治计划模式需要先确认执行计划。")
+            return await self.autonomous_runner.execute_session(
+                session_id,
+                max_cycles=session.max_rounds,
+                cancel_event=cancel,
+            )
         participants = self._resolve_participants(session)
         shared_board = SharedBoard(self.store.session_dir(session_id))
 
@@ -238,6 +270,8 @@ class DiscussionOrchestrator:
                 await self._run_roundtable_debate(
                     session, participants, shared_board, cancel, focus_agent_ids=focus_agent_ids
                 )
+            elif session.mode == "topic_discussion":
+                await self._run_topic_discussion(session, participants, shared_board, cancel)
             elif session.mode == "free_chat":
                 await self._run_free_chat(
                     session,
@@ -269,6 +303,7 @@ class DiscussionOrchestrator:
                     "status": session.status,
                     "consensus_reached": session.consensus_reached,
                     "final_summary": session.final_summary,
+                    "conclusion": session.conclusion.model_dump() if session.conclusion else None,
                 },
             )
             return session
@@ -298,6 +333,8 @@ class DiscussionOrchestrator:
         phase: str,
         instruction: str,
         cancel_event: asyncio.Event,
+        topic_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> SessionMessage:
         runtime_name = self.resolve_agent_runtime_name(session, agent)
         runtime = self.runtimes[runtime_name]
@@ -339,6 +376,7 @@ class DiscussionOrchestrator:
                 "agent_name": agent.name,
                 "agent_avatar": agent.avatar,
                 "runtime": runtime_name,
+                **({"topic_id": topic_id} if topic_id else {}),
             },
         )
 
@@ -358,10 +396,15 @@ class DiscussionOrchestrator:
         )
 
         async def _emit(ev: dict[str, Any]) -> None:
+            if topic_id:
+                ev = {**ev, "topic_id": topic_id}
             await self.publish_event(session.id, ev)
 
         result = await runtime.run_turn(agent, ctx, _emit, cancel_event)
 
+        message_metadata = dict(metadata or {})
+        if topic_id:
+            message_metadata["topic_id"] = topic_id
         msg = SessionMessage(
             session_id=session.id,
             round_num=round_num,
@@ -376,11 +419,17 @@ class DiscussionOrchestrator:
             content=result.content,
             mentions=result.mentions,
             tool_traces=result.tool_traces,
+            metadata=message_metadata,
         )
         self.store.add_message(msg)
         await self.publish_event(
             session.id,
-            {"type": "message", "session_id": session.id, "message": msg.model_dump()},
+            {
+                "type": "message",
+                "session_id": session.id,
+                "message": msg.model_dump(),
+                **({"topic_id": topic_id} if topic_id else {}),
+            },
         )
         return msg
 
@@ -395,6 +444,8 @@ class DiscussionOrchestrator:
         phase: str,
         instruction_fn,
         cancel_event: asyncio.Event,
+        topic_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> list[SessionMessage]:
         if not agents or cancel_event.is_set():
             return []
@@ -408,6 +459,8 @@ class DiscussionOrchestrator:
                 phase=phase,
                 instruction=instruction_fn(agent),
                 cancel_event=cancel_event,
+                topic_id=topic_id,
+                metadata=metadata,
             )
             for agent in agents
         ]
@@ -553,12 +606,19 @@ class DiscussionOrchestrator:
                     "1. 核心结论与最终方案\n"
                     "2. 已通过实证验证的依据\n"
                     "3. 尚未完全消解的分歧或风险提示（如有）\n"
+                    "4. 带负责角色、依据与状态的行动项\n"
                     f"\n交叉验证摘要：\n{ver_summary or '无'}"
+                    + SYNTHESIS_OUTPUT_INSTRUCTION
                 ),
                 cancel_event=cancel_event,
             )
-            session.final_summary = synth_msg.content
-            self.store.update_session(session)
+            self.apply_synthesis(
+                session=session,
+                raw_summary=synth_msg.content,
+                synthesizer=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+            )
 
     async def _run_roundtable_debate(
         self,
@@ -630,11 +690,19 @@ class DiscussionOrchestrator:
                 shared_board=shared_board,
                 round_num=session.current_round,
                 phase="synthesis",
-                instruction="请作为主持人总结圆桌讨论的共识、主要分歧矩阵以及最终建议行动路线。",
+                instruction=(
+                    "请作为主持人总结圆桌讨论的共识、主要分歧矩阵以及最终建议行动路线，"
+                    "行动项需明确负责角色、依据和状态。" + SYNTHESIS_OUTPUT_INSTRUCTION
+                ),
                 cancel_event=cancel_event,
             )
-            session.final_summary = synth_msg.content
-            self.store.update_session(session)
+            self.apply_synthesis(
+                session=session,
+                raw_summary=synth_msg.content,
+                synthesizer=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+            )
 
     async def _run_free_chat(
         self,
@@ -688,8 +756,199 @@ class DiscussionOrchestrator:
                     queue.append(mentioned_id)
 
         msgs = self.store.list_messages(session.id)
-        if msgs:
-            session.final_summary = msgs[-1].content
+        if not cancel_event.is_set() and participants:
+            synthesizer = next((p for p in participants if p.stance == "moderator"), participants[-1])
+            synth_msg = await self._execute_agent_turn(
+                session=session,
+                agent=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+                round_num=session.current_round,
+                phase="synthesis",
+                instruction=(
+                    "自由讨论已结束。请独立汇总结论速览、共识、未决分歧和可执行行动项，"
+                    "不要把任何单条发言直接当作全组结论。" + SYNTHESIS_OUTPUT_INSTRUCTION
+                ),
+                cancel_event=cancel_event,
+            )
+            self.apply_synthesis(
+                session=session,
+                raw_summary=synth_msg.content,
+                synthesizer=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+            )
+        elif msgs:
+            synthesizer = next((p for p in participants if p.stance == "moderator"), participants[-1])
+            self.apply_synthesis(
+                session=session,
+                raw_summary=msgs[-1].content,
+                synthesizer=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+            )
+
+    async def _run_topic_discussion(
+        self,
+        session: SessionRecord,
+        participants: list[AgentProfile],
+        shared_board: SharedBoard,
+        cancel_event: asyncio.Event,
+    ) -> None:
+        if session.plan is None or not session.plan.topics:
+            raise RuntimeError("话题讨论模式需要先确认至少一个话题。")
+
+        global_moderator = next((p for p in participants if p.stance == "moderator"), None)
+        for topic in session.plan.topics:
+            if topic.status == "completed":
+                continue
+            if cancel_event.is_set() or session.current_round >= session.max_rounds:
+                break
+
+            session.current_round += 1
+            topic.status = "in_progress"
+            self.store.update_session(session)
+            await self.publish_event(
+                session.id,
+                {
+                    "type": "topic_start",
+                    "session_id": session.id,
+                    "topic_id": topic.id,
+                    "topic": topic.model_dump(),
+                },
+            )
+
+            participant_ids = set(topic.participant_agent_ids)
+            panel = [p for p in participants if not participant_ids or p.id in participant_ids]
+            if not panel:
+                panel = participants
+            topic_moderator = next((p for p in panel if p.stance == "moderator"), None) or global_moderator
+            speakers = [p for p in panel if topic_moderator is None or p.id != topic_moderator.id] or panel
+            topic_metadata = {"topic_id": topic.id, "topic_title": topic.title}
+            topic_header = f"### 当前话题 [{topic.id}] {topic.title}\n讨论焦点：{topic.focus}\n"
+
+            await self._run_parallel_turns(
+                session=session,
+                agents=speakers,
+                participants=participants,
+                shared_board=shared_board,
+                round_num=session.current_round,
+                phase="opening",
+                instruction_fn=lambda ag: topic_header + "请从你的专业立场发表开场观点，给出核心论据、风险判断与初步建议。",
+                cancel_event=cancel_event,
+                topic_id=topic.id,
+                metadata=topic_metadata,
+            )
+            if cancel_event.is_set():
+                self.store.update_session(session)
+                break
+
+            critique_msgs = await self._run_parallel_turns(
+                session=session,
+                agents=speakers,
+                participants=participants,
+                shared_board=shared_board,
+                round_num=session.current_round,
+                phase="critique",
+                instruction_fn=lambda ag: topic_header + "请针对本话题其他成员的开场观点进行质询、反驳或补充证据，明确指出需要修订之处。",
+                cancel_event=cancel_event,
+                topic_id=topic.id,
+                metadata=topic_metadata,
+            )
+            if cancel_event.is_set():
+                self.store.update_session(session)
+                break
+
+            verifier_pairs = [
+                (agent, msg)
+                for agent, msg in zip(speakers, critique_msgs)
+                if agent.stance == "verifier" or "```verification" in msg.content.lower()
+            ]
+            records = await self._record_verifications(
+                session, session.current_round, verifier_pairs, fallback_target="all"
+            ) if verifier_pairs else []
+            _, blocking_issues = evaluate_consensus(records) if records else (False, [])
+            issues_block = "\n".join(f"- {issue}" for issue in blocking_issues) or "- 回应本话题质询中提出的具体异议与证据缺口"
+
+            await self._run_parallel_turns(
+                session=session,
+                agents=speakers,
+                participants=participants,
+                shared_board=shared_board,
+                round_num=session.current_round,
+                phase="revision",
+                instruction_fn=lambda ag: topic_header + "请根据质询意见修订自己的观点，逐项回应异议并收敛建议：\n" + issues_block,
+                cancel_event=cancel_event,
+                topic_id=topic.id,
+                metadata=topic_metadata,
+            )
+            if cancel_event.is_set():
+                self.store.update_session(session)
+                break
+
+            synthesizer = topic_moderator or panel[-1]
+            convergence_msg = await self._execute_agent_turn(
+                session=session,
+                agent=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+                round_num=session.current_round,
+                phase="convergence",
+                instruction=(
+                    topic_header
+                    + "请汇总本话题的开场、质询和修订内容，输出可直接阅读的话题小结，"
+                    "明确已形成的共识、仍存分歧、关键证据及后续行动；不要把某一位成员的发言当作全组结论。"
+                ),
+                cancel_event=cancel_event,
+                topic_id=topic.id,
+                metadata=topic_metadata,
+            )
+            if cancel_event.is_set():
+                self.store.update_session(session)
+                break
+
+            topic.status = "completed"
+            topic.summary = convergence_msg.content.strip() or "本话题已完成讨论，未生成额外小结。"
+            self.store.update_session(session)
+            await self.publish_event(
+                session.id,
+                {
+                    "type": "topic_complete",
+                    "session_id": session.id,
+                    "topic_id": topic.id,
+                    "topic": topic.model_dump(),
+                },
+            )
+
+        if not cancel_event.is_set() and participants:
+            synthesizer = global_moderator or participants[-1]
+            topic_digest = "\n".join(
+                f"- [{topic.id}] {topic.title} ({topic.status})：{topic.summary or topic.focus}"
+                for topic in session.plan.topics
+            )
+            synth_msg = await self._execute_agent_turn(
+                session=session,
+                agent=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+                round_num=session.current_round,
+                phase="synthesis",
+                instruction=(
+                    "各话题讨论已结束或达到轮次护栏。请跨话题统一归纳最终结论，合并重复共识，"
+                    "保留关键分歧与风险，并给出带负责角色、依据和状态的行动项。\n"
+                    f"话题状态与小结：\n{topic_digest}"
+                    + SYNTHESIS_OUTPUT_INSTRUCTION
+                ),
+                cancel_event=cancel_event,
+            )
+            self.apply_synthesis(
+                session=session,
+                raw_summary=synth_msg.content,
+                synthesizer=synthesizer,
+                participants=participants,
+                shared_board=shared_board,
+            )
+            session.consensus_reached = all(topic.status == "completed" for topic in session.plan.topics)
             self.store.update_session(session)
 
     async def _run_deepagents_supervisor(
@@ -718,6 +977,13 @@ class DiscussionOrchestrator:
                 session.id,
                 {"type": "message", "session_id": session.id, "message": msg.model_dump()},
             )
-        session.final_summary = final_text
+        synthesizer = next((p for p in participants if p.stance == "moderator"), participants[-1])
+        self.apply_synthesis(
+            session=session,
+            raw_summary=final_text,
+            synthesizer=synthesizer,
+            participants=participants,
+            shared_board=shared_board,
+        )
         session.consensus_reached = True
         self.store.update_session(session)

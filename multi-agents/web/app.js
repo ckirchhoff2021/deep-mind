@@ -42,6 +42,8 @@ const state = {
   eventSource: null,
   streamingBuffers: {},
   streamingRenderTimer: null,
+  collapsedTopics: new Set(),
+  plannerDraft: null,
 };
 
 // --- Theme Management ---
@@ -117,6 +119,9 @@ function statusPill(status) {
     failed: ["pill-red", "失败"],
     idle: ["pill", "就绪"],
     paused: ["pill-amber", "暂停"],
+    pending: ["pill", "待处理"],
+    in_progress: ["pill-cyan", "进行中"],
+    blocked: ["pill-red", "受阻"],
   };
   const [cls, label] = map[status] || ["pill", status];
   return `<span class="pill ${cls}">${esc(label)}</span>`;
@@ -136,6 +141,50 @@ function wireCodeCopyButtons(rootEl) {
       }
     });
   });
+}
+
+async function fetchActiveSessionMarkdown() {
+  if (!state.activeSessionId) throw new Error("请先选择会话");
+  return api(`/api/sessions/${state.activeSessionId}/export/markdown`);
+}
+
+async function copyActiveSessionMarkdown() {
+  try {
+    const markdown = await fetchActiveSessionMarkdown();
+    await navigator.clipboard.writeText(markdown);
+    toast("已复制与导出文件一致的 Markdown");
+  } catch (err) {
+    toast(`复制失败: ${err.message}`);
+  }
+}
+
+async function downloadActiveSessionMarkdown() {
+  try {
+    const markdown = await fetchActiveSessionMarkdown();
+    const title = state.activeDetail?.session?.title || "discussion_report";
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${title.replace(/[\\/:*?"<>|]/g, "_")}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast("Markdown 报告已导出");
+  } catch (err) {
+    toast(`导出失败: ${err.message}`);
+  }
+}
+
+async function previewBoardEntry(kind, name) {
+  const res = await api(
+    `/api/sessions/${state.activeSessionId}/board/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`
+  );
+  const isMd = res.name.toLowerCase().endsWith(".md");
+  const body = isMd
+    ? `<div class="md-viewer-box md-content">${renderMarkdown(res.content)}</div>`
+    : `<pre class="code-viewer">${esc(res.content)}</pre>`;
+  openModal(`共享黑板 · ${res.name}`, body);
+  wireCodeCopyButtons(document.getElementById("modalBody"));
 }
 
 // --- Bootstrap ---
@@ -223,10 +272,8 @@ function bindStaticEvents() {
     toast("已发送停止指令");
     await refreshActiveSession();
   });
-  document.getElementById("btnExportMd").addEventListener("click", () => {
-    if (!state.activeSessionId) return;
-    window.open(`/api/sessions/${state.activeSessionId}/export/markdown`, "_blank");
-  });
+  document.getElementById("btnCopyMd").addEventListener("click", copyActiveSessionMarkdown);
+  document.getElementById("btnExportMd").addEventListener("click", downloadActiveSessionMarkdown);
   document.getElementById("btnExportJson").addEventListener("click", () => {
     if (!state.activeSessionId) return;
     window.open(`/api/sessions/${state.activeSessionId}/export/json`, "_blank");
@@ -383,27 +430,19 @@ function scheduleStreamingRender() {
 function updateStreamingBubblesOnly() {
   const container = document.getElementById("messageTimeline");
   if (!container) return;
-  const host = container.querySelector("#streamingBubblesHost");
-  if (!host) {
+  const hosts = container.querySelectorAll("[data-streaming-host]");
+  if (!hosts.length) {
     renderTimeline();
     return;
   }
   const streamingList = Object.values(state.streamingBuffers);
-  host.innerHTML = streamingList
-    .map(
-      (buf) => `
-      <article class="msg-card streaming" data-stream-agent="${esc(buf.agent_id)}">
-        <div class="msg-head">
-          <div class="msg-sender">
-            <span>${esc(buf.agent_avatar)}</span>
-            <span>${esc(buf.agent_name)}</span>
-            <span class="pill pill-cyan">${esc(buf.runtime)} · 实时输出中</span>
-          </div>
-        </div>
-        <div class="msg-body md-content">${renderMarkdown(buf.text || "_正在思考并调用工具..._")}</div>
-      </article>`
-    )
-    .join("");
+  hosts.forEach((host) => {
+    const topicId = host.dataset.streamingHost || null;
+    host.innerHTML = streamingList
+      .filter((buf) => (buf.topic_id || null) === topicId)
+      .map(streamingCardHtml)
+      .join("");
+  });
   if (container.scrollHeight - container.scrollTop - container.clientHeight < 180) {
     container.scrollTop = container.scrollHeight;
   }
@@ -429,6 +468,7 @@ function connectEventStream(sessionId) {
         runtime: data.runtime,
         round_num: data.round_num,
         phase: data.phase,
+        topic_id: data.topic_id || null,
         text: "",
       };
       renderStreamingBar(`⚡ Round ${data.round_num} [${data.phase}] ${data.agent_name} (${data.runtime}) 正在思考与执行...`);
@@ -441,6 +481,7 @@ function connectEventStream(sessionId) {
         runtime: data.runtime,
         round_num: data.round_num,
         phase: data.phase,
+        topic_id: data.topic_id || null,
         text: "",
       };
       buf.text += data.delta || "";
@@ -461,7 +502,14 @@ function connectEventStream(sessionId) {
         state.activeDetail.verifications.push(data.verification);
         renderInspector();
       }
-    } else if (data.type === "session_complete" || data.type === "session_error" || data.type === "session_status") {
+    } else if (["milestone_start", "milestone_complete", "plan_updated"].includes(data.type)) {
+      const label = data.milestone?.title || (data.type === "plan_updated" ? "计划已动态调整" : "计划执行中");
+      renderStreamingBar(`🗺️ ${label}`);
+      await refreshActiveSession();
+    } else if (["topic_start", "topic_complete"].includes(data.type)) {
+      renderStreamingBar(`💬 话题：${data.topic?.title || data.topic_id || "讨论中"}`);
+      await refreshActiveSession();
+    } else if (["session_complete", "session_error", "session_status", "session_paused"].includes(data.type)) {
       if (data.type !== "session_status" || data.status !== "running") {
         state.streamingBuffers = {};
         renderStreamingBar("");
@@ -485,6 +533,7 @@ function renderActiveSession() {
   const detail = state.activeDetail;
   const actionsEl = document.getElementById("activeSessionActions");
   const goalEl = document.getElementById("activeGoalBanner");
+  const conclusionEl = document.getElementById("activeConclusion");
   const formEl = document.getElementById("interjectForm");
 
   if (!detail) {
@@ -492,6 +541,7 @@ function renderActiveSession() {
     document.getElementById("activeSessionMeta").innerHTML = "";
     actionsEl.style.display = "none";
     goalEl.style.display = "none";
+    conclusionEl.innerHTML = "";
     formEl.style.display = "none";
     document.getElementById("messageTimeline").innerHTML = `
       <div class="empty-state">
@@ -517,9 +567,82 @@ function renderActiveSession() {
   goalEl.innerHTML = `<strong>任务目标：</strong>${renderMarkdown(s.goal)}`;
   formEl.style.display = "block";
 
+  renderConclusionCard();
   renderMentionChips();
   renderTimeline();
   renderInspector();
+}
+
+function renderConclusionCard() {
+  const host = document.getElementById("activeConclusion");
+  const session = state.activeDetail?.session;
+  if (!session) {
+    host.innerHTML = "";
+    return;
+  }
+  const conclusion = session.conclusion || (session.final_summary
+    ? { overview: session.final_summary, consensus: [], disagreements: [], action_items: [], evidence: [], artifacts: [] }
+    : null);
+  if (!conclusion) {
+    host.innerHTML = "";
+    return;
+  }
+
+  const artifactMap = new Map();
+  (conclusion.artifacts || []).forEach((item) => artifactMap.set(`${item.kind}:${item.name}`, item));
+  (state.activeDetail.board_files || []).forEach((item) => artifactMap.set(`${item.kind}:${item.name}`, item));
+  const artifacts = Array.from(artifactMap.values());
+  const listHtml = (items, emptyText) => items?.length
+    ? `<ul class="conclusion-list">${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+    : `<div class="muted">${esc(emptyText)}</div>`;
+  const statusClass = { completed: "pill-green", blocked: "pill-red", in_progress: "pill-cyan" };
+
+  host.innerHTML = `
+    <section class="conclusion-card">
+      <div class="conclusion-head">
+        <div>
+          <h3>✅ 结论速览</h3>
+          <p>已归纳讨论结果，不再以最后一条发言代替总结。</p>
+        </div>
+        <div class="conclusion-actions">
+          <button class="btn btn-sm btn-secondary" id="conclusionCopyMd">📋 复制 Markdown</button>
+          <button class="btn btn-sm btn-ghost" id="conclusionDownloadMd">⬇ 导出同构 MD</button>
+        </div>
+      </div>
+      <div class="conclusion-overview md-content">${renderMarkdown(conclusion.overview || "未生成结论速览")}</div>
+      <div class="conclusion-columns">
+        <section><h4>共识</h4>${listHtml(conclusion.consensus, "未形成明确共识")}</section>
+        <section><h4>分歧 / 风险</h4>${listHtml(conclusion.disagreements, "未记录未决分歧")}</section>
+      </div>
+      <section class="conclusion-section">
+        <h4>行动项</h4>
+        ${conclusion.action_items?.length ? `<div class="action-item-list">${conclusion.action_items.map((item) => `
+          <div class="action-item">
+            <div class="action-item-title"><strong>${esc(item.title)}</strong><span class="pill ${statusClass[item.status] || "pill-amber"}">${esc(item.status)}</span></div>
+            <div class="action-item-meta">负责：${esc(item.owner_name || item.owner_agent_id || "待分配")}${item.owner_agent_id ? ` (@${esc(item.owner_agent_id)})` : ""}</div>
+            <div class="action-item-basis">依据：${esc(item.basis || "见结论速览")}</div>
+          </div>`).join("")}</div>` : `<div class="muted">无后续行动项</div>`}
+      </section>
+      <div class="conclusion-columns">
+        <section>
+          <h4>证据</h4>
+          ${conclusion.evidence?.length ? `<ul class="conclusion-list evidence-list">${conclusion.evidence.map((item) => `<li>${esc(item.text)}${item.source ? `<span class="muted"> — ${esc(item.source)}</span>` : ""}</li>`).join("")}</ul>` : `<div class="muted">未记录结构化证据</div>`}
+        </section>
+        <section>
+          <h4>共享产物</h4>
+          ${artifacts.length ? `<div class="conclusion-artifacts">${artifacts.map((item) => `
+            <button class="chip conclusion-artifact" data-kind="${esc(item.kind)}" data-name="${esc(item.name)}">${item.kind === "artifact" ? "📦" : "📝"} ${esc(item.name)}</button>`).join("")}</div>` : `<div class="muted">无共享产物</div>`}
+        </section>
+      </div>
+      ${session.final_summary && session.final_summary !== conclusion.overview ? `<details class="full-summary"><summary>查看完整总结</summary><div class="md-content">${renderMarkdown(session.final_summary)}</div></details>` : ""}
+    </section>`;
+
+  document.getElementById("conclusionCopyMd").addEventListener("click", copyActiveSessionMarkdown);
+  document.getElementById("conclusionDownloadMd").addEventListener("click", downloadActiveSessionMarkdown);
+  host.querySelectorAll(".conclusion-artifact").forEach((btn) => {
+    btn.addEventListener("click", () => previewBoardEntry(btn.dataset.kind, btn.dataset.name));
+  });
+  wireCodeCopyButtons(host);
 }
 
 function renderMentionChips() {
@@ -531,7 +654,8 @@ function renderMentionChips() {
   const ids = state.activeDetail.session.agent_ids || [];
   box.innerHTML = ids
     .map((id) => {
-      const ag = state.agents.find((a) => a.id === id);
+      const ag = state.agents.find((a) => a.id === id)
+        || state.activeDetail.session.dynamic_roles?.find((a) => a.id === id);
       const selected = state.selectedMentions.has(id);
       return `<button type="button" class="chip ${selected ? "selected" : ""}" data-aid="${esc(id)}">${esc(ag?.avatar || "🤖")} @${esc(id)}</button>`;
     })
@@ -546,6 +670,50 @@ function renderMentionChips() {
   });
 }
 
+function messageCardHtml(m) {
+  const tracesHtml = m.tool_traces?.length
+    ? `<details class="trace-details">
+         <summary>🔧 工具调用与沙箱执行轨迹 (${m.tool_traces.length})</summary>
+         ${m.tool_traces
+           .map(
+             (t) => `<div class="trace-item"><strong>${esc(t.tool_name)}</strong> [${t.success ? "OK" : "ERR"} · ${t.duration_ms}ms]\nArgs: ${esc(JSON.stringify(t.arguments))}\nOut: ${esc((t.output || "").slice(0, 600))}</div>`
+           )
+           .join("")}
+       </details>`
+    : "";
+
+  return `
+    <article class="msg-card ${m.sender_type === "human" ? "human" : ""}" style="border-left-color:${esc(m.sender_color || "var(--accent)")}">
+      <div class="msg-head">
+        <div class="msg-sender">
+          <span>${esc(m.sender_avatar)}</span>
+          <span>${esc(m.sender_name)}</span>
+          <span class="pill">@${esc(m.sender_id)}</span>
+          <span class="pill pill-accent">R${m.round_num} · ${esc(m.phase)}</span>
+          ${m.runtime_used ? `<span class="pill pill-cyan">${esc(m.runtime_used)}</span>` : ""}
+          ${m.model_used ? `<span class="pill">${esc(m.model_used)}</span>` : ""}
+        </div>
+        <span class="muted" style="font-size:11px;">${esc(m.created_at)}</span>
+      </div>
+      <div class="msg-body md-content">${renderMarkdown(m.content)}</div>
+      ${tracesHtml}
+    </article>`;
+}
+
+function streamingCardHtml(buf) {
+  return `
+    <article class="msg-card streaming" data-stream-agent="${esc(buf.agent_id)}">
+      <div class="msg-head">
+        <div class="msg-sender">
+          <span>${esc(buf.agent_avatar)}</span>
+          <span>${esc(buf.agent_name)}</span>
+          <span class="pill pill-cyan">${esc(buf.runtime)} · 实时输出中</span>
+        </div>
+      </div>
+      <div class="msg-body md-content">${renderMarkdown(buf.text || "_正在思考并调用工具..._")}</div>
+    </article>`;
+}
+
 function renderTimeline() {
   const container = document.getElementById("messageTimeline");
   if (!state.activeDetail) return;
@@ -558,53 +726,52 @@ function renderTimeline() {
     return;
   }
 
-  const parts = msgs.map((m) => {
-    const tracesHtml = m.tool_traces?.length
-      ? `<details class="trace-details">
-           <summary>🔧 工具调用与沙箱执行轨迹 (${m.tool_traces.length})</summary>
-           ${m.tool_traces
-             .map(
-               (t) => `<div class="trace-item"><strong>${esc(t.tool_name)}</strong> [${t.success ? "OK" : "ERR"} · ${t.duration_ms}ms]\nArgs: ${esc(JSON.stringify(t.arguments))}\nOut: ${esc((t.output || "").slice(0, 600))}</div>`
-             )
-             .join("")}
-         </details>`
-      : "";
+  const planTopics = state.activeDetail.session.plan?.topics || [];
+  const groupedMsgs = new Map();
+  msgs.forEach((msg) => {
+    const topicId = msg.metadata?.topic_id;
+    if (!topicId) return;
+    if (!groupedMsgs.has(topicId)) groupedMsgs.set(topicId, []);
+    groupedMsgs.get(topicId).push(msg);
+  });
+  const topicIds = Array.from(new Set([
+    ...planTopics.map((topic) => topic.id),
+    ...groupedMsgs.keys(),
+    ...streamingList.map((buf) => buf.topic_id).filter(Boolean),
+  ]));
+  const generalMsgs = msgs.filter((msg) => !msg.metadata?.topic_id);
 
+  const topicParts = topicIds.map((topicId) => {
+    const topic = planTopics.find((item) => item.id === topicId) || {
+      id: topicId, title: topicId, status: "in_progress", summary: "",
+    };
+    const topicMsgs = groupedMsgs.get(topicId) || [];
+    const topicStreaming = streamingList.filter((buf) => buf.topic_id === topicId);
+    const isOpen = !state.collapsedTopics.has(topicId);
     return `
-      <article class="msg-card ${m.sender_type === "human" ? "human" : ""}" style="border-left-color:${esc(m.sender_color || "var(--accent)")}">
-        <div class="msg-head">
-          <div class="msg-sender">
-            <span>${esc(m.sender_avatar)}</span>
-            <span>${esc(m.sender_name)}</span>
-            <span class="pill">@${esc(m.sender_id)}</span>
-            <span class="pill pill-accent">R${m.round_num} · ${esc(m.phase)}</span>
-            ${m.runtime_used ? `<span class="pill pill-cyan">${esc(m.runtime_used)}</span>` : ""}
-            ${m.model_used ? `<span class="pill">${esc(m.model_used)}</span>` : ""}
-          </div>
-          <span class="muted" style="font-size:11px;">${esc(m.created_at)}</span>
+      <details class="topic-group" data-topic-id="${esc(topicId)}" ${isOpen ? "open" : ""}>
+        <summary>
+          <span>话题 ${esc(topic.id)} · ${esc(topic.title)}</span>
+          <span>${statusPill(topic.status)}<span class="pill">${topicMsgs.length} 条</span></span>
+        </summary>
+        <div class="topic-messages">
+          ${topic.summary ? `<div class="topic-summary md-content"><strong>话题小结</strong>${renderMarkdown(topic.summary)}</div>` : ""}
+          ${topicMsgs.map(messageCardHtml).join("")}
+          <div data-streaming-host="${esc(topicId)}">${topicStreaming.map(streamingCardHtml).join("")}</div>
         </div>
-        <div class="msg-body md-content">${renderMarkdown(m.content)}</div>
-        ${tracesHtml}
-      </article>`;
+      </details>`;
   });
 
-  const streamingHtml = streamingList
-    .map(
-      (buf) => `
-      <article class="msg-card streaming" data-stream-agent="${esc(buf.agent_id)}">
-        <div class="msg-head">
-          <div class="msg-sender">
-            <span>${esc(buf.agent_avatar)}</span>
-            <span>${esc(buf.agent_name)}</span>
-            <span class="pill pill-cyan">${esc(buf.runtime)} · 实时输出中</span>
-          </div>
-        </div>
-        <div class="msg-body md-content">${renderMarkdown(buf.text || "_正在思考并调用工具..._")}</div>
-      </article>`
-    )
-    .join("");
-
-  container.innerHTML = parts.join("") + `<div id="streamingBubblesHost">${streamingHtml}</div>`;
+  const generalStreaming = streamingList.filter((buf) => !buf.topic_id);
+  container.innerHTML = topicParts.join("")
+    + generalMsgs.map(messageCardHtml).join("")
+    + `<div id="streamingBubblesHost" data-streaming-host="">${generalStreaming.map(streamingCardHtml).join("")}</div>`;
+  container.querySelectorAll(".topic-group").forEach((details) => {
+    details.addEventListener("toggle", () => {
+      if (details.open) state.collapsedTopics.delete(details.dataset.topicId);
+      else state.collapsedTopics.add(details.dataset.topicId);
+    });
+  });
   wireCodeCopyButtons(container);
   container.scrollTop = container.scrollHeight;
 }
@@ -635,7 +802,48 @@ function renderInspector() {
       .join("");
   }
 
-  // 2. Shared Board
+  // 2. Confirmed execution plan and dynamic roles
+  const pBox = document.getElementById("inspector-plan");
+  const session = state.activeDetail.session;
+  const plan = session.plan;
+  if (!plan) {
+    pBox.innerHTML = `<div class="muted">当前模式使用固定角色，没有自治执行计划。新建「任务自动拆解」会话后可在此跟踪里程碑。</div>`;
+  } else {
+    pBox.innerHTML = `
+      ${plan.rationale ? `<div class="plan-card"><h4>拆解依据</h4><p>${esc(plan.rationale)}</p></div>` : ""}
+      ${(plan.milestones || []).map((item) => `
+        <div class="plan-card">
+          <h4>${esc(item.id)} · ${esc(item.title)} ${statusPill(item.status)}</h4>
+          <p>${esc(item.objective)}</p>
+          ${item.acceptance_criteria?.length ? `<ul>${item.acceptance_criteria.map((criterion) => `<li>${esc(criterion)}</li>`).join("")}</ul>` : ""}
+          <div><span class="pill">执行: ${esc((item.assigned_agent_ids || []).join(", ") || "待分配")}</span><span class="pill">验证: ${esc((item.verifier_agent_ids || []).join(", ") || "待分配")}</span></div>
+          ${item.expected_deliverables?.length ? `<p>产物：${esc(item.expected_deliverables.join(", "))}</p>` : ""}
+          ${item.summary ? `<p>进展：${esc(item.summary)}</p>` : ""}
+        </div>`).join("")}
+      ${(plan.topics || []).map((item) => `
+        <div class="plan-card">
+          <h4>话题 ${esc(item.id)} · ${esc(item.title)} ${statusPill(item.status)}</h4>
+          <p>${esc(item.focus)}</p>
+          ${item.summary ? `<div class="md-content">${renderMarkdown(item.summary)}</div>` : ""}
+        </div>`).join("")}
+      ${session.dynamic_roles?.length ? `<div class="plan-card"><h4>动态角色</h4>${session.dynamic_roles.map((role) => {
+        const resident = state.agents.some((agent) => agent.id === role.id);
+        return `<div class="planner-item-head"><span>${esc(role.avatar)} ${esc(role.name)} (@${esc(role.id)})</span>${resident ? `<span class="pill pill-green">已常驻</span>` : `<button class="btn btn-sm btn-secondary btn-promote-role" data-role-id="${esc(role.id)}">保存常驻</button>`}</div>`;
+      }).join("")}</div>` : ""}`;
+    pBox.querySelectorAll(".btn-promote-role").forEach((btn) => btn.addEventListener("click", async () => {
+      try {
+        await api(`/api/sessions/${session.id}/dynamic-roles/${encodeURIComponent(btn.dataset.roleId)}/promote`, { method: "POST" });
+        state.agents = await api("/api/agents");
+        renderAgentsView();
+        renderInspector();
+        toast("动态角色已保存为常驻角色");
+      } catch (err) {
+        toast(`保存角色失败: ${err.message}`);
+      }
+    }));
+  }
+
+  // 3. Shared Board
   const bBox = document.getElementById("inspector-board");
   const files = state.activeDetail.board_files || [];
   if (!files.length) {
@@ -654,15 +862,7 @@ function renderInspector() {
       )
       .join("");
     bBox.querySelectorAll(".btn-preview-board").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const res = await api(`/api/sessions/${state.activeSessionId}/board/${btn.dataset.kind}/${encodeURIComponent(btn.dataset.name)}`);
-        const isMd = res.name.toLowerCase().endsWith(".md");
-        const body = isMd
-          ? `<div class="md-viewer-box md-content">${renderMarkdown(res.content)}</div>`
-          : `<pre class="code-viewer">${esc(res.content)}</pre>`;
-        openModal(`共享黑板 · ${res.name}`, body);
-        wireCodeCopyButtons(document.getElementById("modalBody"));
-      });
+      btn.addEventListener("click", () => previewBoardEntry(btn.dataset.kind, btn.dataset.name));
     });
   }
 
@@ -711,7 +911,7 @@ function renderInspector() {
 }
 
 // --- New Session Modal ---
-function showNewSessionModal() {
+function showNewSessionModal(initial = null) {
   const presets = state.systemInfo?.team_presets || [];
   const modes = state.systemInfo?.collaboration_modes || [];
 
@@ -786,12 +986,37 @@ function showNewSessionModal() {
 
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
         <button type="button" class="btn btn-ghost" id="nsCancel">取消</button>
-        <button type="submit" class="btn btn-primary">创建并启动协作</button>
+        <button type="submit" class="btn btn-primary" id="nsSubmit">创建并启动协作</button>
       </div>
     </form>
   `;
 
-  openModal("新建多 Agent 协作讨论", html);
+  openModal("新建多 Agent 协作讨论", html, { wide: true });
+
+  if (initial) {
+    document.getElementById("nsTitle").value = initial.title || "";
+    document.getElementById("nsGoal").value = initial.goal || "";
+    document.getElementById("nsMode").value = initial.mode;
+    document.getElementById("nsRuntime").value = initial.default_runtime;
+    document.getElementById("nsMaxRounds").value = initial.max_rounds;
+    document.getElementById("nsMaxSteps").value = initial.max_tool_steps;
+    const selected = new Set(initial.agent_ids || []);
+    document.querySelectorAll(".ns-agent-cb").forEach((cb) => { cb.checked = selected.has(cb.value); });
+    document.querySelectorAll(".ns-agent-rt").forEach((sel) => {
+      sel.value = initial.agent_runtime_overrides?.[sel.dataset.aid] || "inherit";
+    });
+  }
+  const syncModeUI = () => {
+    const mode = document.getElementById("nsMode").value;
+    const planned = mode === "autonomous_plan" || mode === "topic_discussion";
+    document.getElementById("nsSubmit").textContent = planned ? "下一步：预览并确认计划" : "创建并启动协作";
+    if (mode === "topic_discussion") {
+      const rounds = document.getElementById("nsMaxRounds");
+      if (Number(rounds.value) < 8) rounds.value = 12;
+    }
+  };
+  document.getElementById("nsMode").addEventListener("change", syncModeUI);
+  syncModeUI();
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -804,6 +1029,7 @@ function showNewSessionModal() {
       document.querySelectorAll(".ns-agent-cb").forEach((cb) => {
         cb.checked = set.has(cb.value);
       });
+      syncModeUI();
       toast(`已套用预设：${preset.name}`);
     });
   });
@@ -823,28 +1049,233 @@ function showNewSessionModal() {
       }
     });
 
-    try {
-      const created = await api("/api/sessions", {
-        method: "POST",
-        body: JSON.stringify({
-          title: document.getElementById("nsTitle").value.trim() || null,
-          goal: document.getElementById("nsGoal").value.trim(),
-          mode: document.getElementById("nsMode").value,
-          default_runtime: document.getElementById("nsRuntime").value,
-          agent_ids: agentIds,
-          agent_runtime_overrides: overrides,
-          max_rounds: parseInt(document.getElementById("nsMaxRounds").value, 10) || 6,
-          max_tool_steps: parseInt(document.getElementById("nsMaxSteps").value, 10) || 8,
-          auto_start: true,
-        }),
-      });
-      closeModal();
-      await reloadSessions();
-      await selectSession(created.id);
-      toast("会话已启动");
-    } catch (err) {
-      toast(`创建失败: ${err.message}`);
+    const payload = {
+      title: document.getElementById("nsTitle").value.trim() || null,
+      goal: document.getElementById("nsGoal").value.trim(),
+      mode: document.getElementById("nsMode").value,
+      default_runtime: document.getElementById("nsRuntime").value,
+      agent_ids: agentIds,
+      agent_runtime_overrides: overrides,
+      max_rounds: parseInt(document.getElementById("nsMaxRounds").value, 10) || 6,
+      max_tool_steps: parseInt(document.getElementById("nsMaxSteps").value, 10) || 8,
+      auto_start: true,
+    };
+    if (payload.mode === "autonomous_plan" || payload.mode === "topic_discussion") {
+      await previewSessionPlan(payload);
+    } else {
+      await createSessionAndOpen(payload);
     }
+  });
+}
+
+async function createSessionAndOpen(payload) {
+  try {
+    const created = await api("/api/sessions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    closeModal();
+    state.plannerDraft = null;
+    state.agents = await api("/api/agents");
+    renderAgentsView();
+    renderSystemHeader();
+    await reloadSessions();
+    await selectSession(created.id);
+    toast("会话已启动");
+  } catch (err) {
+    toast(`创建失败: ${err.message}`);
+  }
+}
+
+async function previewSessionPlan(payload) {
+  openModal("正在生成计划预览", `<div class="empty-state"><div class="empty-icon">🧠</div><p>正在拆解任务、生成话题与动态角色，请稍候...</p></div>`);
+  try {
+    const preview = await api("/api/planner/preview", {
+      method: "POST",
+      body: JSON.stringify({
+        goal: payload.goal,
+        mode: payload.mode,
+        agent_ids: payload.agent_ids,
+        max_milestones: 5,
+        max_topics: 4,
+      }),
+    });
+    state.plannerDraft = {
+      request: payload,
+      plan: preview.plan,
+      dynamic_roles: preview.dynamic_roles || [],
+      save_dynamic_roles: true,
+    };
+    renderPlannerPreview();
+  } catch (err) {
+    toast(`计划预览失败: ${err.message}`);
+    showNewSessionModal(payload);
+  }
+}
+
+function renderPlannerPreview() {
+  const draft = state.plannerDraft;
+  if (!draft) return;
+  const isTopicMode = draft.request.mode === "topic_discussion";
+  const stanceOptions = ["proposer", "builder", "researcher", "verifier", "moderator", "custom"];
+  const runtimeOptions = ["inherit", "native_openai", "deepagents"];
+  const permissionOptions = ["readonly", "workspace_rw", "shell_exec"];
+  const selectOptions = (items, selected) => items.map((item) =>
+    `<option value="${item}" ${item === selected ? "selected" : ""}>${item}</option>`).join("");
+  const splitCsv = (value) => value.split(/[,，\n]/).map((item) => item.trim()).filter(Boolean);
+
+  const rolesHtml = draft.dynamic_roles.map((role, index) => `
+    <div class="planner-item" data-role-index="${index}">
+      <div class="planner-item-head"><strong>🧩 ${esc(role.name || role.id)}</strong><button type="button" class="btn btn-sm btn-danger" data-remove-role="${index}">删除</button></div>
+      <div class="planner-grid">
+        <div class="form-group"><label>角色 ID</label><input class="role-id" type="text" required value="${esc(role.id)}" /></div>
+        <div class="form-group"><label>名称</label><input class="role-name" type="text" required value="${esc(role.name)}" /></div>
+        <div class="form-group"><label>头衔</label><input class="role-title" type="text" value="${esc(role.title || "")}" /></div>
+        <div class="form-group"><label>立场</label><select class="role-stance">${selectOptions(stanceOptions, role.stance)}</select></div>
+        <div class="form-group"><label>运行时</label><select class="role-runtime">${selectOptions(runtimeOptions, role.runtime)}</select></div>
+        <div class="form-group"><label>权限</label><select class="role-permission">${selectOptions(permissionOptions, role.permission_mode)}</select></div>
+        <div class="form-group span-2"><label>角色说明</label><input class="role-description" type="text" value="${esc(role.description || "")}" /></div>
+        <div class="form-group span-2"><label>系统提示词</label><textarea class="role-system" rows="3" required>${esc(role.system_prompt)}</textarea></div>
+        <div class="form-group"><label>技能 ID（逗号分隔）</label><input class="role-skills" type="text" value="${esc((role.skills || []).join(", "))}" /></div>
+        <div class="form-group"><label>工具 ID（逗号分隔）</label><input class="role-tools" type="text" value="${esc((role.tools || []).join(", "))}" /></div>
+      </div>
+    </div>`).join("");
+
+  const milestonesHtml = (draft.plan.milestones || []).map((item, index) => `
+    <div class="planner-item" data-milestone-index="${index}">
+      <div class="planner-item-head"><strong>${esc(item.id)} · ${esc(item.title)}</strong><button type="button" class="btn btn-sm btn-danger" data-remove-milestone="${index}">删除</button></div>
+      <div class="planner-grid">
+        <div class="form-group"><label>里程碑标题</label><input class="ms-title" type="text" required value="${esc(item.title)}" /></div>
+        <div class="form-group"><label>预期产物（逗号分隔）</label><input class="ms-deliverables" type="text" value="${esc((item.expected_deliverables || []).join(", "))}" /></div>
+        <div class="form-group span-2"><label>目标</label><textarea class="ms-objective" rows="2" required>${esc(item.objective)}</textarea></div>
+        <div class="form-group span-2"><label>验收标准（每行一条）</label><textarea class="ms-acceptance" rows="2">${esc((item.acceptance_criteria || []).join("\n"))}</textarea></div>
+        <div class="form-group"><label>执行角色 ID</label><input class="ms-assigned" type="text" value="${esc((item.assigned_agent_ids || []).join(", "))}" /></div>
+        <div class="form-group"><label>验证角色 ID</label><input class="ms-verifiers" type="text" value="${esc((item.verifier_agent_ids || []).join(", "))}" /></div>
+      </div>
+    </div>`).join("");
+
+  const topicsHtml = (draft.plan.topics || []).map((item, index) => `
+    <div class="planner-item" data-topic-index="${index}">
+      <div class="planner-item-head"><strong>${esc(item.id)} · ${esc(item.title)}</strong><button type="button" class="btn btn-sm btn-danger" data-remove-topic="${index}">删除</button></div>
+      <div class="planner-grid">
+        <div class="form-group"><label>话题标题</label><input class="topic-title" type="text" required value="${esc(item.title)}" /></div>
+        <div class="form-group"><label>参与角色 ID（留空则全体）</label><input class="topic-participants" type="text" value="${esc((item.participant_agent_ids || []).join(", "))}" /></div>
+        <div class="form-group span-2"><label>讨论焦点</label><textarea class="topic-focus" rows="3" required>${esc(item.focus)}</textarea></div>
+      </div>
+    </div>`).join("");
+
+  const html = `
+    <form id="plannerForm">
+      <div class="planner-step-note"><strong>第 2 步：预览确认。</strong>这里只是草稿，尚未创建会话。你可以修改、增删或换一批；确认后才开始运行。</div>
+      <section class="planner-section">
+        <h4>任务与拆解依据</h4>
+        <div class="form-group"><label>任务目标</label><textarea id="plannerGoal" rows="3" required>${esc(draft.request.goal)}</textarea></div>
+        <div class="form-group"><label>拆解依据</label><textarea id="plannerRationale" rows="2">${esc(draft.plan.rationale || "")}</textarea></div>
+        <div class="form-hint">已选常驻角色：${esc((draft.request.agent_ids || []).join(", "))}</div>
+      </section>
+      <section class="planner-section">
+        <div class="planner-item-head"><h4>${isTopicMode ? "话题拆解" : "里程碑计划"}</h4><button type="button" class="btn btn-sm btn-secondary" id="plannerAddItem">+ ${isTopicMode ? "添加话题" : "添加里程碑"}</button></div>
+        <div id="plannerItems">${isTopicMode ? topicsHtml : milestonesHtml}</div>
+      </section>
+      <section class="planner-section">
+        <div class="planner-item-head"><h4>动态角色 (${draft.dynamic_roles.length})</h4><button type="button" class="btn btn-sm btn-secondary" id="plannerAddRole">+ 添加角色</button></div>
+        <div id="plannerRoles">${rolesHtml || `<div class="muted">本次未生成动态角色，将使用已选常驻角色。</div>`}</div>
+      </section>
+      <label class="checkbox-inline"><input type="checkbox" id="plannerSaveRoles" ${draft.save_dynamic_roles ? "checked" : ""} /> 确认后将动态角色保存到角色工坊，便于后续复用</label>
+      <div class="planner-footer">
+        <div class="planner-footer-actions"><button type="button" class="btn btn-ghost" id="plannerBack">← 返回修改任务</button><button type="button" class="btn btn-secondary" id="plannerRegenerate">↻ 换一批</button></div>
+        <button type="submit" class="btn btn-primary">确认计划并启动</button>
+      </div>
+    </form>`;
+  openModal(isTopicMode ? "确认话题讨论计划" : "确认自治执行计划", html, { wide: true });
+
+  const syncDraft = () => {
+    draft.request.goal = document.getElementById("plannerGoal").value.trim();
+    draft.plan.goal = draft.request.goal;
+    draft.plan.rationale = document.getElementById("plannerRationale").value.trim();
+    draft.save_dynamic_roles = document.getElementById("plannerSaveRoles").checked;
+    document.querySelectorAll("[data-role-index]").forEach((el) => {
+      const index = Number(el.dataset.roleIndex);
+      const previous = draft.dynamic_roles[index];
+      draft.dynamic_roles[index] = {
+        ...previous,
+        id: el.querySelector(".role-id").value.trim(),
+        name: el.querySelector(".role-name").value.trim(),
+        title: el.querySelector(".role-title").value.trim(),
+        stance: el.querySelector(".role-stance").value,
+        runtime: el.querySelector(".role-runtime").value,
+        permission_mode: el.querySelector(".role-permission").value,
+        description: el.querySelector(".role-description").value.trim(),
+        system_prompt: el.querySelector(".role-system").value.trim(),
+        skills: splitCsv(el.querySelector(".role-skills").value),
+        tools: splitCsv(el.querySelector(".role-tools").value),
+      };
+    });
+    document.querySelectorAll("[data-milestone-index]").forEach((el) => {
+      const item = draft.plan.milestones[Number(el.dataset.milestoneIndex)];
+      item.title = el.querySelector(".ms-title").value.trim();
+      item.objective = el.querySelector(".ms-objective").value.trim();
+      item.acceptance_criteria = splitCsv(el.querySelector(".ms-acceptance").value);
+      item.assigned_agent_ids = splitCsv(el.querySelector(".ms-assigned").value);
+      item.verifier_agent_ids = splitCsv(el.querySelector(".ms-verifiers").value);
+      item.expected_deliverables = splitCsv(el.querySelector(".ms-deliverables").value);
+    });
+    document.querySelectorAll("[data-topic-index]").forEach((el) => {
+      const item = draft.plan.topics[Number(el.dataset.topicIndex)];
+      item.title = el.querySelector(".topic-title").value.trim();
+      item.focus = el.querySelector(".topic-focus").value.trim();
+      item.participant_agent_ids = splitCsv(el.querySelector(".topic-participants").value);
+    });
+  };
+  const mutateDraft = (callback) => {
+    syncDraft();
+    callback();
+    renderPlannerPreview();
+  };
+
+  document.getElementById("plannerBack").addEventListener("click", () => {
+    syncDraft();
+    showNewSessionModal(draft.request);
+  });
+  document.getElementById("plannerRegenerate").addEventListener("click", () => previewSessionPlan(draft.request));
+  document.getElementById("plannerAddRole").addEventListener("click", () => mutateDraft(() => {
+    let index = draft.dynamic_roles.length + 1;
+    while (draft.dynamic_roles.some((role) => role.id === `custom-${index}`)) index += 1;
+    draft.dynamic_roles.push({
+      id: `custom-${index}`, name: `自定义角色 ${index}`, title: "", stance: "custom",
+      avatar: "🧩", color: "#6366f1", description: "", system_prompt: "请基于任务目标提供专业观点并回应其他角色。",
+      runtime: "inherit", model_tier: "brain", permission_mode: "workspace_rw",
+      skills: [], tools: ["workspace_write", "publish_artifact", "shared_board_write"],
+    });
+  }));
+  document.querySelectorAll("[data-remove-role]").forEach((btn) => btn.addEventListener("click", () => mutateDraft(() => {
+    draft.dynamic_roles.splice(Number(btn.dataset.removeRole), 1);
+  })));
+  document.getElementById("plannerAddItem").addEventListener("click", () => mutateDraft(() => {
+    if (isTopicMode) {
+      draft.plan.topics ||= [];
+      draft.plan.topics.push({ id: `t${draft.plan.topics.length + 1}`, title: "新讨论话题", focus: draft.request.goal, participant_agent_ids: [], status: "pending", summary: "" });
+    } else {
+      const owner = draft.dynamic_roles[0]?.id || draft.request.agent_ids[0] || "architect";
+      draft.plan.milestones.push({ id: `m${draft.plan.milestones.length + 1}`, title: "新里程碑", objective: draft.request.goal, acceptance_criteria: [], assigned_agent_ids: [owner], verifier_agent_ids: draft.request.agent_ids.includes("critic") ? ["critic"] : [], expected_deliverables: [], status: "pending" });
+    }
+  }));
+  document.querySelectorAll("[data-remove-milestone]").forEach((btn) => btn.addEventListener("click", () => mutateDraft(() => {
+    draft.plan.milestones.splice(Number(btn.dataset.removeMilestone), 1);
+  })));
+  document.querySelectorAll("[data-remove-topic]").forEach((btn) => btn.addEventListener("click", () => mutateDraft(() => {
+    draft.plan.topics.splice(Number(btn.dataset.removeTopic), 1);
+  })));
+  document.getElementById("plannerForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    syncDraft();
+    createSessionAndOpen({
+      ...draft.request,
+      plan: draft.plan,
+      dynamic_roles: draft.dynamic_roles,
+      save_dynamic_roles: draft.save_dynamic_roles,
+      auto_start: true,
+    });
   });
 }
 

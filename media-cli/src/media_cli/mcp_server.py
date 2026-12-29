@@ -24,6 +24,7 @@ from media_cli.drama.pipeline import (
     drama_status,
     generate_drama_segments,
 )
+from media_cli.drama.review import review_drama
 from media_cli.image.batch import BUILTIN_STYLES, list_presets
 from media_cli.image.client import ImageClient
 from media_cli.image.postprocess import portrait_polish, superres_image
@@ -63,7 +64,7 @@ def build_capabilities_payload(settings: Settings, domain: str = "all") -> dict[
         }
     if domain in ("all", "drama"):
         caps["drama"] = {
-            "commands": ["new", "gen", "redo", "compose", "run", "list", "status"],
+            "commands": ["new", "gen", "review", "redo", "compose", "run", "list", "status"],
             "audio_mode": "seedance_native",
             "themes": sorted(THEMES.keys()),
             "art_styles": [{"id": s["id"], "label": s["label"], "desc": s["desc"]} for s in ART_STYLES],
@@ -287,7 +288,7 @@ def _tool_specs() -> list[dict[str, Any]]:
         },
         {
             "name": "drama_gen",
-            "description": "Generate shot video segments with Seedance native audio (dialogue + ambience/SFX) and 3-level privacy fallback.",
+            "description": "Generate shot video segments with Seedance native audio (dialogue + ambience/SFX), plot-driven tail-frame continuity, and optional inline review.",
             "inputSchema": {
                 "type": "object",
                 "required": ["project_id"],
@@ -295,6 +296,26 @@ def _tool_specs() -> list[dict[str, Any]]:
                     "project_id": {"type": "string"},
                     "model": {"type": "string"},
                     "shots": {"type": "string", "description": "Optional comma-separated 1-based shot indices"},
+                    "review": {"type": "boolean", "default": True},
+                    "auto_fix": {"type": "boolean", "default": True},
+                    "max_retries": {"type": "integer", "default": 1},
+                },
+            },
+        },
+        {
+            "name": "drama_review",
+            "description": "Review drama script, portraits, shot audio/STT/visuals, and adjacent shot transition smoothness (1x4 strip + loudness/speech boundary checks), with optional best-of-N auto-fix.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["project_id"],
+                "properties": {
+                    "project_id": {"type": "string"},
+                    "scope": {"type": "string", "enum": ["all", "script", "portraits", "shots", "transitions"], "default": "all"},
+                    "use_stt": {"type": "boolean", "default": True},
+                    "use_vision": {"type": "boolean", "default": True},
+                    "auto_fix": {"type": "boolean", "default": False},
+                    "max_retries": {"type": "integer", "default": 1},
+                    "min_score": {"type": "number", "default": 3.5},
                 },
             },
         },
@@ -485,7 +506,27 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
             )
         ),
         "drama_gen": lambda: _mcp_wrap_artifacts(
-            generate_drama_segments(settings, project_id=args["project_id"], video_model=args.get("model"), shot_indices=args.get("shots"))
+            generate_drama_segments(
+                settings,
+                project_id=args["project_id"],
+                video_model=args.get("model"),
+                shot_indices=args.get("shots"),
+                review=bool(args.get("review", True)),
+                auto_fix=bool(args.get("auto_fix", True)),
+                max_retries=int(args.get("max_retries", 1)),
+            )
+        ),
+        "drama_review": lambda: _mcp_wrap_artifacts(
+            review_drama(
+                settings,
+                project_id=args["project_id"],
+                scope=args.get("scope", "all"),
+                use_stt=bool(args.get("use_stt", True)),
+                use_vision=bool(args.get("use_vision", True)),
+                auto_fix=bool(args.get("auto_fix", False)),
+                max_retries=int(args.get("max_retries", 1)),
+                min_score=float(args.get("min_score", 3.5)),
+            )
         ),
         "drama_compose": lambda: _mcp_wrap_artifacts(
             compose_drama(settings, project_id=args["project_id"], bgm_file=args.get("bgm"), auto_bgm=bool(args.get("auto_bgm", False)), output_path=args.get("output"))
