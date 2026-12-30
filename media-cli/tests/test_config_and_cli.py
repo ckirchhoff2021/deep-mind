@@ -72,6 +72,25 @@ def test_global_json_flag_position() -> None:
     assert flag1 is True and cleaned1 == ["doctor"]
     cleaned2, flag2 = _extract_global_json_flag(["doctor", "--json"])
     assert flag2 is True and cleaned2 == ["doctor"]
+    cleaned3, flag3 = _extract_global_json_flag(["doctor", "--", "--json"])
+    assert flag3 is False and cleaned3 == ["doctor", "--", "--json"]
+
+
+def test_process_env_preserves_hash_and_quotes(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MEDIA_CLI_OUTPUT_DIR", str(tmp_path / "outputs"))
+    monkeypatch.setenv("TEST_SECRET_WITH_HASH", "abc #not_a_comment")
+    s = Settings()
+    assert s.get("TEST_SECRET_WITH_HASH") == "abc #not_a_comment"
+
+
+def test_cli_usage_error_emits_json_envelope(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv("MEDIA_CLI_OUTPUT_DIR", str(tmp_path / "outputs"))
+    rc = main(["image", "generate", "--json"])
+    assert rc == EXIT_USAGE
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "INVALID_ARGS"
+    assert "--prompt" in payload["error"]["message"]
 
 
 def test_cli_capabilities_json(tmp_path: Path, monkeypatch, capsys) -> None:

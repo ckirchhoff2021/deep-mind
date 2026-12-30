@@ -9,20 +9,22 @@ from typing import Any, Callable
 from media_cli import __version__
 from media_cli.audio.bgm import generate_bgm, parse_duck_ranges
 from media_cli.audio.cosyvoice import clone_voice, convert_voice
-from media_cli.audio.profiles import list_profiles
+from media_cli.audio.profiles import add_profile, list_profiles, remove_profile
 from media_cli.audio.stt_analyze import analyze_audio, transcribe_audio
 from media_cli.audio.tts_online import DEFAULT_ONLINE_VOICE, search_online_voices, synthesize_online
 from media_cli.audio.voice_design import design_voice
 from media_cli.core.config import Settings
-from media_cli.core.ffmpeg import find_ffmpeg, probe_duration
-from media_cli.core.output import MediaCLIError, build_envelope, log, make_artifact
-from media_cli.core.services import service_status
+from media_cli.core.ffmpeg import probe_duration
+from media_cli.core.output import EXIT_USAGE, MediaCLIError, build_envelope, log, make_artifact
+from media_cli.core.services import build_doctor_payload
 from media_cli.drama.creative import ART_STYLES, DEFAULT_ART_STYLE, THEMES
 from media_cli.drama.pipeline import (
     compose_drama,
     create_drama,
     drama_status,
     generate_drama_segments,
+    list_dramas,
+    redo_drama_item,
 )
 from media_cli.drama.review import review_drama
 from media_cli.image.batch import BUILTIN_STYLES, list_presets
@@ -343,6 +345,26 @@ def _tool_specs() -> list[dict[str, Any]]:
             },
         },
         {
+            "name": "drama_redo",
+            "description": "Regenerate a single drama shot or character portrait with adjustment feedback.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["project_id"],
+                "properties": {
+                    "project_id": {"type": "string"},
+                    "shot": {"type": "integer", "description": "1-based shot index to regenerate"},
+                    "character": {"type": "string", "description": "Character name whose portrait to regenerate"},
+                    "feedback": {"type": "string", "default": ""},
+                    "model": {"type": "string"},
+                },
+            },
+        },
+        {
+            "name": "drama_list",
+            "description": "List existing short drama projects and their status.",
+            "inputSchema": {"type": "object", "properties": {}},
+        },
+        {
             "name": "audio_tts",
             "description": "Online Volcano TTS speech synthesis (auto-chunks long text).",
             "inputSchema": {
@@ -457,7 +479,41 @@ def _tool_specs() -> list[dict[str, Any]]:
                 },
             },
         },
+        {
+            "name": "audio_profile_list",
+            "description": "List saved reusable cloned voice profiles.",
+            "inputSchema": {"type": "object", "properties": {}},
+        },
+        {
+            "name": "audio_profile_add",
+            "description": "Save a reference audio file as a reusable cloned voice profile (auto-transcribes ref_text if omitted).",
+            "inputSchema": {
+                "type": "object",
+                "required": ["name", "ref_audio"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "ref_audio": {"type": "string"},
+                    "ref_text": {"type": "string", "default": ""},
+                },
+            },
+        },
+        {
+            "name": "audio_profile_remove",
+            "description": "Remove a local media-cli voice profile by ID or name.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["identifier"],
+                "properties": {"identifier": {"type": "string"}},
+            },
+        },
     ]
+
+
+def _req(args: dict[str, Any], key: str) -> Any:
+    val = args.get(key)
+    if val is None or (isinstance(val, str) and not val.strip()):
+        raise MediaCLIError(f"Missing required argument: '{key}'", code="INVALID_ARGS", exit_code=EXIT_USAGE)
+    return val
 
 
 def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -465,9 +521,7 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
     args = args or {}
 
     handlers: dict[str, Callable[[], dict[str, Any]]] = {
-        "media_doctor": lambda: {
-            "data": {**settings.summary_dict(), "ffmpeg": find_ffmpeg(), "services": service_status(settings)}
-        },
+        "media_doctor": lambda: {"data": build_doctor_payload(settings)},
         "media_capabilities": lambda: {"data": build_capabilities_payload(settings, args.get("domain", "all"))},
         "image_generate": lambda: _mcp_image_generate(settings, args),
         "image_edit": lambda: _mcp_image_edit(settings, args),
@@ -475,12 +529,12 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
         "image_transfer": lambda: _mcp_image_transfer(settings, args),
         "image_decompose": lambda: _mcp_image_decompose(settings, args),
         "image_polish": lambda: _mcp_wrap_artifacts(
-            portrait_polish(settings, image_path=args["image"], mode=args.get("mode", "beautify"), size=args.get("size", "2K"), out_dir=args.get("out_dir"))
+            portrait_polish(settings, image_path=_req(args, "image"), mode=args.get("mode", "beautify"), size=args.get("size", "2K"), out_dir=args.get("out_dir"))
         ),
         "image_superres": lambda: _mcp_wrap_artifacts(
-            superres_image(settings, image_path=args["image"], out_dir=args.get("out_dir"), usm_amount=float(args.get("usm", 0.15)))
+            superres_image(settings, image_path=_req(args, "image"), out_dir=args.get("out_dir"), usm_amount=float(args.get("usm", 0.15)))
         ),
-        "image_describe": lambda: {"data": describe_image(settings, args["image"], prompt=args.get("prompt"))},
+        "image_describe": lambda: {"data": describe_image(settings, _req(args, "image"), prompt=args.get("prompt"))},
         "video_generate": lambda: _mcp_video_generate(settings, args),
         "video_status": lambda: _mcp_video_status(settings, args),
         "video_concat": lambda: _mcp_wrap_artifacts(
@@ -496,7 +550,7 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
         "drama_new": lambda: _mcp_wrap_artifacts(
             create_drama(
                 settings,
-                concept=args["concept"],
+                concept=_req(args, "concept"),
                 shots=int(args.get("shots", 6)),
                 ratio=args.get("ratio", "16:9"),
                 resolution=args.get("resolution", "1080p"),
@@ -508,7 +562,7 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
         "drama_gen": lambda: _mcp_wrap_artifacts(
             generate_drama_segments(
                 settings,
-                project_id=args["project_id"],
+                project_id=_req(args, "project_id"),
                 video_model=args.get("model"),
                 shot_indices=args.get("shots"),
                 review=bool(args.get("review", True)),
@@ -519,7 +573,7 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
         "drama_review": lambda: _mcp_wrap_artifacts(
             review_drama(
                 settings,
-                project_id=args["project_id"],
+                project_id=_req(args, "project_id"),
                 scope=args.get("scope", "all"),
                 use_stt=bool(args.get("use_stt", True)),
                 use_vision=bool(args.get("use_vision", True)),
@@ -529,13 +583,24 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
             )
         ),
         "drama_compose": lambda: _mcp_wrap_artifacts(
-            compose_drama(settings, project_id=args["project_id"], bgm_file=args.get("bgm"), auto_bgm=bool(args.get("auto_bgm", False)), output_path=args.get("output"))
+            compose_drama(settings, project_id=_req(args, "project_id"), bgm_file=args.get("bgm"), auto_bgm=bool(args.get("auto_bgm", False)), output_path=args.get("output"))
         ),
-        "drama_status": lambda: {"data": drama_status(settings, args["project_id"])},
+        "drama_status": lambda: {"data": drama_status(settings, _req(args, "project_id"))},
+        "drama_redo": lambda: _mcp_wrap_artifacts(
+            redo_drama_item(
+                settings,
+                project_id=_req(args, "project_id"),
+                shot_index=int(args["shot"]) if args.get("shot") is not None else None,
+                character=args.get("character"),
+                feedback=args.get("feedback", ""),
+                video_model=args.get("model"),
+            )
+        ),
+        "drama_list": lambda: {"data": {"projects": list_dramas(settings)}},
         "audio_tts": lambda: _mcp_wrap_artifacts(
             synthesize_online(
                 settings,
-                text=args["text"],
+                text=_req(args, "text"),
                 voice_type=args.get("voice", DEFAULT_ONLINE_VOICE),
                 speed_ratio=float(args.get("speed", 1.0)),
                 volume_ratio=float(args.get("volume", 1.0)),
@@ -546,7 +611,7 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
         "audio_clone": lambda: _mcp_wrap_artifacts(
             clone_voice(
                 settings,
-                text=args["text"],
+                text=_req(args, "text"),
                 ref_audio=args.get("ref_audio"),
                 ref_text=args.get("ref_text", ""),
                 voice_profile=args.get("voice_profile"),
@@ -560,7 +625,7 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
         "audio_convert": lambda: _mcp_wrap_artifacts(
             convert_voice(
                 settings,
-                source_audio=args["source_audio"],
+                source_audio=_req(args, "source_audio"),
                 ref_audio=args.get("ref_audio"),
                 voice_profile=args.get("voice_profile"),
                 model=args.get("model", "cosyvoice2"),
@@ -570,17 +635,17 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
         "audio_design": lambda: _mcp_wrap_artifacts(
             design_voice(
                 settings,
-                text=args["text"],
-                instruct=args["instruct"],
+                text=_req(args, "text"),
+                instruct=_req(args, "instruct"),
                 language=args.get("lang", "Chinese"),
                 output_path=args.get("output"),
             )
         ),
         "audio_stt": lambda: _mcp_wrap_artifacts(
-            transcribe_audio(settings, audio_path=args["audio"], language=args.get("language", "auto"), use_itn=bool(args.get("use_itn", True)))
+            transcribe_audio(settings, audio_path=_req(args, "audio"), language=args.get("language", "auto"), use_itn=bool(args.get("use_itn", True)))
         ),
         "audio_analyze": lambda: _mcp_wrap_artifacts(
-            analyze_audio(settings, audio_path=args["audio"], prompt=args.get("prompt", "分析这段音频的人声内容、情绪、背景音效与音质特点"))
+            analyze_audio(settings, audio_path=_req(args, "audio"), prompt=args.get("prompt", "分析这段音频的人声内容、情绪、背景音效与音质特点"))
         ),
         "audio_bgm": lambda: _mcp_wrap_artifacts(
             generate_bgm(style=args.get("style", "gufeng"), duration=float(args.get("duration", 30.0)), duck_ranges=parse_duck_ranges(args.get("duck")), output_path=args.get("output"))
@@ -593,6 +658,18 @@ def dispatch_mcp_tool(settings: Settings, name: str, args: dict[str, Any]) -> di
                 "cloned": list_profiles(settings) if args.get("source", "all") in ("all", "cloned") else [],
             }
         },
+        "audio_profile_list": lambda: {"data": {"profiles": list_profiles(settings)}},
+        "audio_profile_add": lambda: {
+            "data": {
+                "profile": add_profile(
+                    settings,
+                    name=_req(args, "name"),
+                    ref_audio=_req(args, "ref_audio"),
+                    ref_text=args.get("ref_text", ""),
+                )
+            }
+        },
+        "audio_profile_remove": lambda: {"data": remove_profile(settings, _req(args, "identifier"))},
     }
 
     if name not in handlers:
@@ -619,7 +696,7 @@ def _mcp_wrap_artifacts(res: dict[str, Any]) -> dict[str, Any]:
 def _mcp_image_generate(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
     ic = ImageClient(settings)
     dest, url = ic.generate_to_file(
-        args["prompt"],
+        _req(args, "prompt"),
         images=args.get("images"),
         size=args.get("size", "2K"),
         output_path=args.get("output"),
@@ -632,7 +709,7 @@ def _mcp_image_generate(settings: Settings, args: dict[str, Any]) -> dict[str, A
 def _mcp_image_edit(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
     ic = ImageClient(settings)
     dest, url, used = ic.interactive_edit(
-        args["images"],
+        _req(args, "images"),
         prompt=args.get("prompt"),
         point=tuple(args["point"]) if args.get("point") else None,
         bbox=tuple(args["bbox"]) if args.get("bbox") else None,
@@ -646,8 +723,8 @@ def _mcp_image_edit(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
 def _mcp_image_inpaint(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
     res = inpaint_image(
         settings,
-        image_path=args["image"],
-        box_spec=args["box"],
+        image_path=_req(args, "image"),
+        box_spec=_req(args, "box"),
         prompt=args.get("prompt", ""),
         refs=args.get("refs"),
         size=args.get("size", "2K"),
@@ -659,8 +736,8 @@ def _mcp_image_inpaint(settings: Settings, args: dict[str, Any]) -> dict[str, An
 def _mcp_image_transfer(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
     res = transfer_image(
         settings,
-        target=args["target"],
-        refs=args["refs"],
+        target=_req(args, "target"),
+        refs=_req(args, "refs"),
         mode=args.get("mode", "style"),
         strength=int(args.get("strength", 75)),
         prompt=args.get("prompt", ""),
@@ -674,13 +751,13 @@ def _mcp_image_transfer(settings: Settings, args: dict[str, Any]) -> dict[str, A
 
 def _mcp_image_decompose(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
     ic = ImageClient(settings)
-    return _mcp_wrap_artifacts(ic.layer_decompose(args["image"], prompt=args.get("prompt"), size=args.get("size"), out_dir=args.get("out_dir")))
+    return _mcp_wrap_artifacts(ic.layer_decompose(_req(args, "image"), prompt=args.get("prompt"), size=args.get("size"), out_dir=args.get("out_dir")))
 
 
 def _mcp_video_generate(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
     vc = VideoClient(settings, args.get("model"))
     res = vc.generate(
-        args["prompt"],
+        _req(args, "prompt"),
         first_frame=args.get("first_frame"),
         last_frame=args.get("last_frame"),
         images=args.get("images"),
@@ -697,8 +774,9 @@ def _mcp_video_generate(settings: Settings, args: dict[str, Any]) -> dict[str, A
 
 
 def _mcp_video_status(settings: Settings, args: dict[str, Any]) -> dict[str, Any]:
+    task_id = _req(args, "task_id")
     vc = VideoClient(settings, args.get("model"))
-    info = vc.get_task(args["task_id"])
+    info = vc.get_task(task_id)
     arts: list[dict[str, Any]] = []
     if args.get("download", True) and info.get("status") == "succeeded" and info.get("video_url"):
         dest = download_video(info["video_url"], output_path=args.get("output"), prefix=vc.endpoint.alias)
@@ -706,15 +784,16 @@ def _mcp_video_status(settings: Settings, args: dict[str, Any]) -> dict[str, Any
         info["path"] = str(dest)
         info["duration_sec"] = dur
         arts.append(make_artifact("video", dest, url=info["video_url"], extra={"duration_sec": dur}))
-    return {"model": info.get("model"), "task_id": args["task_id"], "artifacts": arts, "data": info}
+    return {"model": info.get("model"), "task_id": task_id, "artifacts": arts, "data": info}
 
 
 def handle_jsonrpc_message(settings: Settings, msg: dict[str, Any]) -> dict[str, Any] | None:
     method = msg.get("method", "")
+    has_id = "id" in msg and msg.get("id") is not None
     req_id = msg.get("id")
     params = msg.get("params") or {}
 
-    if method == "notifications/initialized" or req_id is None and method.startswith("notifications/"):
+    if not has_id or method == "notifications/initialized" or method.startswith("notifications/"):
         return None
 
     if method == "initialize":

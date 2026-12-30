@@ -48,9 +48,25 @@ def output_root() -> Path:
 
 
 def strip_proxy_env() -> None:
-    """Clear local proxy vars so domestic Ark/Volcengine APIs connect directly."""
+    """Clear local proxy vars so domestic Ark/Volcengine APIs connect directly (legacy fallback)."""
     for k in PROXY_ENV_KEYS:
         os.environ.pop(k, None)
+
+
+def no_proxy_httpx_client(timeout: float = 180.0) -> Any:
+    """Return an httpx.Client that bypasses system proxy env vars without mutating os.environ."""
+    import httpx
+
+    return httpx.Client(trust_env=False, timeout=timeout)
+
+
+def no_proxy_requests_session() -> Any:
+    """Return a requests.Session that bypasses system proxy env vars without mutating os.environ."""
+    import requests
+
+    sess = requests.Session()
+    sess.trust_env = False
+    return sess
 
 
 def _clean_val(raw: str | None) -> str:
@@ -112,9 +128,9 @@ def load_merged_env() -> tuple[dict[str, str], list[str]]:
         if path.is_file():
             merged.update(_parse_dotenv_file(path))
             loaded_files.append(str(path))
-    # Explicit process env always wins
+    # Explicit process env always wins (do not strip inline '#' comments or quotes from real env vars)
     for k, v in os.environ.items():
-        cleaned = _clean_val(v)
+        cleaned = str(v).strip()
         if cleaned:
             merged[k] = cleaned
     loaded_files.reverse()

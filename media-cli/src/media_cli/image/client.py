@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -12,7 +11,7 @@ import requests
 from openai import OpenAI
 from PIL import Image, ImageOps
 
-from media_cli.core.config import Settings, strip_proxy_env
+from media_cli.core.config import Settings, no_proxy_httpx_client
 from media_cli.core.output import (
     EXIT_API,
     EXIT_USAGE,
@@ -121,7 +120,6 @@ class ImageClient:
     """Unified Seedream 5.0 client."""
 
     def __init__(self, settings: Settings, model_override: str | None = None, timeout: float = 180.0) -> None:
-        strip_proxy_env()
         ep = settings.image_endpoint(model_override)
         if not ep.ready:
             raise MediaCLIError(
@@ -130,7 +128,12 @@ class ImageClient:
                 exit_code=EXIT_USAGE,
             )
         self.endpoint = ep
-        self.client = OpenAI(base_url=ep.base_url, api_key=ep.api_key, timeout=timeout)
+        self.client = OpenAI(
+            base_url=ep.base_url,
+            api_key=ep.api_key,
+            timeout=timeout,
+            http_client=no_proxy_httpx_client(timeout),
+        )
 
     def generate_url(
         self,
@@ -275,7 +278,9 @@ class ImageClient:
             safe_name = "".join(c if c.isalnum() or c in "-_." or "\u4e00" <= c <= "\u9fff" else "_" for c in str(name))
             fmt = item.get("output_format", "png")
             url = item["url"]
-            data = requests.get(url, timeout=180).content
+            dl = requests.get(url, timeout=180)
+            dl.raise_for_status()
+            data = dl.content
             fpath = dest_dir / f"z{z}_{safe_name}.{fmt}"
             fpath.write_bytes(data)
             entry: dict[str, Any] = {

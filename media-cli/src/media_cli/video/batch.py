@@ -242,16 +242,32 @@ def run_poster_batch(
             "artifacts": [],
         }
 
-    vc = VideoClient(settings, model_spec)
-    artifacts = []
-    failures = []
-    for item in plan_fill:
+    tls_fill = threading.local()
+
+    def _fill_client() -> VideoClient:
+        c = getattr(tls_fill, "vc", None)
+        if c is None:
+            c = VideoClient(settings, model_spec)
+            tls_fill.vc = c
+        return c
+
+    def _fill_group(item: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         grp = item["group"]
         need = item["need"]
         if need <= 0:
-            continue
+            return [], []
         done = _existing_slugs(dest_root, grp)
+        gdir_out = dest_root / grp
+        existing_indices = {
+            int(f.stem.split("_", 1)[0])
+            for f in (gdir_out.glob("*.mp4") if gdir_out.is_dir() else [])
+            if f.stem.split("_", 1)[0].isdigit()
+        }
+        next_idx = max(existing_indices, default=0) + 1
+        grp_arts: list[dict[str, Any]] = []
+        grp_fails: list[dict[str, Any]] = []
         filled = 0
+        vc_local = _fill_client()
         for slug in DEFAULT_PRIORITY:
             if filled >= need:
                 break
@@ -260,10 +276,10 @@ def run_poster_batch(
             poster = _find_poster(pdir / grp, slug)
             if not poster:
                 continue
-            idx = len(done) + filled + 1
-            out_mp4 = dest_root / grp / f"{idx:02d}_{slug}.mp4"
+            out_mp4 = gdir_out / f"{next_idx:02d}_{slug}.mp4"
+            next_idx += 1
             try:
-                res = vc.generate(
+                res = vc_local.generate(
                     tpl.format(motion=catalog[slug]),
                     first_frame=str(poster),
                     ratio=ratio,
@@ -272,18 +288,27 @@ def run_poster_batch(
                     timeout_s=timeout_s,
                     output_path=out_mp4,
                 )
-                artifacts.extend(res.get("artifacts", []))
+                grp_arts.extend(res.get("artifacts", []))
                 filled += 1
             except Exception as exc:
-                failures.append({"group": grp, "slug": slug, "error": str(exc)})
+                grp_fails.append({"group": grp, "slug": slug, "error": str(exc)})
                 log(f"Fill {grp}/{slug} failed ({str(exc)[:100]}), trying next priority style...")
+        return grp_arts, grp_fails
+
+    artifacts = []
+    failures = []
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        for fut in as_completed([ex.submit(_fill_group, item) for item in plan_fill]):
+            g_arts, g_fails = fut.result()
+            artifacts.extend(g_arts)
+            failures.extend(g_fails)
 
     if failures:
         (dest_root / "failures.json").write_text(json.dumps(failures, ensure_ascii=False, indent=2), encoding="utf-8")
 
     return {
         "mode": "fill",
-        "model": vc.endpoint.alias,
+        "model": settings.video_endpoint(model_spec).alias,
         "out_dir": str(dest_root),
         "generated": len(artifacts),
         "failed_attempts": len(failures),
@@ -459,7 +484,11 @@ def run_poster_video_pipeline(
     results: list[dict[str, Any]] = []
 
     for task in raw_tasks:
-        name = task["name"]
+        name = task.get("name")
+        if not name:
+            raise MediaCLIError("Each poster-video task must have a 'name' field.", code="INVALID_ARGS", exit_code=EXIT_USAGE)
+        if not keyframes_only and not task.get("prompt"):
+            raise MediaCLIError(f"Task '{name}' is missing required 'prompt' field.", code="INVALID_ARGS", exit_code=EXIT_USAGE)
         style_key = task.get("style", "3d")
         style_desc = POSTER_STYLES.get(style_key, POSTER_STYLES["3d"])
         ratio = task.get("ratio", "9:16")
@@ -467,6 +496,8 @@ def run_poster_video_pipeline(
 
         if "beats" in task and "anchor" in task:
             anchor_path = pdir / task["anchor"]
+            if not anchor_path.is_file():
+                raise MediaCLIError(f"Anchor image not found: {anchor_path}", code="FILE_NOT_FOUND", exit_code=EXIT_USAGE)
             wardrobe = task.get("wardrobe", "参考图中的服装")
             for idx, beat in enumerate(task["beats"], start=1):
                 kf = cache_dir / f"{name}__b{idx}.jpg"
@@ -480,6 +511,8 @@ def run_poster_video_pipeline(
         else:
             for poster_name in task.get("posters", []):
                 src = pdir / poster_name
+                if not src.is_file():
+                    raise MediaCLIError(f"Poster image not found: {src}", code="FILE_NOT_FOUND", exit_code=EXIT_USAGE)
                 kf = cache_dir / f"{style_key}_{Path(poster_name).name}"
                 if not (kf.is_file() and kf.stat().st_size > 20_000):
                     prompt = (

@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from media_cli.audio.bgm import generate_bgm, parse_duck_ranges
 from media_cli.audio.cosyvoice import clone_voice
-from media_cli.audio.tts_online import split_tts_text
+from media_cli.audio.stt_analyze import _format_srt_timestamp
+from media_cli.audio.tts_online import search_online_voices, split_tts_text
 from media_cli.core.config import Settings
 from media_cli.core.output import EXIT_API, MediaCLIError
-from media_cli.drama.creative import build_shot_prompts, pick_voice, sanitize_nonreal
-from media_cli.drama.pipeline import _generate_single_shot
+from media_cli.drama.creative import build_shot_prompts, sanitize_nonreal, truncate_clean
+from media_cli.drama.pipeline import _generate_single_shot, save_project
 
 
 def test_split_tts_text_and_bgm(tmp_path: Path, monkeypatch) -> None:
@@ -55,26 +57,46 @@ def test_cosyvoice_auto_transcribes_missing_ref_text(tmp_path: Path, monkeypatch
     assert out_wav.is_file()
 
 
+def test_voice_gender_filter_and_srt_timestamp(tmp_path: Path, monkeypatch) -> None:
+    voices_json = tmp_path / "voice_list.json"
+    voices_json.write_text(
+        json.dumps([
+            {"voice_type": "zh_female_wenrouxiaoya_moon_bigtts", "name": "温柔女声"},
+            {"voice_type": "zh_male_shenyeboke_moon_bigtts", "name": "深夜播客男声"},
+        ]),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("MEDIA_CLI_OUTPUT_DIR", str(tmp_path / "outputs"))
+    s = Settings()
+    monkeypatch.setattr(Settings, "voice_list_path", property(lambda self: voices_json))
+
+    males = search_online_voices(s, gender="male")
+    females = search_online_voices(s, gender="female")
+    assert [v["voice_type"] for v in males] == ["zh_male_shenyeboke_moon_bigtts"]
+    assert [v["voice_type"] for v in females] == ["zh_female_wenrouxiaoya_moon_bigtts"]
+    assert _format_srt_timestamp(12.345) == "00:00:12,345"
+    assert _format_srt_timestamp(3661.5) == "01:01:01,500"
+
+
 def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypatch) -> None:
-    assert "female" in pick_voice("温柔", gender="女")
-    assert "male" in pick_voice("温柔", gender="男")
     assert "真人" not in sanitize_nonreal("真人照片质感、写实胶片感")
+    assert truncate_clean("中国水墨动画，浓淡墨色晕染，宣纸质感，运镜舒展写意，兼具烟雨江湖的空濛质感", 26) == "中国水墨动画，浓淡墨色晕染，宣纸质感，运镜舒展写意"
 
     script = {
         "art_anchor": "3D卡通风格",
-        "style_anchor": "暖色调",
-        "characters": [{"name": "阿青", "appearance": "青衣少年", "tag": "剑眉", "voice_hint": "清朗少年音"}],
+        "style_anchor": "暖色调，柔和光影，细节丰富，层次感极强的超长风格描",
+        "characters": [{"name": "阿青/少年", "appearance": "青衣少年", "tag": "剑眉", "voice_hint": "清朗少年音"}],
         "shots": [
             {
                 "index": 1,
                 "title": "开场",
                 "scene": "雨夜茶馆",
-                "action": "阿青落子微笑",
+                "action": "0-2秒镜头缓推；2秒后阿青落子微笑",
                 "emotion": "从容",
                 "sound": "细雨敲窗与棋子落盘声",
                 "duration": 6,
-                "characters": ["阿青"],
-                "dialogues": [{"character": "阿青", "text": "这一步你输了", "start_offset": 2.0}],
+                "characters": ["阿青/少年"],
+                "dialogues": [{"character": "阿青/少年", "text": "这一步你输了", "start_offset": 2.0}],
             }
         ],
     }
@@ -83,8 +105,10 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
     assert "清朗少年音" in shots[0]["prompt"]
     assert "细雨敲窗与棋子落盘声" in shots[0]["prompt"]
     assert "原生人声对白" in shots[0]["prompt"]
+    assert "2-6秒：0-2秒" not in shots[0]["prompt"]
+    assert "。。" not in shots[0]["prompt"]
 
-    # Simulate level 0 POLICY_VIOLATION -> level 1 cartoonized ref -> level 2 text-only success
+    # Simulate level 0 POLICY_VIOLATION -> level 1 cartoonized ref (with '/' in name sanitized) -> level 2 text-only
     ref_img = tmp_path / "ref_hero.jpg"
     ref_img.write_bytes(b"fake-jpg")
     (tmp_path / "characters").mkdir()
@@ -92,9 +116,9 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
         "ratio": "16:9",
         "resolution": "720p",
         "art_style": "3d_cartoon",
-        "script": {"characters": [{"name": "阿青", "ref_image": str(ref_img)}]},
+        "script": {"characters": [{"name": "阿青/少年", "ref_image": str(ref_img)}]},
     }
-    shot = {"index": 1, "uid": "shot_abc", "characters": ["阿青"], "duration": 6, "prompt": "测试镜头"}
+    shot = {"index": 1, "uid": "shot_abc", "characters": ["阿青/少年"], "duration": 6, "prompt": "测试镜头。"}
 
     class FakeIC:
         def __init__(self, settings):
@@ -129,7 +153,7 @@ def test_drama_helpers_and_three_level_privacy_fallback(tmp_path: Path, monkeypa
     assert len(calls) == 3
     assert all(c["generate_audio"] is True for c in calls)
     assert calls[0]["images"] == [str(ref_img)]
-    assert calls[1]["images"] == [str(tmp_path / "characters" / "ref_阿青_toon.jpg")]
+    assert calls[1]["images"] == [str(tmp_path / "characters" / "ref_阿青_少年_toon.jpg")]
     assert calls[2]["images"] is None
     assert shot["fallback_level"] == 2
 
@@ -254,3 +278,59 @@ def test_drama_review_script_shot_and_transition(tmp_path: Path, monkeypatch) ->
     )
     assert sr["passed"] is False
     assert sr["fatal_issues"]
+
+
+def test_review_drama_portrait_rollback_and_partial_scope_preserves_transitions(tmp_path: Path, monkeypatch) -> None:
+    from media_cli.drama.review import review_drama
+
+    monkeypatch.setenv("MEDIA_CLI_OUTPUT_DIR", str(tmp_path / "outputs"))
+    s = Settings()
+    pdir = tmp_path / "outputs" / "drama" / "demo_proj"
+    (pdir / "characters").mkdir(parents=True)
+    ref_img = pdir / "characters" / "ref_hero.jpg"
+    ref_img.write_bytes(b"ORIGINAL_PORTRAIT_BYTES")
+
+    existing_transitions = [
+        {"from_shot": 1, "to_shot": 2, "smoothness_score": 4.3, "compose_hint": {"xfd_sec": 0.15}}
+    ]
+    project = {
+        "id": "demo_proj",
+        "project_dir": str(pdir),
+        "art_style": "3d_cartoon",
+        "script": {
+            "title": "测试短剧",
+            "characters": [{"name": "hero", "ref_image": str(ref_img), "voice_hint": "少年音"}],
+        },
+        "shots": [],
+        "review": {"overall_score": 4.3, "passed": True, "transitions": existing_transitions},
+    }
+    save_project(s, project)
+
+    # First portrait review returns score 3.0 (fail); retry overwrites file but scores worse (2.0) -> must rollback file!
+    scores = iter([3.0, 2.0])
+
+    def fake_review_portraits(settings, proj, base, use_vision=True, min_score=3.5):
+        sc = next(scores)
+        return [{
+            "character": "hero",
+            "ref_image": str(ref_img),
+            "score": sc,
+            "passed": sc >= min_score,
+            "issues": ["轻微瑕疵"],
+            "redo_feedback": "重画",
+        }]
+
+    def fake_redo(settings, project_id, shot_index=None, character=None, feedback="", video_model=None):
+        ref_img.write_bytes(b"WORSE_PORTRAIT_BYTES")
+        return {"project_id": project_id, "character": character}
+
+    monkeypatch.setattr("media_cli.drama.review.review_portraits", fake_review_portraits)
+    monkeypatch.setattr("media_cli.drama.pipeline.redo_drama_item", fake_redo)
+
+    res = review_drama(s, project_id="demo_proj", scope="portraits", auto_fix=True, max_retries=1, min_score=3.5)
+    assert res["portraits"][0]["score"] == 3.0
+    # File on disk MUST have been rolled back to the higher-scoring original!
+    assert ref_img.read_bytes() == b"ORIGINAL_PORTRAIT_BYTES"
+    # Existing transitions in project.json MUST NOT be wiped out by partial scope review!
+    saved = json.loads((pdir / "project.json").read_text(encoding="utf-8"))
+    assert saved["review"]["transitions"] == existing_transitions

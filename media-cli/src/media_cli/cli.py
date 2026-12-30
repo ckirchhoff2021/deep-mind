@@ -9,7 +9,6 @@ from typing import Any
 from media_cli import __version__
 from media_cli.audio.cmd import register_audio_commands
 from media_cli.core.config import Settings
-from media_cli.core.ffmpeg import find_ffmpeg
 from media_cli.core.output import (
     EXIT_API,
     EXIT_OK,
@@ -19,41 +18,30 @@ from media_cli.core.output import (
     emit_result,
     is_json_mode,
 )
-from media_cli.core.services import service_status, start_service, stop_service
+from media_cli.core.services import build_doctor_payload, service_status, start_service, stop_service
 from media_cli.drama.cmd import register_drama_commands
 from media_cli.image.cmd import register_image_commands
 from media_cli.mcp_server import build_capabilities_payload, run_mcp_stdio
 from media_cli.video.cmd import register_video_commands
 
 
+class _CLIUsageError(Exception):
+    """Raised by _AgentArgumentParser on argument validation errors."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+class _AgentArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that raises _CLIUsageError instead of exiting silently in JSON mode."""
+
+    def error(self, message: str) -> None:  # type: ignore[override]
+        raise _CLIUsageError(message)
+
+
 def _handle_doctor(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
-    summary = settings.summary_dict()
-    ff = find_ffmpeg()
-    svcs = service_status(settings)
-    ready_checks = {
-        "env_loaded": bool(summary["paths"]["loaded_env_files"]),
-        "ffmpeg": bool(ff),
-        "image_seedream": summary["endpoints"]["image_seedream"]["ready"],
-        "video_seedance2_6": summary["endpoints"]["video_seedance2_6"]["ready"],
-        "video_seedance2_0": summary["endpoints"]["video_seedance2_0"]["ready"],
-        "brain_llm": summary["endpoints"]["brain_llm"]["ready"],
-        "tts_online": summary["endpoints"]["tts_online"]["ready"],
-        "speech_analyze": summary["endpoints"]["speech_analyze"]["ready"],
-        "local_sensevoice": summary["venvs"]["tts"]["exists"] and summary["checkpoints"]["SenseVoiceSmall"],
-        "local_cosyvoice": summary["venvs"]["cosyvoice"]["exists"] and (
-            summary["checkpoints"]["CosyVoice3-0.5B-fp16"] or summary["checkpoints"]["CosyVoice2-0.5B-fp16"]
-        ),
-    }
-    return {
-        "artifacts": [],
-        "data": {
-            "version": __version__,
-            "ready": ready_checks,
-            "ffmpeg": ff,
-            "services": svcs,
-            **summary,
-        },
-    }
+    return {"artifacts": [], "data": build_doctor_payload(settings)}
 
 
 def _handle_capabilities(args: argparse.Namespace, settings: Settings) -> dict[str, Any]:
@@ -69,7 +57,7 @@ def _handle_service(args: argparse.Namespace, settings: Settings) -> dict[str, A
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _AgentArgumentParser(
         prog="media-cli",
         description="Agent-first unified multimedia CLI & MCP server (Image, Seedance 2.6/2.0 Video, Drama, Audio/Voice Cloning)",
     )
@@ -118,11 +106,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _extract_global_json_flag(argv: list[str]) -> tuple[list[str], bool]:
-    """Allow `--json` in any position (before or after subcommands) for Agent ergonomics."""
+    """Allow `--json` in any position (before or after subcommands, before `--`) for Agent ergonomics."""
     cleaned: list[str] = []
     found = False
+    after_sep = False
     for tok in argv:
-        if tok == "--json":
+        if tok == "--":
+            after_sep = True
+            cleaned.append(tok)
+        elif not after_sep and tok == "--json":
             found = True
         else:
             cleaned.append(tok)
@@ -132,10 +124,23 @@ def _extract_global_json_flag(argv: list[str]) -> tuple[list[str], bool]:
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     cleaned_argv, json_flag = _extract_global_json_flag(raw_argv)
+    as_json = is_json_mode(json_flag)
 
     parser = build_parser()
     try:
         args = parser.parse_args(cleaned_argv)
+    except _CLIUsageError as exc:
+        if as_json:
+            env = build_envelope(
+                ok=False,
+                command="cli",
+                error={"code": "INVALID_ARGS", "message": exc.message},
+            )
+            emit_result(env, as_json=True)
+        else:
+            parser.print_usage(sys.stderr)
+            print(f"{parser.prog}: error: {exc.message}", file=sys.stderr)
+        return EXIT_USAGE
     except SystemExit as exc:
         code = exc.code if isinstance(exc.code, int) else EXIT_USAGE
         return code

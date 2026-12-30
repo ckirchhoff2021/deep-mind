@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import tempfile
 from pathlib import Path
@@ -11,7 +10,7 @@ from typing import Any
 from openai import OpenAI
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-from media_cli.core.config import Settings, strip_proxy_env
+from media_cli.core.config import Settings, no_proxy_httpx_client
 from media_cli.core.output import (
     EXIT_API,
     EXIT_USAGE,
@@ -37,7 +36,6 @@ def describe_image(
     model_override: str | None = None,
 ) -> dict[str, Any]:
     """Use Vision LLM to extract structured style & subject descriptors from an image."""
-    strip_proxy_env()
     ep = settings.vision_endpoint(model_override)
     if not ep.ready:
         raise MediaCLIError(
@@ -46,7 +44,12 @@ def describe_image(
             exit_code=EXIT_USAGE,
         )
     data_url = source_to_payload(image, long_edge=1280)
-    client = OpenAI(base_url=ep.base_url, api_key=ep.api_key, timeout=120.0)
+    client = OpenAI(
+        base_url=ep.base_url,
+        api_key=ep.api_key,
+        timeout=120.0,
+        http_client=no_proxy_httpx_client(120.0),
+    )
     try:
         resp = client.chat.completions.create(
             model=ep.model,

@@ -10,9 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-import requests
-
-from media_cli.core.config import Settings, strip_proxy_env
+from media_cli.core.config import Settings, no_proxy_requests_session
 from media_cli.core.ffmpeg import find_ffmpeg, probe_duration
 from media_cli.core.output import (
     EXIT_API,
@@ -86,9 +84,20 @@ def search_online_voices(
         if q and q not in blob:
             continue
         if g:
-            if g in ("male", "男") and not ("male" in blob or "男" in blob):
+            v_gender = str(v.get("gender", "")).strip().lower()
+            is_male = (
+                v_gender in ("male", "男", "m")
+                or bool(re.search(r"(?<![a-z])male(?![a-z])", blob))
+                or "男" in blob
+            )
+            is_female = (
+                v_gender in ("female", "女", "f")
+                or bool(re.search(r"(?<![a-z])female(?![a-z])", blob))
+                or "女" in blob
+            )
+            if g in ("male", "男") and not is_male:
                 continue
-            if g in ("female", "女") and not ("female" in blob or "女" in blob):
+            if g in ("female", "女") and not is_female:
                 continue
         out.append(v)
         if len(out) >= limit:
@@ -107,7 +116,6 @@ def _tts_single_chunk(
     pitch_ratio: float,
     encoding: str = "mp3",
 ) -> None:
-    strip_proxy_env()
     cfg = settings.tts_config()
     if not cfg.ready:
         raise MediaCLIError(
@@ -136,7 +144,8 @@ def _tts_single_chunk(
     }
     headers = {"Authorization": f"Bearer;{cfg.access_token}", "Content-Type": "application/json"}
     try:
-        resp = requests.post(cfg.api_url, data=json.dumps(payload), headers=headers, timeout=60)
+        sess = no_proxy_requests_session()
+        resp = sess.post(cfg.api_url, data=json.dumps(payload), headers=headers, timeout=60)
     except Exception as exc:
         raise MediaCLIError(f"TTS request failed: {exc}", code="API_ERROR", exit_code=EXIT_API) from exc
 
@@ -196,7 +205,10 @@ def synthesize_online(
                 parts.append(part)
             if ff:
                 list_txt = tmp / "list.txt"
-                list_txt.write_text("\n".join(f"file '{p.as_posix()}'" for p in parts), encoding="utf-8")
+                list_txt.write_text(
+                    "\n".join(f"file '{p.as_posix().replace(chr(39), chr(39) + chr(92) + chr(39) + chr(39))}'" for p in parts),
+                    encoding="utf-8",
+                )
                 proc = subprocess.run(
                     [ff, "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(list_txt), "-c", "copy", str(dest)],
                     capture_output=True,

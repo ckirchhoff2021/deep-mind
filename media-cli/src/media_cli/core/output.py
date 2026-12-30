@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +63,12 @@ def make_artifact(
     return entry
 
 
+def safe_filename_slug(text: str, max_len: int = 40, fallback: str = "item") -> str:
+    """Sanitize a string into a safe single-component filename slug."""
+    cleaned = re.sub(r"[^\w\u4e00-\u9fff-]+", "_", (text or "").strip()).strip("_")
+    return cleaned[:max_len] or fallback
+
+
 def default_output_path(category: str, prefix: str, ext: str, explicit: str | Path | None = None) -> Path:
     """Resolve an output path under media-cli/outputs/<category>/ unless explicit path is provided."""
     if explicit:
@@ -71,8 +79,9 @@ def default_output_path(category: str, prefix: str, ext: str, explicit: str | Pa
     d.mkdir(parents=True, exist_ok=True)
     ts = time.strftime("%Y%m%d_%H%M%S")
     ms = int(time.time() * 1000) % 1000
+    nonce = uuid.uuid4().hex[:4]
     clean_ext = ext.lstrip(".")
-    return d / f"{prefix}_{ts}_{ms:03d}.{clean_ext}"
+    return d / f"{prefix}_{ts}_{ms:03d}_{nonce}.{clean_ext}"
 
 
 def default_output_dir(category: str, prefix: str, explicit: str | Path | None = None) -> Path:

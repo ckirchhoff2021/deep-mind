@@ -8,7 +8,7 @@ from typing import Any
 
 from openai import OpenAI
 
-from media_cli.core.config import Settings, strip_proxy_env
+from media_cli.core.config import Settings, no_proxy_httpx_client
 from media_cli.core.output import EXIT_API, EXIT_USAGE, MediaCLIError, log
 
 DEFAULT_ART_STYLE = "3d_cartoon"
@@ -145,46 +145,11 @@ _REAL_WORDS = (
     ("照片感", "插画感"),
 )
 
-DEFAULT_MALE_VOICE = "ICL_zh_male_zhangjianxiake_tob"
-DEFAULT_FEMALE_VOICE = "zh_female_wenrouxiaoya_moon_bigtts"
-
-MALE_VOICE_MAP = {
-    "少年": "ICL_zh_male_shuanglangshaonian_tob",
-    "爽朗": "ICL_zh_male_shuanglangshaonian_tob",
-    "清朗": "ICL_zh_male_shuanglangshaonian_tob",
-    "侠客": "ICL_zh_male_zhangjianxiake_tob",
-    "公子": "ICL_zh_male_zhangjianxiake_tob",
-    "青年": "zh_male_yangguangqingnian_moon_bigtts",
-    "阳光": "zh_male_yangguangqingnian_moon_bigtts",
-    "冷峻": "ICL_zh_male_lengjungaozhi_tob",
-    "孤傲": "ICL_zh_male_gugaogongzi_tob",
-    "沉稳": "zh_male_bv139_audiobook_ummv3_bigtts",
-    "老者": "zh_male_bv139_audiobook_ummv3_bigtts",
-    "旁白": "zh_male_jieshuonansheng_mars_bigtts",
-    "磁性": "zh_male_jieshuonansheng_mars_bigtts",
-}
-
-FEMALE_VOICE_MAP = {
-    "奶奶": "ICL_zh_female_heainainai_tob",
-    "婆婆": "ICL_zh_female_heainainai_tob",
-    "御姐": "zh_female_gaolengyujie_moon_bigtts",
-    "高冷": "zh_female_gaolengyujie_moon_bigtts",
-    "成熟": "ICL_zh_female_chengshujiejie_tob",
-    "女王": "ICL_zh_female_jiaohannvwang_tob",
-    "少女": "zh_female_gufengshaoyu_mars_bigtts",
-    "古风": "zh_female_gufengshaoyu_mars_bigtts",
-    "英气": "zh_female_gufengshaoyu_mars_bigtts",
-    "活泼": "ICL_zh_female_huoponvhai_tob",
-    "甜美": "zh_female_tianmeixiaoyuan_moon_bigtts",
-    "温柔": "zh_female_wenrouxiaoya_moon_bigtts",
-    "温婉": "ICL_zh_female_wenrouwenya_tob",
-}
-
 SCRIPT_SYSTEM = """你是资深剧情短视频编剧，精通短片创作与 AI 视频生成分镜设计。请严格按以下方法论创作：
 1. 黄金三秒：第一个镜头必须有视觉或情绪钩子，禁止缓慢铺垫。
 2. 角色克制：主要角色 2-3 个，每人有鲜明外观特征与记忆点。
 3. 外观锁定：每个角色必须有一段完整外观描述（年龄/发型发色/服装配色款式/配饰/气质），用于跨镜头一致性。
-4. 分镜节奏：每段建议 6 秒（高潮可 8 秒），含场景建立(0-2s) + 人物表演与对白(2-6s)，动作具体且有明确运镜。
+4. 分镜节奏：每段建议 6 秒（高潮可 8 秒），动作具体且有明确运镜；`action` 字段直接描述镜头内的人物动作、表情变化与镜头动态，不要在 `action` 里自带「0-2秒」「2-6秒」等时间戳前缀。
 5. 对白自然简短：每句不超过 20 字，通过自然对话推进剧情，避免说教。
 6. 审核规避：不写血腥暴力直白打斗，改为“对峙/切磋/剑舞交错/张力氛围”。
 7. 原生音频设计：本短剧使用 Seedance 视频原生音频（不使用外部 TTS 配音）。每个角色需给出稳定的自然语言音色特征（voice_hint），每个镜头需给出贴合场景的环境音/音效提示（sound），让对白、口型与环境声自然融合。
@@ -244,16 +209,17 @@ def sanitize_nonreal(text: str | None) -> str:
     return out
 
 
-def pick_voice(hint: str, gender: str = "") -> str:
-    h = hint or ""
-    g = "女" if "女" in (gender or "") else ("男" if "男" in (gender or "") else "")
-    table = FEMALE_VOICE_MAP if g == "女" else (MALE_VOICE_MAP if g == "男" else {**FEMALE_VOICE_MAP, **MALE_VOICE_MAP})
-    for k, vid in table.items():
-        if k in h:
-            return vid
-    if g == "女" or any(w in h for w in ("女", "娘", "姐", "妹", "姑", "婆", "奶")):
-        return DEFAULT_FEMALE_VOICE
-    return DEFAULT_MALE_VOICE
+def truncate_clean(text: str | None, max_len: int) -> str:
+    """Truncate text at a natural clause/sentence boundary instead of cutting mid-word."""
+    s = (text or "").strip()
+    if len(s) <= max_len:
+        return s.rstrip("，,；;。.")
+    head = s[:max_len]
+    for sep in ("。", "；", "！", "？", "，", ",", ";", "."):
+        pos = head.rfind(sep)
+        if pos >= max_len // 2:
+            return head[:pos].rstrip("，,；;。.")
+    return head.rstrip("，,；;。.")
 
 
 def _extract_json(raw: str) -> dict[str, Any]:
@@ -274,7 +240,6 @@ def _extract_json(raw: str) -> dict[str, Any]:
 
 
 def call_brain_json(settings: Settings, system_prompt: str, user_prompt: str) -> dict[str, Any]:
-    strip_proxy_env()
     ep = settings.brain_endpoint()
     if not ep.ready:
         raise MediaCLIError(
@@ -282,7 +247,12 @@ def call_brain_json(settings: Settings, system_prompt: str, user_prompt: str) ->
             code="CONFIG_MISSING",
             exit_code=EXIT_USAGE,
         )
-    client = OpenAI(base_url=ep.base_url, api_key=ep.api_key, timeout=180.0)
+    client = OpenAI(
+        base_url=ep.base_url,
+        api_key=ep.api_key,
+        timeout=180.0,
+        http_client=no_proxy_httpx_client(180.0),
+    )
     last_err: Exception | None = None
     for attempt in range(1, 3):
         try:
@@ -371,7 +341,7 @@ def build_shot_prompts(script_data: dict[str, Any]) -> list[dict[str, Any]]:
                 img_bindings.append(f"图片{img_idx}为角色{cn}" + (f"（{tag}）" if tag else ""))
                 img_idx += 1
             elif app:
-                char_notes.append(f"{cn}（{app[:56]}）")
+                char_notes.append(f"{cn}（{truncate_clean(app, 56)}）")
 
         prev_tail = shot.get("prev_tail_image", "")
         if shot.get("use_prev_tail_frame") and prev_tail and os.path.exists(prev_tail):
@@ -381,6 +351,14 @@ def build_shot_prompts(script_data: dict[str, Any]) -> list[dict[str, Any]]:
         dialogues = [d for d in shot.get("dialogues", []) if (d.get("text") or "").strip()]
         sound = (shot.get("sound") or "").strip()
         t_mid = min(2, max(1, dur // 3))
+        action_has_timeline = bool(re.match(r"^\s*0\s*[-–~至到]\s*\d+(?:\.\d+)?\s*[秒sS]", action))
+        if action_has_timeline:
+            base_timeline = f"场景与镜头：{scene}，{camera or '平稳推进构图'}；时间线动作：{action}"
+        else:
+            base_timeline = (
+                f"0-{t_mid}秒：{scene}，{camera or '平稳推进构图'}；"
+                f"{t_mid}-{dur}秒：{action}"
+            )
         if dialogues:
             dl_parts = []
             for d in dialogues:
@@ -389,24 +367,22 @@ def build_shot_prompts(script_data: dict[str, Any]) -> list[dict[str, Any]]:
                 voice_hint = (char_objs.get(speaker, {}).get("voice_hint") or "").strip()
                 speaker_desc = f"{speaker}（{voice_hint}）" if voice_hint else speaker
                 dl_parts.append(f"第{off:.1f}秒，{speaker_desc}以{emotion}语气自然说出：「{d['text'].strip()}」")
-            timeline = (
-                f"0-{t_mid}秒：{scene}，{camera or '平稳推进构图'}；"
-                f"{t_mid}-{dur}秒：{action}；" + "；".join(dl_parts)
-            )
+            timeline = base_timeline + "；" + "；".join(dl_parts)
             if sound:
                 audio_note = f"音频要求：同步生成清晰自然的原生人声对白（口型自然贴合）与环境音效（{sound}）"
             else:
                 audio_note = "音频要求：同步生成清晰自然的原生人声对白（口型自然贴合）与贴合场景的环境氛围音"
         else:
-            timeline = f"0-{t_mid}秒：{scene}，{camera or '镜头平稳建立场景'}；{t_mid}-{dur}秒：{action}"
+            timeline = base_timeline
             if sound:
                 audio_note = f"音频要求：同步生成贴合场景的自然环境音效（{sound}）"
             else:
                 audio_note = "音频要求：同步生成贴合场景的自然环境音效与氛围声"
 
         style_head = art_anchor
-        if style_anchor and style_anchor not in art_anchor:
-            style_head = f"{art_anchor}，{style_anchor[:70]}" if art_anchor else style_anchor[:90]
+        style_snippet = truncate_clean(style_anchor, 70)
+        if style_snippet and style_snippet not in art_anchor:
+            style_head = f"{art_anchor}，{style_snippet}" if art_anchor else truncate_clean(style_anchor, 90)
 
         parts = [
             style_head,
@@ -416,7 +392,8 @@ def build_shot_prompts(script_data: dict[str, Any]) -> list[dict[str, Any]]:
             audio_note,
             f"整体情绪氛围：{emotion}，画面稳定无闪烁变形，电影级光影质感",
         ]
-        shot["prompt"] = "。".join(x for x in parts if x) + "。"
+        cleaned_parts = [x.strip().rstrip("。") for x in parts if x and x.strip()]
+        shot["prompt"] = "。".join(cleaned_parts) + "。"
     return shots
 
 

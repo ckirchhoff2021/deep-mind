@@ -33,7 +33,7 @@ def test_mcp_protocol_lifecycle_and_tools(tmp_path: Path, monkeypatch) -> None:
     assert list_resp is not None
     tools = list_resp["result"]["tools"]
     names = {t["name"] for t in tools}
-    assert len(tools) >= 24
+    assert len(tools) == 31
     for expected in (
         "media_doctor",
         "media_capabilities",
@@ -45,13 +45,34 @@ def test_mcp_protocol_lifecycle_and_tools(tmp_path: Path, monkeypatch) -> None:
         "drama_gen",
         "drama_review",
         "drama_compose",
+        "drama_redo",
+        "drama_list",
         "audio_tts",
         "audio_clone",
         "audio_stt",
         "audio_bgm",
+        "audio_profile_list",
+        "audio_profile_add",
+        "audio_profile_remove",
     ):
         assert expected in names
     assert "drama_voices" not in names
+
+    # 3b. media_doctor matches CLI doctor schema (version + ready)
+    doc_resp = handle_jsonrpc_message(
+        settings,
+        {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "tools/call",
+            "params": {"name": "media_doctor", "arguments": {}},
+        },
+    )
+    assert doc_resp is not None
+    doc_env = json.loads(doc_resp["result"]["content"][0]["text"])
+    assert doc_env["ok"] is True
+    assert "version" in doc_env["data"]
+    assert "ready" in doc_env["data"]
 
     # 4. tools/call -> media_capabilities
     cap_resp = handle_jsonrpc_message(
@@ -97,3 +118,18 @@ def test_mcp_protocol_lifecycle_and_tools(tmp_path: Path, monkeypatch) -> None:
     )
     assert err_resp is not None
     assert err_resp["result"]["isError"] is True
+
+    # 7. missing required arg returns INVALID_ARGS (not INTERNAL_ERROR)
+    missing_resp = handle_jsonrpc_message(
+        settings,
+        {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {"name": "image_generate", "arguments": {}},
+        },
+    )
+    assert missing_resp is not None
+    assert missing_resp["result"]["isError"] is True
+    missing_env = json.loads(missing_resp["result"]["content"][0]["text"])
+    assert missing_env["error"]["code"] == "INVALID_ARGS"

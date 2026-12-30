@@ -8,7 +8,8 @@ from typing import Any
 import httpx
 from openai import OpenAI
 
-from media_cli.core.config import Settings, strip_proxy_env
+from media_cli.core.config import Settings, no_proxy_httpx_client
+from media_cli.core.ffmpeg import probe_duration
 from media_cli.core.output import (
     EXIT_API,
     EXIT_USAGE,
@@ -19,6 +20,14 @@ from media_cli.core.output import (
 )
 from media_cli.core.runtime import run_worker_json
 from media_cli.core.services import probe_service
+
+
+def _format_srt_timestamp(seconds: float) -> str:
+    ms_total = max(0, int(round(seconds * 1000)))
+    hours, rem = divmod(ms_total, 3_600_000)
+    minutes, rem = divmod(rem, 60_000)
+    secs, ms = divmod(rem, 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d},{ms:03d}"
 
 
 def transcribe_audio(
@@ -78,7 +87,9 @@ def transcribe_audio(
         if ext == "txt":
             dest.write_text(res.get("text", "") + "\n", encoding="utf-8")
         elif ext == "srt":
-            dest.write_text(f"1\n00:00:00,000 --> 00:00:59,000\n{res.get('text', '')}\n", encoding="utf-8")
+            dur = probe_duration(src) or 10.0
+            end_ts = _format_srt_timestamp(dur)
+            dest.write_text(f"1\n00:00:00,000 --> {end_ts}\n{res.get('text', '')}\n", encoding="utf-8")
         else:
             import json as _json
 
@@ -104,7 +115,6 @@ def analyze_audio(
     model_override: str | None = None,
 ) -> dict[str, Any]:
     """Cloud multimodal audio understanding via Ark Responses API (SPEECH_*)."""
-    strip_proxy_env()
     src = Path(audio_path).expanduser().resolve()
     if not src.is_file():
         raise MediaCLIError(f"Audio file not found: {src}", code="FILE_NOT_FOUND", exit_code=EXIT_USAGE)
@@ -122,7 +132,12 @@ def analyze_audio(
     b64 = base64.b64encode(src.read_bytes()).decode("utf-8")
     data_url = f"data:audio/{mime};base64,{b64}"
 
-    client = OpenAI(base_url=ep.base_url, api_key=ep.api_key, timeout=180.0)
+    client = OpenAI(
+        base_url=ep.base_url,
+        api_key=ep.api_key,
+        timeout=180.0,
+        http_client=no_proxy_httpx_client(180.0),
+    )
     log(f"Analyzing audio via {ep.model}...")
     try:
         resp = client.responses.create(

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 import time
 from io import BytesIO
 from pathlib import Path
@@ -13,7 +12,7 @@ import requests
 from PIL import Image, ImageOps
 from volcenginesdkarkruntime import Ark
 
-from media_cli.core.config import Settings, strip_proxy_env
+from media_cli.core.config import Settings, no_proxy_httpx_client, strip_proxy_env
 from media_cli.core.ffmpeg import probe_duration
 from media_cli.core.output import (
     EXIT_API,
@@ -115,7 +114,6 @@ class VideoClient:
     """Unified Seedance 2.6 / 2.0 client over Volcengine Ark."""
 
     def __init__(self, settings: Settings, model_spec: str | None = None, timeout: float = 180.0) -> None:
-        strip_proxy_env()
         ep = settings.video_endpoint(model_spec)
         if not ep.ready:
             raise MediaCLIError(
@@ -125,7 +123,16 @@ class VideoClient:
                 exit_code=EXIT_USAGE,
             )
         self.endpoint = ep
-        self.client = Ark(base_url=ep.base_url, api_key=ep.api_key, timeout=timeout)
+        try:
+            self.client = Ark(
+                base_url=ep.base_url,
+                api_key=ep.api_key,
+                timeout=timeout,
+                http_client=no_proxy_httpx_client(timeout),
+            )
+        except TypeError:
+            strip_proxy_env()
+            self.client = Ark(base_url=ep.base_url, api_key=ep.api_key, timeout=timeout)
 
     def build_content(
         self,

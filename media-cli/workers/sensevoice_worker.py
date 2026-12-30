@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
 from pathlib import Path
 
 RESEARCH_ROOT = Path(os.environ.get("MEDIA_CLI_RESEARCH_ROOT", "/Users/chenxiang/Downloads/Git/research-cli"))
@@ -27,8 +28,18 @@ def _find_ffmpeg() -> str | None:
     return None
 
 
+def _is_16k_mono_pcm_wav(path: Path) -> bool:
+    if path.suffix.lower() != ".wav":
+        return False
+    try:
+        with wave.open(str(path), "rb") as wf:
+            return wf.getframerate() == 16000 and wf.getnchannels() == 1 and wf.getsampwidth() == 2
+    except Exception:
+        return False
+
+
 def _ensure_wav_16k(src: Path, td: Path) -> Path:
-    if src.suffix.lower() == ".wav":
+    if _is_16k_mono_pcm_wav(src):
         return src
     ff = _find_ffmpeg()
     if not ff:

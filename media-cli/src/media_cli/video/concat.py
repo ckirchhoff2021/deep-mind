@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -86,6 +87,14 @@ def _encode_uniform(ffmpeg: str, src: Path, dst: Path, w: int, h: int, fps: int)
         raise MediaCLIError(f"Encoding clip {src.name} failed: {proc.stderr[-300:]}", code="FFMPEG_ERROR", exit_code=EXIT_RUNTIME)
 
 
+def _natural_key(path: Path) -> list[int | str]:
+    return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", path.as_posix())]
+
+
+def _escape_concat_path(path: Path) -> str:
+    return path.as_posix().replace("'", "'\\''")
+
+
 def concat_videos(
     *,
     clips: list[str] | None = None,
@@ -103,6 +112,7 @@ def concat_videos(
     ffmpeg = require_ffmpeg()
     entries: list[dict[str, str]] = []
 
+    dest = default_output_path("videos/concat", "concat", "mp4", output_path)
     if manifest:
         data = json.loads(Path(manifest).expanduser().read_text(encoding="utf-8"))
         for item in data.get("items", []):
@@ -119,16 +129,17 @@ def concat_videos(
         cdir = Path(clips_dir).expanduser().resolve()
         if not cdir.is_dir():
             raise MediaCLIError(f"Clips directory not found: {cdir}", code="DIR_NOT_FOUND", exit_code=EXIT_USAGE)
-        for p in sorted(cdir.rglob("*.mp4")):
+        for p in sorted(cdir.rglob("*.mp4"), key=_natural_key):
+            if p.resolve() == dest:
+                continue
             if p.stat().st_size > 10_000:
                 entries.append({"path": str(p), "title": p.stem, "theme": p.parent.name})
     else:
-        raise MediaCLIError("Provide --manifest, --clips, or --clips-dir.", code="INVALID_ARGS", exit_code=EXIT_USAGE)
+        raise MediaCLIError("Provide --manifest, --clip, or --clips-dir.", code="INVALID_ARGS", exit_code=EXIT_USAGE)
 
     if not entries:
         raise MediaCLIError("No valid video clips found to concatenate.", code="NO_INPUTS", exit_code=EXIT_USAGE)
 
-    dest = default_output_path("videos/concat", "concat", "mp4", output_path)
     log(f"Concatenating {len(entries)} clips -> {dest} ({width}x{height}@{fps}fps)")
 
     with tempfile.TemporaryDirectory(prefix="mc_concat_") as td:
@@ -159,7 +170,7 @@ def concat_videos(
             seg_paths.append(out_c)
 
         list_txt = tmp / "list.txt"
-        list_txt.write_text("\n".join(f"file '{p.as_posix()}'" for p in seg_paths), encoding="utf-8")
+        list_txt.write_text("\n".join(f"file '{_escape_concat_path(p)}'" for p in seg_paths), encoding="utf-8")
 
         cmd = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(list_txt)]
         if reencode_final:

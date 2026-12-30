@@ -16,7 +16,7 @@ from openai import OpenAI
 from PIL import Image, ImageDraw
 
 from media_cli.audio.stt_analyze import transcribe_audio
-from media_cli.core.config import Settings, strip_proxy_env
+from media_cli.core.config import Settings, no_proxy_httpx_client
 from media_cli.core.ffmpeg import has_audio_stream, probe_duration, require_ffmpeg
 from media_cli.core.output import log, make_artifact
 from media_cli.drama.creative import _extract_json, call_brain_json, get_art_style
@@ -221,7 +221,6 @@ def _call_vision_json(
     prompt: str,
 ) -> dict[str, Any] | None:
     """Call Vision LLM with one or more images and parse a JSON object. Returns None if unavailable."""
-    strip_proxy_env()
     ep = settings.vision_endpoint()
     if not ep.ready:
         log("Vision endpoint not configured; skipping visual review step.")
@@ -234,7 +233,12 @@ def _call_vision_json(
     if not content:
         return None
     content.append({"type": "text", "text": prompt})
-    client = OpenAI(base_url=ep.base_url, api_key=ep.api_key, timeout=120.0)
+    client = OpenAI(
+        base_url=ep.base_url,
+        api_key=ep.api_key,
+        timeout=120.0,
+        http_client=no_proxy_httpx_client(120.0),
+    )
     try:
         resp = client.chat.completions.create(
             model=ep.model,
@@ -735,17 +739,41 @@ def review_drama(
                     continue
                 cname = pr["character"]
                 best_pr = pr
-                for attempt in range(1, max_retries + 1):
-                    fb = best_pr.get("redo_feedback") or "；".join(best_pr.get("issues", [])) or "严格单人正面胸像、非真人画风、无水印"
-                    log(f"  Auto-fixing portrait '{cname}' (attempt {attempt}/{max_retries}): {fb[:60]}")
-                    redo_drama_item(settings, project_id=project["id"], character=cname, feedback=fb)
-                    project, base = load_project(settings, project["id"])
-                    refreshed = [x for x in review_portraits(settings, project, base, use_vision=use_vision, min_score=min_score) if x["character"] == cname]
-                    if refreshed and refreshed[0]["score"] >= best_pr["score"]:
-                        best_pr = refreshed[0]
-                    report["auto_fixed"].append({"type": "portrait", "character": cname, "attempt": attempt, "score": best_pr["score"]})
-                    if best_pr["passed"]:
-                        break
+                ref_path = Path(pr["ref_image"]) if pr.get("ref_image") else None
+                backup_img = ref_path.with_suffix(".prev_best.jpg") if (ref_path and ref_path.is_file()) else None
+                if backup_img and ref_path:
+                    shutil.copy2(ref_path, backup_img)
+                try:
+                    for attempt in range(1, max_retries + 1):
+                        fb = best_pr.get("redo_feedback") or "；".join(best_pr.get("issues", [])) or "严格单人正面胸像、非真人画风、无水印"
+                        log(f"  Auto-fixing portrait '{cname}' (attempt {attempt}/{max_retries}): {fb[:60]}")
+                        try:
+                            redo_drama_item(settings, project_id=project["id"], character=cname, feedback=fb)
+                        except Exception as retry_exc:
+                            log(f"  Portrait '{cname}' retry failed ({retry_exc}); keeping previous best image.")
+                            if backup_img and backup_img.is_file() and ref_path:
+                                shutil.copy2(backup_img, ref_path)
+                            break
+                        project, base = load_project(settings, project["id"])
+                        refreshed = [x for x in review_portraits(settings, project, base, use_vision=use_vision, min_score=min_score) if x["character"] == cname]
+                        if refreshed:
+                            cand_pr = refreshed[0]
+                            cand_path = Path(cand_pr["ref_image"]) if cand_pr.get("ref_image") else ref_path
+                            if cand_pr["score"] >= best_pr["score"]:
+                                best_pr = cand_pr
+                                if cand_path and cand_path.is_file():
+                                    ref_path = cand_path
+                                    if backup_img is None:
+                                        backup_img = ref_path.with_suffix(".prev_best.jpg")
+                                    shutil.copy2(ref_path, backup_img)
+                            elif backup_img and backup_img.is_file() and ref_path:
+                                shutil.copy2(backup_img, ref_path)
+                            report["auto_fixed"].append({"type": "portrait", "character": cname, "attempt": attempt, "score": cand_pr["score"]})
+                        if best_pr["passed"]:
+                            break
+                finally:
+                    if backup_img and backup_img.exists():
+                        backup_img.unlink()
                 p_reviews[idx_p] = best_pr
         report["portraits"] = p_reviews
 
@@ -761,7 +789,6 @@ def review_drama(
                 if auto_fix and max_retries > 0 and not sr["passed"]:
                     sr, fixed_log = _autofix_shot_best_of_n(
                         settings, project, base, shot, sr,
-                        prev_shot=None,
                         use_stt=use_stt, use_vision=use_vision,
                         max_retries=max_retries, min_score=min_score,
                     )
@@ -787,13 +814,25 @@ def review_drama(
                 if auto_fix and max_retries > 0 and not tr["passed"]:
                     fb = tr.get("redo_feedback") or "；".join(tr.get("issues", [])) or f"增强与镜头{s_prev.get('index')}的画面光线、站位与节奏衔接流畅度"
                     best_tr = tr
+                    accepted_redo = False
                     vp = Path(s_curr["video_file"])
                     backup = vp.with_suffix(".prev_best.mp4")
                     shutil.copy2(vp, backup)
                     try:
                         for attempt in range(1, max_retries + 1):
                             log(f"  Auto-fixing transition {tr['from_shot']}->{tr['to_shot']} by redoing shot {tr['to_shot']} (attempt {attempt}/{max_retries})")
-                            redo_drama_item(settings, project_id=project["id"], shot_index=tr["to_shot"], feedback=fb)
+                            try:
+                                redo_drama_item(settings, project_id=project["id"], shot_index=tr["to_shot"], feedback=fb)
+                            except Exception as retry_exc:
+                                log(f"  Transition retry for shot {tr['to_shot']} failed ({retry_exc}); restoring previous best video.")
+                                shutil.copy2(backup, vp)
+                                project, base = load_project(settings, project["id"])
+                                cur_s = project["shots"][k + 1]
+                                cur_s["video_file"] = str(vp)
+                                cur_s["status"] = "done"
+                                cur_s["error"] = ""
+                                save_project(settings, project)
+                                break
                             project, base = load_project(settings, project["id"])
                             s_prev = project["shots"][k]
                             s_curr = project["shots"][k + 1]
@@ -807,6 +846,7 @@ def review_drama(
                             })
                             if cand["smoothness_score"] >= best_tr["smoothness_score"]:
                                 best_tr = cand
+                                accepted_redo = True
                                 shutil.copy2(vp, backup)
                             else:
                                 shutil.copy2(backup, vp)
@@ -816,6 +856,17 @@ def review_drama(
                         if backup.exists():
                             backup.unlink()
                     tr = best_tr
+                    if accepted_redo:
+                        # Refresh single-shot review & audio metrics so downstream transitions use updated shot audio
+                        refreshed_sr = review_single_shot(
+                            settings, project, base, project["shots"][k + 1],
+                            use_stt=use_stt, use_vision=use_vision, min_score=min_score,
+                        )
+                        shot_audio_map[refreshed_sr["shot"]] = refreshed_sr.get("audio_metrics", {})
+                        for idx_r, existing_sr in enumerate(report["shots"]):
+                            if existing_sr.get("shot") == refreshed_sr["shot"]:
+                                report["shots"][idx_r] = refreshed_sr
+                                break
                 report["transitions"].append(tr)
                 if tr.get("strip_image") and os.path.exists(tr["strip_image"]):
                     artifacts.append(make_artifact("image", tr["strip_image"], extra={"role": f"transition_{tr['from_shot']}_{tr['to_shot']}"}))
@@ -842,11 +893,9 @@ def review_drama(
     review_file.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     artifacts.insert(0, make_artifact("file", review_file, extra={"role": "review_json"}))
 
-    project["review"] = {
-        "overall_score": overall_score,
-        "passed": passed_all,
-        "review_file": str(review_file),
-        "transitions": [
+    prev_review_summary = project.get("review") if isinstance(project.get("review"), dict) else {}
+    merged_transitions = (
+        [
             {
                 "from_shot": t["from_shot"],
                 "to_shot": t["to_shot"],
@@ -854,7 +903,17 @@ def review_drama(
                 "compose_hint": t.get("compose_hint", {}),
             }
             for t in report["transitions"]
-        ],
+        ]
+        if scope in ("all", "transitions")
+        else list(prev_review_summary.get("transitions") or [])
+    )
+    project["review"] = {
+        **prev_review_summary,
+        "overall_score": overall_score,
+        "passed": passed_all,
+        "last_scope": scope,
+        "review_file": str(review_file),
+        "transitions": merged_transitions,
     }
     save_project(settings, project)
     report["artifacts"] = artifacts
@@ -868,14 +927,13 @@ def _autofix_shot_best_of_n(
     shot: dict[str, Any],
     initial_review: dict[str, Any],
     *,
-    prev_shot: dict[str, Any] | None,
     use_stt: bool,
     use_vision: bool,
     max_retries: int,
     min_score: float,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Retry a failing shot up to max_retries and keep the highest-scoring video."""
-    from media_cli.drama.pipeline import load_project, redo_drama_item
+    from media_cli.drama.pipeline import load_project, redo_drama_item, save_project
 
     idx = int(shot.get("index") or 0)
     vp = Path(shot["video_file"])
@@ -887,7 +945,18 @@ def _autofix_shot_best_of_n(
         for attempt in range(1, max_retries + 1):
             fb = best.get("redo_feedback") or "；".join(best.get("fatal_issues") or best.get("issues") or []) or "修正画面人物一致性并确保原生对白清晰完整"
             log(f"  Auto-fixing shot {idx:02d} (attempt {attempt}/{max_retries}): {fb[:70]}")
-            redo_drama_item(settings, project_id=project["id"], shot_index=idx, feedback=fb)
+            try:
+                redo_drama_item(settings, project_id=project["id"], shot_index=idx, feedback=fb)
+            except Exception as retry_exc:
+                log(f"  Shot {idx:02d} retry failed ({retry_exc}); restoring previous best video.")
+                shutil.copy2(backup, vp)
+                project, base = load_project(settings, project["id"])
+                cur_shot = project["shots"][idx - 1]
+                cur_shot["video_file"] = str(vp)
+                cur_shot["status"] = "done"
+                cur_shot["error"] = ""
+                save_project(settings, project)
+                break
             project, base = load_project(settings, project["id"])
             cur_shot = project["shots"][idx - 1]
             cand = review_single_shot(settings, project, base, cur_shot, use_stt=use_stt, use_vision=use_vision, min_score=min_score)

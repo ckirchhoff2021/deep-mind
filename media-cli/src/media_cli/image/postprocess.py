@@ -1,9 +1,7 @@
 """Image post-processing: portrait polish, CoreML 4x superres, ID photo resize, contact sheet."""
 from __future__ import annotations
 
-import json
 import re
-import time
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -347,16 +345,15 @@ def portrait_polish(
     prototxt = settings.image_models_dir / "deploy.prototxt"
     caffemodel = settings.image_models_dir / "res10.caffemodel"
     face_net = None
-    eye_cascade = None
     if prototxt.is_file() and caffemodel.is_file():
         face_net = cv2.dnn.readNetFromCaffe(str(prototxt), str(caffemodel))
-        eye_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye_tree_eyeglasses.xml")
 
     def _detect_eyes(rgb: np.ndarray) -> np.ndarray | None:
-        if face_net is None or eye_cascade is None:
+        if face_net is None:
             return None
         h, w = rgb.shape[:2]
-        blob = cv2.dnn.blobFromImage(cv2.resize(rgb, (300, 300)), 1.0, (300, 300), (104.0, 177.0, 123.0))
+        bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+        blob = cv2.dnn.blobFromImage(cv2.resize(bgr, (300, 300)), 1.0, (300, 300), (104.0, 177.0, 123.0))
         face_net.setInput(blob)
         det = face_net.forward()
         best = None
@@ -397,7 +394,9 @@ def portrait_polish(
     for attempt in range(1, max(1, max_attempts) + 1):
         log(f"Portrait polish ({mode}) attempt {attempt}/{max_attempts}...")
         url = client.generate_url(prompt, images=[orig_im], size=size)
-        raw_bytes = requests.get(url, timeout=180).content
+        dl = requests.get(url, timeout=180)
+        dl.raise_for_status()
+        raw_bytes = dl.content
         cand = Image.open(BytesIO(raw_bytes)).convert("RGB")
         cand_resized = cand.resize((W, H), Image.LANCZOS)
 

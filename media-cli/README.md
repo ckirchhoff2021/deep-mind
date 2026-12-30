@@ -74,7 +74,7 @@ ln -sf /Users/chenxiang/Downloads/Git/deep-mind/media-cli/bin/media-cli ~/.local
 | **短剧** | `media-cli drama` | `new`（创意→剧本+原生音色/音效与衔接设计+角色CG定妆照）、`gen`（Seedance 原生音频 + 剧情驱动尾帧传递 + 可选逐镜实时质检与自动重做）、`review`（剧本/定妆照/单镜音画STT/相邻分镜 1×4 衔接流畅度评审）、`redo`（单镜/角色反馈重做）、`compose`（响度均衡 + 评审自适应转场 + 可选 BGM 成片）、`run`、`list`、`status` |
 | **音频** | `media-cli audio` | `tts`（火山在线长文本分句合成）、`voices`（音色检索）、`clone`（本地 Apple MLX CosyVoice3/2 声音复刻，缺省 `--ref-text` 自动调用 SenseVoice 识别）、`convert`（声音转换）、`design`（本地 Qwen3-TTS 音色设计）、`profile`（复用克隆音色库）、`stt`（本地 SenseVoiceSmall 极速转写）、`analyze`（云端多模态音频理解）、`bgm`（程序化 BGM） |
 | **常驻服务** | `media-cli service` | `status` / `start` / `stop`（复用 `research-cli` 常驻 STT `:8101` 与 CosyVoice `:8102`，避免重复冷启动） |
-| **MCP** | `media-cli mcp` | stdio JSON-RPC 2.0 MCP Server（暴露 26 个多媒体工具） |
+| **MCP** | `media-cli mcp` | stdio JSON-RPC 2.0 MCP Server（暴露 31 个多媒体工具） |
 
 ## 常用示例
 

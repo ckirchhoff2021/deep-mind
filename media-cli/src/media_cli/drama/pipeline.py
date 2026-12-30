@@ -21,6 +21,7 @@ from media_cli.core.output import (
     MediaCLIError,
     log,
     make_artifact,
+    safe_filename_slug,
 )
 from media_cli.drama.creative import (
     DEFAULT_ART_STYLE,
@@ -29,6 +30,7 @@ from media_cli.drama.creative import (
     get_art_style,
     render_script_md,
     sanitize_nonreal,
+    truncate_clean,
 )
 from media_cli.image.client import ImageClient
 from media_cli.video.client import VideoClient
@@ -95,8 +97,9 @@ def _generate_character_portrait(
     feedback: str = "",
 ) -> Path:
     art = get_art_style(art_style_id)
+    style_snip = truncate_clean(sanitize_nonreal(style_anchor), 60)
     prompt = (
-        f"{art['anchor']}。{sanitize_nonreal(style_anchor)[:60]}。"
+        f"{art['anchor']}。" + (f"{style_snip}。" if style_snip else "") +
         f"单人角色定妆肖像照，画面中有且仅有{char['name']}这一个人物，"
         f"人物外观：{sanitize_nonreal(char.get('appearance', ''))}，气质标签：{char.get('tag', '')}。"
         "构图要求：胸部以上单人正面胸像，面部清晰，背景简洁柔和虚化，不要其他人物、不要多视图、不要文字水印。"
@@ -232,11 +235,13 @@ def _generate_single_shot(
                 shot["prev_tail_image"] = tail_ref
 
     art = get_art_style(project.get("art_style"))
-    prompt = shot.get("prompt", "")
+    prompt = (shot.get("prompt") or "").strip().rstrip("。")
     if tail_ref and "上一镜尾帧" not in prompt:
-        prompt = f"{prompt}。最后一张参考图为上一镜尾帧，请自然延续其场景光线、色调与人物站位。"
+        prompt = f"{prompt}。最后一张参考图为上一镜尾帧，请自然延续其场景光线、色调与人物站位"
     if feedback.strip():
-        prompt = f"{prompt}。本次画面调整要求：{feedback.strip()}。"
+        prompt = f"{prompt}。本次画面调整要求：{feedback.strip().rstrip('。')}"
+    if prompt:
+        prompt += "。"
     dur = max(4, min(10, int(shot.get("duration") or 6)))
 
     base_refs = [p for _, p in char_refs]
@@ -272,7 +277,8 @@ def _generate_single_shot(
                 ic = ImageClient(settings)
                 tooned = []
                 for cn, src_img in char_refs:
-                    toon_p = base / "characters" / f"ref_{cn}_toon.jpg"
+                    safe_c = safe_filename_slug(cn)
+                    toon_p = base / "characters" / f"ref_{safe_c}_toon.jpg"
                     if not toon_p.is_file():
                         ic.generate_to_file(art["stylize"], images=[src_img], size="2K", output_path=toon_p)
                     tooned.append(str(toon_p))
@@ -364,7 +370,15 @@ def generate_drama_segments(
                             ]
                             fb = "；".join(p for p in fb_parts if p.strip()) or "优化人物一致性、原生对白清晰度以及与上一镜的衔接流畅度"
                             log(f"  Inline auto-fix shot {idx:02d} (attempt {attempt}/{max_retries}): {fb[:70]}")
-                            _generate_single_shot(settings, project, base, shot, vc, prev_shot=prev_shot, force=True, feedback=fb)
+                            try:
+                                _generate_single_shot(settings, project, base, shot, vc, prev_shot=prev_shot, force=True, feedback=fb)
+                            except Exception as retry_exc:
+                                log(f"  Inline auto-fix shot {idx:02d} retry failed ({retry_exc}); keeping previous best video.")
+                                shutil.copy2(backup, vp)
+                                shot["video_file"] = str(vp)
+                                shot["status"] = "done"
+                                shot["error"] = ""
+                                break
                             cand_sr = review_single_shot(settings, project, base, shot, min_score=min_score)
                             cand_tr = (
                                 review_transition(
