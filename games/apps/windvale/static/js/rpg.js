@@ -12,34 +12,48 @@ export const xpNeed = (lv) => Math.round(45 * Math.pow(lv, 1.55));
 const hpFor = (lv) => 100 + (lv - 1) * 14;
 const atkFor = (lv) => 1 + (lv - 1) * 0.11;
 
+/* 武器稀有度颜色（6 阶） */
+export const WEAPON_RARITY_COLORS = ['#e2e8f0', '#7dd3fc', '#fb923c', '#67e8f9', '#fde047', '#e879f9'];
+
+/* 风灵祝福（消耗光灵升级，永久强化角色） */
+export const TALENTS = [
+  { id: 'atk',     name: '锋芒觉醒', icon: '⚔', max: 5, desc: '全伤害 +10% / 级' },
+  { id: 'haste',   name: '风行迅捷', icon: '⏱', max: 5, desc: '技能冷却 -8% / 级' },
+  { id: 'hp',      name: '生命滋养', icon: '❤', max: 5, desc: '生命上限 +22、回复 +15% / 级' },
+  { id: 'crit',    name: '鹰眼致命', icon: '✦', max: 5, desc: '暴击率 +6%、暴击伤害 +15% / 级' },
+  { id: 'agility', name: '御风之翼', icon: '🕊', max: 5, desc: '移速 +6%、冲刺滑翔体力消耗 -12% / 级' },
+  { id: 'ult',     name: '奥义共鸣', icon: '⚡', max: 5, desc: '奥义充能效率 +22% / 级' },
+];
+export const talentCost = (lv) => 4 + lv * 4;
+
 /* 职业定义（3 职业） */
 export const CLASSES = {
   swordsman: {
     id: 'swordsman', name: '风行剑士', icon: '⚔',
-    desc: '纯正近战剑圣 · 三连斩、剑气龙卷、残影居合、天降裂空坠',
+    desc: '纯正近战剑圣 · 三连斩、完美闪避反击、旋风聚怪、空中裂空坠、剑刃风暴',
     primaryMode: 'sword',
     hpMul: 1.2, speedMul: 1.0, staminaMax: 100,
-    swordMul: 1.18, bowMul: 1.0, skillMul: 1.1,
+    swordMul: 1.18, bowMul: 1.0, skillMul: 1.12,
     tunic: 0x2e7fb8, hood: 0x1f5f8b,
-    skillNames: { whirl: '旋风斩', dash: '疾风突进', heal: '风之祝福', slam: '裂空坠' },
+    skillNames: { whirl: '旋风斩', dash: '疾风突进', heal: '风之祝福', slam: '裂空坠', ult: '剑刃风暴' },
   },
   ranger: {
     id: 'ranger', name: '苍穹游侠', icon: '🏹',
-    desc: '高机动远程 · 弓箭专精，对空额外暴击，箭雨连发',
+    desc: '高机动弓手 · 长按蓄力穿云、冰霜碎冰联动、猎鹰疾步、苍穹星矢',
     primaryMode: 'bow',
     hpMul: 0.96, speedMul: 1.16, staminaMax: 130,
-    swordMul: 0.95, bowMul: 1.32, skillMul: 1.05,
+    swordMul: 0.95, bowMul: 1.32, skillMul: 1.08,
     tunic: 0x2d8a56, hood: 0x1d5c38,
-    skillNames: { whirl: '散射箭雨', dash: '疾风步', heal: '自然复苏', slam: '苍穹箭阵' },
+    skillNames: { whirl: '连珠穿云', dash: '冰霜陷阱', heal: '猎鹰疾步', slam: '万箭齐发', ult: '苍穹星矢' },
   },
   mage: {
     id: 'mage', name: '星穹法师', icon: '✦',
-    desc: '远程星弹 · 技能范围与伤害极高，可切换长弓',
+    desc: '奥术充能爆发 · 3层超载增幅、冰霜瞬移、星辰护盾、黑洞陨星、银河坍缩',
     primaryMode: 'staff',
     hpMul: 0.9, speedMul: 1.04, staminaMax: 115,
-    swordMul: 0.9, bowMul: 1.08, skillMul: 1.32,
+    swordMul: 0.9, bowMul: 1.08, skillMul: 1.34,
     tunic: 0x623b9c, hood: 0x422370,
-    skillNames: { whirl: '星爆环', dash: '星界闪现', heal: '圣光愈合', slam: '陨星坠落' },
+    skillNames: { whirl: '奥术飞弹', dash: '星界瞬移', heal: '星辰护盾', slam: '黑洞陨星', ult: '银河坍缩' },
   },
 };
 
@@ -276,6 +290,13 @@ export function initRpg(G) {
     level: 1, xp: 0, tier: 0, chestTier: 0,
     chests: [], weapon: null,
     tipT: 0,
+    // 进阶战斗与成长状态
+    talents: { atk: 0, haste: 0, hp: 0, crit: 0, agility: 0, ult: 0 },
+    ult: 0,                            // 0 ~ 100 终极奥义能量
+    combo: 0, comboT: 0,               // 连击计数与衰减倒计时
+    arcaneStacks: 0,                   // 法师奥术充能（0~3，满层超载）
+    perfectDodgeT: 0,                  // 剑士完美闪避强化窗口
+    bladeFuryT: 0,                     // 剑士疾风剑势 Buff
   };
   G.rpg = R;
   bind(G);
@@ -295,21 +316,51 @@ export function initRpg(G) {
 
   R.recalc(G, true);
   equipWeapon(G, 0);
+  syncSkillBar(G);
 }
 
-/* 按武器类型划分的独立技能组（近战剑 / 远程弓 / 远程法杖） */
+/* 按武器类型划分的独立技能组（含技能图标、说明与 R 终极奥义） */
 export const WEAPON_SKILLS = {
-  sword: { whirl: '旋风斩',   dash: '疾风突进', heal: '风之祝福', slam: '裂空坠',   tag: '近战' },
-  bow:   { whirl: '连珠穿云', dash: '冰霜陷阱', heal: '猎鹰疾步', slam: '万箭齐发', tag: '弓箭' },
-  staff: { whirl: '奥术飞弹', dash: '星界瞬移', heal: '星辰护盾', slam: '黑洞陨星', tag: '法术' },
+  sword: { whirl: '旋风斩',   dash: '疾风突进', heal: '风之祝福', slam: '裂空坠',   ult: '剑刃风暴', tag: '近战' },
+  bow:   { whirl: '连珠穿云', dash: '冰霜陷阱', heal: '猎鹰疾步', slam: '万箭齐发', ult: '苍穹星矢', tag: '弓箭' },
+  staff: { whirl: '奥术飞弹', dash: '星界瞬移', heal: '星辰护盾', slam: '黑洞陨星', ult: '银河坍缩', tag: '法术' },
+};
+
+export const SKILL_META = {
+  sword: {
+    whirl: { icon: '🌀', tip: '360° 剑气龙卷：微聚周围敌人并造成 2 段高频近战斩击' },
+    dash:  { icon: '💨', tip: '疾风突进斩：高速穿刺并触发十字居合；敌袭瞬间闪避触发【完美闪避】' },
+    heal:  { icon: '🍃', tip: '风之祝福：大额瞬回生命，并获得 6 秒【疾风剑势】攻速+30% 暴击+15%' },
+    slam:  { icon: '☄', tip: '裂空坠：地面跃起或空中直接下坠，高度越高范围与伤害越大' },
+    ult:   { icon: '⚔', tip: '终极奥义 · 剑刃风暴（需 100% 能量）：5 段纯近战黄金风暴连斩 + 裂地终结' },
+  },
+  bow: {
+    whirl: { icon: '⚡', tip: '连珠穿云：极速 3 连穿透金箭；命中冰冻目标触发 +45%【碎冰】' },
+    dash:  { icon: '❄', tip: '冰霜陷阱：后跃脱险并布下冰冻陷阱，减速敌人并附加碎冰易伤' },
+    heal:  { icon: '🦅', tip: '猎鹰疾步：6 秒射速翻倍 + 移速提升 + 鹰眼必暴，并恢复生命与体力' },
+    slam:  { icon: '🌧', tip: '万箭齐发：召唤 3 秒实体箭雨领域，持续打击并减速范围内敌人' },
+    ult:   { icon: '🌟', tip: '终极奥义 · 苍穹星矢（需 100% 能量）：9 箭星辉扇射 + 强化鎏金箭雨' },
+  },
+  staff: {
+    whirl: { icon: '✨', tip: '奥术飞弹：发射 5 枚自动追踪星弹（3 层充能超载增至 7 枚 +40% 伤）' },
+    dash:  { icon: '🌌', tip: '星界瞬移：前闪 11.5 米，起点与落点爆发双冰霜新星并减速敌人' },
+    heal:  { icon: '🛡', tip: '星辰护盾：8 秒减伤 60% + 持续回血 + 周围星火灼烧' },
+    slam:  { icon: '🕳', tip: '黑洞陨星：重力奇点强力聚怪，巨型火陨石天降轰炸（满充能超载）' },
+    ult:   { icon: '💫', tip: '终极奥义 · 银河坍缩（需 100% 能量）：展开星穹法阵，16 米范围坍缩冰爆' },
+  },
 };
 
 export function syncSkillBar(G) {
   const mode = G.rpg?.weaponMode || 'sword';
   const names = WEAPON_SKILLS[mode] || WEAPON_SKILLS.sword;
-  for (const k of ['whirl', 'dash', 'heal', 'slam']) {
+  const meta = SKILL_META[mode] || SKILL_META.sword;
+  for (const k of ['whirl', 'dash', 'heal', 'slam', 'ult']) {
     const el = document.getElementById('sname_' + k);
     if (el) el.textContent = names[k];
+    const ic = document.getElementById('sicon_' + k);
+    if (ic && meta[k]) ic.textContent = meta[k].icon;
+    const slot = document.getElementById('slot_' + k);
+    if (slot && meta[k]) slot.dataset.tip = `${names[k]} — ${meta[k].tip}`;
   }
   const bar = document.getElementById('skillBar');
   if (bar) {
@@ -318,16 +369,22 @@ export function syncSkillBar(G) {
 }
 
 /** 切换职业：热替换独立职业 3D 建模、属性、默认武器与技能组 */
-export function setClass(G, classId, silent = false) {
+export function setClass(G, classId, silent = false, healFull = false) {
   const cls = CLASSES[classId] || CLASSES.swordsman;
   const R = G.rpg, P = G.player;
+  const oldMaxHp = Math.max(1, P.maxHp || 100);
+  const hpRatio = Math.min(1, Math.max(0, P.hp / oldMaxHp));
+  const oldMaxSt = Math.max(1, P.maxStamina || 100);
+  const stRatio = Math.min(1, Math.max(0, P.stamina / oldMaxSt));
   R.classId = cls.id;
   R.weaponMode = cls.primaryMode;
+  if (cls.primaryMode !== 'staff') R.arcaneStacks = 0;
   P.maxStamina = cls.staminaMax;
-  P.stamina = cls.staminaMax;
-  // 切换该职业的独立 3D 角色建模
+  P.stamina = healFull ? cls.staminaMax : Math.round(cls.staminaMax * stRatio);
+  // 切换该职业的独立 3D 角色建模（并清理上一个职业的持续技能状态）
   swapHeroModel(G, cls.id);
-  recalc(G, true);
+  recalc(G, healFull);
+  if (!healFull && !P.dead) P.hp = Math.max(1, Math.min(P.maxHp, Math.round(P.maxHp * hpRatio)));
   equipWeapon(G, R.tier, false);
   syncSkillBar(G);
   if (!silent && G.hud) G.hud.toast(`职业：${cls.icon} ${cls.name}（${cls.desc}）`, 3200);
@@ -373,26 +430,95 @@ export function spawnDropChest(G, pos) {
   sparks(G, c.pos.clone().setY(c.pos.y + 1), { color: 0xe0c0ff, n: 16, speed: 4, up: 6 });
 }
 
-/* ---------- 属性与等级 ---------- */
+/* ---------- 属性、天赋与连击/奥义 ---------- */
 function recalc(G, healFull) {
   const R = G.rpg, P = G.player;
   const w = WEAPONS[R.tier];
   const cls = CLASSES[R.classId] || CLASSES.swordsman;
-  R.atk = atkFor(R.level);
+  const T = R.talents || {};
+  R.atk = atkFor(R.level) * (1 + (T.atk || 0) * 0.10);
   R.weaponBonus = w.bonus;
-  R.speedMul = cls.speedMul;
+  R.speedMul = cls.speedMul * (1 + (T.agility || 0) * 0.06);
+  R.regenMul = 1 + (T.hp || 0) * 0.15;
   const oldMax = P.maxHp;
-  P.maxHp = Math.round(hpFor(R.level) * cls.hpMul);
+  P.maxHp = Math.round(hpFor(R.level) * cls.hpMul) + (T.hp || 0) * 22;
   if (healFull) P.hp = P.maxHp;
   else if (P.maxHp > oldMax) P.hp += P.maxHp - oldMax;
 }
 function bind(G) {
   G.rpg.recalc = recalc;
+  G.rpg.cdMul = () => Math.max(0.55, 1 - (G.rpg.talents?.haste || 0) * 0.08);
+  G.rpg.staminaMul = () => Math.max(0.35, 1 - (G.rpg.talents?.agility || 0) * 0.12);
   G.rpg.dmg = (base, kind = 'sword') => {
     const cls = CLASSES[G.rpg.classId] || CLASSES.swordsman;
     const mul = kind === 'bow' ? cls.bowMul : (kind === 'skill' ? cls.skillMul : cls.swordMul);
     return Math.round((base + G.rpg.weaponBonus) * G.rpg.atk * mul);
   };
+  G.rpg.rollCrit = (bonusChance = 0, guaranteed = false) => {
+    const R = G.rpg;
+    const T = R.talents || {};
+    const comboCrit = Math.min(0.25, (R.combo || 0) * 0.01);
+    const furyCrit = R.bladeFuryT > 0 ? 0.15 : 0;
+    const chance = Math.min(0.95, 0.10 + (T.crit || 0) * 0.06 + comboCrit + furyCrit + bonusChance);
+    const isCrit = guaranteed || Math.random() < chance;
+    const mult = isCrit ? (1.65 + (T.crit || 0) * 0.15) : 1;
+    return { isCrit, mult };
+  };
+}
+
+export function addUlt(G, amount) {
+  const R = G.rpg;
+  if (!R || amount <= 0) return;
+  const mul = 1 + (R.talents?.ult || 0) * 0.22;
+  const wasFull = R.ult >= 100;
+  R.ult = Math.min(100, R.ult + amount * mul);
+  if (!wasFull && R.ult >= 100) {
+    G.sfx && G.sfx('chargeFull');
+    G.hud && G.hud.toast(`⚡ 终极奥义「${WEAPON_SKILLS[R.weaponMode]?.ult || '奥义'}」已就绪！按 R 释放`, 2600);
+  }
+}
+
+export function addCombo(G) {
+  const R = G.rpg;
+  if (!R) return;
+  R.combo = Math.min(99, (R.combo || 0) + 1);
+  R.comboT = 4.2;
+}
+
+export function canAffordAnyTalent(G) {
+  const R = G.rpg, q = G.quest;
+  if (!R || !q) return false;
+  return TALENTS.some((t) => {
+    const lv = R.talents[t.id] || 0;
+    return lv < t.max && q.moteCount >= talentCost(lv);
+  });
+}
+
+export function upgradeTalent(G, id) {
+  const R = G.rpg, q = G.quest;
+  const def = TALENTS.find((t) => t.id === id);
+  if (!def || !R || !q) return false;
+  const lv = R.talents[id] || 0;
+  if (lv >= def.max) return false;
+  const cost = talentCost(lv);
+  if (q.moteCount < cost) {
+    G.hud && G.hud.toast(`光灵不足（需要 ✦ ${cost}）`, 1800);
+    return false;
+  }
+  q.moteCount -= cost;
+  R.talents[id] = lv + 1;
+  recalc(G, false);
+  const pos = G.player.group.position;
+  ring(G, pos, { color: 0xffd166, r0: 0.4, r1: 4.5, life: 0.55, y: 0.25 });
+  sparks(G, pos.clone().setY(pos.y + 1.2), { color: 0xffe98a, n: 20, speed: 6, up: 7 });
+  G.sfx && G.sfx('upgrade');
+  G.hud && G.hud.toast(`✦ 风灵祝福升级：${def.name} Lv.${lv + 1}`, 2400);
+  return true;
+}
+
+export function weaponNameFor(mode, tier) {
+  const w = WEAPONS[Math.min(WEAPONS.length - 1, Math.max(0, tier))];
+  return mode === 'bow' ? w.bow : (mode === 'staff' ? w.staff : w.name);
 }
 
 export function gainXp(G, amount, pos) {
@@ -424,7 +550,7 @@ function onLevelUp(G) {
   // 自动换上更强的武器
   let t = R.tier;
   for (let i = WEAPONS.length - 1; i > t; i--) if (R.level >= WEAPONS[i].lv) { t = i; break; }
-  if (t > R.tier) { R.tier = t; equipWeapon(G, t, true); msg += `\n获得武器：${WEAPONS[t].name}`; }
+  if (t > R.tier) { R.tier = t; equipWeapon(G, t, true); msg += `\n获得武器：${weaponNameFor(R.weaponMode, t)}`; }
   G.hud.toast(msg, 4200);
 }
 
@@ -443,10 +569,13 @@ export function equipWeapon(G, tier, fancy = false) {
     // 挂在左手：当左手前举（rotation.x ≈ -PI/2）时，弓身竖直朝前、箭尖正对目标
     w.position.set(0, -0.48, 0.06);
     w.rotation.set(Math.PI / 2, 0, 0);
+  } else if (mode === 'sword') {
+    // 魁梧重甲剑士大剑：稳握于臂甲护手，尺寸更霸气
+    w.position.set(0, -0.6, 0.14);
+    w.rotation.set(Math.PI / 4, 0, 0);
+    w.scale.setScalar(1.22);
   } else {
-    if (old) w.position.copy(old.position);
-    else w.position.set(0, -0.5, 0.1);
-    // 持剑/法杖姿态：尖端朝前上方约 45°
+    w.position.set(0, -0.5, 0.1);
     w.rotation.set(Math.PI / 4, 0, 0);
   }
   slot.add(w);
@@ -470,6 +599,14 @@ export function updateRpg(G, dt) {
   const R = G.rpg, P = G.player;
   const ppos = P.group.position;
   const tt = performance.now() * 0.001;
+
+  // 连击与战斗 Buff 倒计时
+  if (R.comboT > 0) {
+    R.comboT -= dt;
+    if (R.comboT <= 0) R.combo = 0;
+  }
+  if (R.perfectDodgeT > 0) R.perfectDodgeT = Math.max(0, R.perfectDodgeT - dt);
+  if (R.bladeFuryT > 0) R.bladeFuryT = Math.max(0, R.bladeFuryT - dt);
 
   // 武器光晕脉动 + 高阶武器尖端火花
   const w = R.weapon;
@@ -526,6 +663,7 @@ function openChest(G, c) {
   const lines = [];
   const mote = (c.rare ? 10 : 4) + Math.floor(Math.random() * 5);
   q.moteCount += mote; q.score += mote * 25;
+  addUlt(G, c.rare ? 22 : 10);
   lines.push(`光灵 ×${mote}`);
   const xp = Math.round((c.rare ? 90 : 45) + lv * (c.rare ? 28 : 14));
   gainXp(G, xp, base.clone().setY(base.y + 2));
@@ -542,7 +680,7 @@ function openChest(G, c) {
   const want = Math.min(maxByLv, R.tier + 1);
   if (want > R.tier && Math.random() < (c.rare ? 0.55 : 0.12)) {
     equipWeapon(G, want, true);
-    lines.push(`★ 武器：${WEAPONS[want].name}`);
+    lines.push(`★ 武器：${weaponNameFor(R.weaponMode, want)}`);
   }
   G.hud.toast(`${c.rare ? '稀有' : ''}宝箱：${lines.join(' · ')}`, 4600);
 }
@@ -553,6 +691,8 @@ export function serializeRpg(G) {
   return {
     classId: R.classId, weaponMode: R.weaponMode,
     level: R.level, xp: R.xp, tier: R.tier,
+    talents: { ...(R.talents || {}) },
+    ult: Math.round(R.ult || 0),
     opened: R.chests.filter((c) => c.opened && c.id >= 0).map((c) => c.id),
   };
 }
@@ -562,12 +702,18 @@ export function restoreRpg(G, d) {
   R.level = Math.min(MAX_LEVEL, Math.max(1, d.level | 0 || 1));
   R.xp = Math.max(0, d.xp | 0);
   R.tier = Math.min(WEAPONS.length - 1, Math.max(0, d.tier | 0));
+  if (d.talents && typeof d.talents === 'object') {
+    for (const t of TALENTS) {
+      R.talents[t.id] = Math.min(t.max, Math.max(0, d.talents[t.id] | 0));
+    }
+  }
+  R.ult = Math.min(100, Math.max(0, d.ult | 0));
   for (const c of R.chests) {
     if (d.opened && d.opened.includes(c.id)) {
       c.opened = true; c.openT = 1;
       c.lid.rotation.x = -1.9; c.inner.material.opacity = 0.9; c.beam.material.opacity = 0;
     }
   }
-  setClass(G, d.classId || 'swordsman', true);
+  setClass(G, d.classId || 'swordsman', true, true);
 }
 

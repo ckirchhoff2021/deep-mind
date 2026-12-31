@@ -3,9 +3,10 @@
  */
 import * as THREE from 'three';
 import { buildShrine, buildBeacon, buildMote } from './assets.js';
-import { terrainHeight, findLandSpot, terrainSlope, WORLD_SIZE, WATER_LEVEL } from './world.js';
+import { terrainHeight, findLandSpot, terrainSlope, getBiomeAt, WORLD_SIZE, WATER_LEVEL } from './world.js';
 import { spawnEnemy } from './combat.js';
-import { gainXp, spawnDropChest, serializeRpg, restoreRpg } from './rpg.js';
+import { gainXp, addUlt, spawnDropChest, serializeRpg, restoreRpg } from './rpg.js';
+import { fxTeleport } from './vfx.js';
 
 const SAVE_KEY = 'windvale_save_v1';
 
@@ -88,9 +89,11 @@ export function initQuests(G) {
   G.quest = {
     shrines, motes, beaconBeam,
     beacon: { group: bGroup, crystal: bParts.crystal, lit: false, pos: new THREE.Vector3(0, peakY, 0) },
-    moteCount: 0, score: 0, playtime: 0, kills: 0,
+    moteCount: 0, score: 0, playtime: 0, kills: 0, bossKills: 0,
     channelTarget: null,
     victory: false,
+    currentBiomeId: null,
+    compass: null,
   };
 
   G.quest.mapExpanded = false;
@@ -99,7 +102,7 @@ export function initQuests(G) {
   buildMinimap(G);
 }
 
-/* ---------- 小地图 ---------- */
+/* ---------- 小地图（按六大群系着色） ---------- */
 function buildMinimap(G) {
   const size = 320;
   const cv = document.createElement('canvas');
@@ -111,14 +114,15 @@ function buildMinimap(G) {
       const x = (i / size - 0.5) * WORLD_SIZE;
       const z = (j / size - 0.5) * WORLD_SIZE;
       const h = terrainHeight(x, z);
-      let r, g, b;
-      if (h < WATER_LEVEL) { r = 63; g = 130; b = 175; }
-      else if (h < 16) { r = 106; g = 168; b = 79; }
-      else if (h < 34) { r = 78; g = 128; b = 60; }
-      else if (h < 52) { r = 130; g = 130; b = 138; }
-      else { r = 226; g = 230; b = 234; }
+      const b = getBiomeAt(x, z);
+      let r, g, bl;
+      if (h < WATER_LEVEL) { r = 56; g = 136; bl = 186; }
+      else if (h < 18) { [r, g, bl] = b.mapLow; }
+      else if (h < 36) { [r, g, bl] = b.mapMid; }
+      else if (h < 52) { r = b.id === 'frost' ? 210 : 126; g = b.id === 'frost' ? 226 : 126; bl = b.id === 'frost' ? 238 : 136; }
+      else { r = 232; g = 236; bl = 242; }
       const k = (j * size + i) * 4;
-      img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
+      img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = bl; img.data[k + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -126,15 +130,69 @@ function buildMinimap(G) {
   G.quest.minimapSize = size;
 }
 
-export function toggleMapExpand(G) {
+export function toggleMapExpand(G, forceState = null) {
   const q = G.quest;
-  q.mapExpanded = !q.mapExpanded;
+  if (!q) return;
+  const next = forceState === null ? !q.mapExpanded : !!forceState;
+  if (next === q.mapExpanded) return;
+  q.mapExpanded = next;
   const panel = document.getElementById('mapPanel');
   const cv = G.hud.minimap;
   if (!panel || !cv) return;
   panel.classList.toggle('expanded', q.mapExpanded);
-  const sz = q.mapExpanded ? 400 : 176;
+  const sz = q.mapExpanded ? 420 : 176;
   cv.width = sz; cv.height = sz;
+  const btn = document.getElementById('btnMapExpand');
+  if (btn) btn.textContent = q.mapExpanded ? 'M 收起' : 'M 放大';
+}
+
+export function handleMinimapClick(G, clientX, clientY) {
+  const q = G.quest;
+  if (G.player?.dead) return;
+  if (!q.mapExpanded) { toggleMapExpand(G); return; }
+  const hud = G.hud.minimap;
+  if (!hud) return;
+  const rect = hud.getBoundingClientRect();
+  const mx = ((clientX - rect.left) / rect.width) * hud.width;
+  const my = ((clientY - rect.top) / rect.height) * hud.height;
+  const S = hud.width, z = q.mapZoom || 1;
+  const P = G.player.group.position;
+  const half = 0.5 / z;
+  const cx = Math.min(1 - half, Math.max(half, P.x / WORLD_SIZE + 0.5));
+  const cy = Math.min(1 - half, Math.max(half, P.z / WORLD_SIZE + 0.5));
+  const x0 = cx - half, y0 = cy - half;
+  const toMap = (wx, wz) => [
+    ((wx / WORLD_SIZE + 0.5) - x0) * z * S,
+    ((wz / WORLD_SIZE + 0.5) - y0) * z * S,
+  ];
+
+  // 检测是否点击了圣殿：已唤醒直接传送，未唤醒给出清晰引导
+  for (const s of q.shrines) {
+    const [sx, sy] = toMap(s.pos.x, s.pos.z);
+    if (Math.hypot(mx - sx, my - sy) < 22) {
+      if (!s.activated) {
+        G.hud.toast(`「${s.name}」尚未唤醒，靠近按 E 唤醒后即可快速传送`, 2400);
+        return;
+      }
+      const rp = findLandSpot(s.pos.x + 5, s.pos.z + 5);
+      const ry = terrainHeight(rp.x, rp.z) + 0.25;
+      fxTeleport(G, P.clone());
+      P.set(rp.x, ry, rp.z);
+      G.player.vel.set(0, 0, 0);
+      G.player.slamming = false;
+      G.player.dashT = 0;
+      G.player.spinT = 0;
+      G.player.onGround = false;
+      q.channelTarget = null;
+      G.hud.setChannel(null);
+      fxTeleport(G, P.clone());
+      toggleMapExpand(G, false);
+      G.sfx && G.sfx('activate');
+      G.hud.toast(`✦ 御风传送至「${s.name}」`, 2600);
+      return;
+    }
+  }
+  toggleMapExpand(G, false);
 }
 
 export function cycleMapZoom(G, dir = 1) {
@@ -172,22 +230,42 @@ export function drawMinimap(G) {
   ];
   const k = q.mapExpanded ? 1.35 : 1;
 
-  // 圣殿
+  // 上升气流风场（淡青色小风环）
+  if (G.world?.updrafts) {
+    for (const u of G.world.updrafts) {
+      const [x, y] = toMap(u.x, u.z);
+      if (x < -8 || x > S + 8 || y < -8 || y > S + 8) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 2.4 * k, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(126, 249, 255, 0.78)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+
+  // 圣殿（大地图上已唤醒的圣殿带金环并可点击传送）
   for (const s of q.shrines) {
     const [x, y] = toMap(s.pos.x, s.pos.z);
     if (x < -12 || x > S + 12 || y < -12 || y > S + 12) continue;
+    if (s.activated && q.mapExpanded) {
+      ctx.beginPath();
+      ctx.arc(x, y, 8.2, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.7)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
     ctx.beginPath();
-    ctx.arc(x, y, 3.6 * k, 0, Math.PI * 2);
+    ctx.arc(x, y, 3.8 * k, 0, Math.PI * 2);
     ctx.fillStyle = s.activated ? '#ffd166' : '#e8f6ff';
     ctx.fill();
     ctx.strokeStyle = 'rgba(10,20,30,0.8)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
     if (q.mapExpanded) {
-      ctx.font = '11px sans-serif';
+      ctx.font = 'bold 11px sans-serif';
       ctx.fillStyle = s.activated ? '#ffe9a8' : '#e8f6ff';
       ctx.textAlign = 'center';
-      ctx.fillText(s.name, x, y - 7);
+      ctx.fillText(s.activated ? `${s.name} [点击传送]` : s.name, x, y - 9);
     }
   }
   // 宝箱（未开启，小图显示 160m，大图显示 320m）
@@ -332,6 +410,18 @@ export function updateQuests(G, dt) {
   }
   G.hud.setPrompt(nearest && !q.channelTarget ? `按 E 唤醒 ${nearest.name}` : null);
 
+  /* 群系探索提示（跨入新生态区域时弹出横幅） */
+  const biome = getBiomeAt(ppos.x, ppos.z);
+  if (biome.id !== q.currentBiomeId) {
+    const first = q.currentBiomeId == null;
+    q.currentBiomeId = biome.id;
+    q.currentBiome = biome;
+    if (!first && G.hud?.showBiomeBanner) {
+      G.hud.showBiomeBanner(biome);
+      G.sfx && G.sfx('biome');
+    }
+  }
+
   /* 光灵 */
   for (const m of q.motes) {
     if (m.taken) continue;
@@ -343,10 +433,30 @@ export function updateQuests(G, dt) {
       m.group.visible = false;
       q.moteCount++;
       q.score += 25;
+      addUlt(G, 6);
       P.hp = Math.min(P.maxHp, P.hp + 6);
-      G.hud.floatText(m.group.position, '+6 ✦', '#ffe98a');
+      G.hud.floatText(m.group.position, '+1 ✦', '#ffe98a');
       G.sfx && G.sfx('collect');
     }
+  }
+
+  /* 目标罗盘（指向最近未唤醒圣殿，或五殿全醒后指向中央主峰） */
+  {
+    let target = null, bestD = Infinity;
+    for (const s of q.shrines) {
+      if (s.activated) continue;
+      const d = Math.hypot(s.pos.x - ppos.x, s.pos.z - ppos.z);
+      if (d < bestD) { bestD = d; target = { name: s.name, x: s.pos.x, z: s.pos.z, dist: d }; }
+    }
+    if (!target) {
+      const d = Math.hypot(ppos.x, ppos.z);
+      target = { name: '中央灯塔', x: 0, z: 0, dist: d };
+    }
+    // 相对相机前向的偏航角（用于旋转罗盘箭头）
+    const worldAng = Math.atan2(target.x - ppos.x, target.z - ppos.z);
+    const camFwdAng = Math.atan2(-Math.sin(G.camera3.yaw), -Math.cos(G.camera3.yaw));
+    target.relAngle = camFwdAng - worldAng;
+    q.compass = target;
   }
 
   /* 灯塔终局 */
@@ -393,7 +503,8 @@ function activateShrine(G, s) {
   const rp = findLandSpot(s.pos.x + 5, s.pos.z + 5);
   G.player.respawnPoint = { x: rp.x, z: rp.z };
   q.score += 300;
-  G.hud.toast(`${s.name} 已唤醒 · ${s.lore}`, 5600);
+  addUlt(G, 25);
+  G.hud.toast(`${s.name} 已唤醒（大地图可点击传送）· ${s.lore}`, 5600);
   G.sfx && G.sfx('activate');
   saveGame(G);
 }
@@ -405,8 +516,10 @@ export function onEnemyKilled(G, e) {
   if (G.rpg) {
     gainXp(G, e.xp || 10, e.group.position.clone().setY(e.group.position.y + 2.4));
     if (e.boss) {
+      q.bossKills = (q.bossKills || 0) + 1;
+      q.moteCount += 12;
       spawnDropChest(G, e.group.position);
-      G.hud.toast(`☠ 首领「${e.name}」已被击败！掉落稀有宝箱！`, 4800);
+      G.hud.toast(`☠ 首领「${e.name}」已被击败！获得光灵 ×12 并掉落稀有宝箱！`, 4800);
       G.sfx && G.sfx('beacon');
     } else if (e.elite) {
       spawnDropChest(G, e.group.position);
@@ -426,9 +539,13 @@ export function onEnemyKilled(G, e) {
 /* ---------- 存档 ---------- */
 export function saveGame(G) {
   const q = G.quest;
+  const defeatedBosses = (G.enemies || [])
+    .filter((e) => e.boss && (!e.group.visible || e.deadT >= 0 || e.hp <= 0))
+    .map((e) => e.variant);
   const data = {
     shrines: q.shrines.filter((s) => s.activated).map((s) => s.id),
-    motes: q.moteCount, score: q.score, kills: q.kills,
+    motes: q.moteCount, score: q.score, kills: q.kills, bossKills: q.bossKills || 0,
+    defeatedBosses,
     playtime: Math.floor(q.playtime),
     hp: Math.round(G.player.hp),
     pos: { x: G.player.group.position.x, z: G.player.group.position.z },
@@ -460,9 +577,17 @@ export function loadGame(G) {
         G.player.respawnPoint = { x: rp.x, z: rp.z };
       }
     }
+    if (Array.isArray(data.defeatedBosses) && G.enemies) {
+      for (const e of G.enemies) {
+        if (e.boss && data.defeatedBosses.includes(e.variant)) {
+          e.hp = 0; e.deadT = -1; e.respawnT = -2; e.group.visible = false; e.bar.group.visible = false;
+        }
+      }
+    }
     q.moteCount = data.motes || 0;
     q.score = data.score || 0;
     q.kills = data.kills || 0;
+    q.bossKills = data.bossKills || (Array.isArray(data.defeatedBosses) ? data.defeatedBosses.length : 0);
     q.playtime = data.playtime || 0;
     if (data.hp) G.player.hp = Math.min(G.player.maxHp, data.hp);
     if (data.beacon) {
