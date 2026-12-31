@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 3D & WebGL Demos 统一启动脚本
+# 3D & WebGL Games 统一启动脚本
 # 复用 /Users/chenxiang/Downloads/Git/research-cli/.venv 运行环境
 # 用法：
 #   bash run.sh            # 默认端口 8920
@@ -18,7 +18,9 @@ if [[ ! -x "$PYTHON_BIN" ]]; then
   exit 1
 fi
 
-echo "🚀 Three.js / WebGL Demos Hub → http://127.0.0.1:${PORT}"
+echo "🚀 Three.js / WebGL Games Hub → http://127.0.0.1:${PORT}"
+echo "   ├─ 🐵 云海斗战：齐天纪 V3.0:             http://127.0.0.1:${PORT}/apps/wukong/"
+echo "   ├─ ⚔️ 凌霄战境：天穹觉醒 V2:             http://127.0.0.1:${PORT}/apps/aetherpeak/"
 echo "   ├─ 🏰 AETHER BASTION 3D (深度策略塔防):  http://127.0.0.1:${PORT}/apps/bastion/"
 echo "   ├─ 🌌 Cosmos Lab (7 大宇宙奇观):         http://127.0.0.1:${PORT}/apps/cosmos/"
 echo "   ├─ 🛸 HYPERDRIFT 3D (星轨突袭 3D 游戏):  http://127.0.0.1:${PORT}/apps/hyperdrift/"

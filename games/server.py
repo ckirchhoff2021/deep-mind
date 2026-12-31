@@ -1,9 +1,11 @@
-"""Three.js / WebGL Demos 统一 FastAPI 入口网关。
+"""Three.js / WebGL Games 统一 FastAPI 入口网关。
 
 复用 /Users/chenxiang/Downloads/Git/research-cli/.venv 运行环境，提供：
 - /                  -> 3D Demos Hub 导航门户
 - /apps/cosmos/      -> Cosmos Lab（螺旋星系、引力黑洞与 GPU 粒子奇观）
 - /apps/hyperdrift/  -> HYPERDRIFT 3D（星轨突袭 3D 反重力射击竞速游戏）
+- /apps/aetherpeak/  -> 凌霄战境：天穹觉醒 V2
+- /apps/wukong/      -> 云海斗战：齐天纪 V3.0
 """
 from __future__ import annotations
 
@@ -16,12 +18,14 @@ from apps.cosmos.server import app as cosmos_app
 from apps.hyperdrift.server import app as hyperdrift_app
 from apps.pinball.server import app as pinball_app
 from apps.bastion.server import app as bastion_app
+from apps.aetherpeak.server import app as aetherpeak_app
+from apps.wukong.server import app as wukong_app
 
 ROOT_DIR = Path(__file__).resolve().parent
 STATIC_DIR = ROOT_DIR / "static"
 
 app = FastAPI(
-    title="Three.js & WebGL Demos Hub",
+    title="Three.js & WebGL Games Hub",
     description="High-craft interactive Three.js / WebGL2 showcase & 3D game hub.",
 )
 
@@ -30,12 +34,14 @@ app = FastAPI(
 def health():
     return {
         "ok": True,
-        "hub": "demos",
+        "hub": "games",
         "apps": [
             {"id": "cosmos", "name": "Cosmos Lab", "path": "/apps/cosmos/"},
             {"id": "hyperdrift", "name": "HYPERDRIFT 3D", "path": "/apps/hyperdrift/"},
             {"id": "pinball", "name": "CYBER PINBALL 3D", "path": "/apps/pinball/"},
             {"id": "bastion", "name": "AETHER BASTION 3D", "path": "/apps/bastion/"},
+            {"id": "aetherpeak", "name": "凌霄战境：天穹觉醒 V2", "path": "/apps/aetherpeak/"},
+            {"id": "wukong", "name": "云海斗战：齐天纪 V3.0", "path": "/apps/wukong/"},
         ],
     }
 
@@ -65,8 +71,20 @@ def redirect_bastion():
     return RedirectResponse(url="/apps/bastion/")
 
 
+@app.get("/apps/aetherpeak")
+def redirect_aetherpeak():
+    return RedirectResponse(url="/apps/aetherpeak/")
+
+
+@app.get("/apps/wukong")
+def redirect_wukong():
+    return RedirectResponse(url="/apps/wukong/")
+
+
 app.mount("/apps/cosmos", cosmos_app)
 app.mount("/apps/hyperdrift", hyperdrift_app)
 app.mount("/apps/pinball", pinball_app)
 app.mount("/apps/bastion", bastion_app)
+app.mount("/apps/aetherpeak", aetherpeak_app)
+app.mount("/apps/wukong", wukong_app)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="hub_static")

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WebGL / Three.js 3D Demos Hub</title>
+  <title>WebGL / Three.js 3D Games Hub</title>
   <style>
     :root {
       --bg: #040611;
@@ -125,6 +125,50 @@
     .badge-game { background: rgba(244, 63, 94, 0.26); color: #fecdd3; }
     .badge-pinball { background: rgba(45, 212, 191, 0.24); color: #99f6e4; }
     .badge-bastion { background: rgba(250, 204, 21, 0.28); color: #fef08a; }
+    .badge-aetherpeak { background: rgba(251, 191, 36, 0.24); color: #fde68a; }
+    .badge-wukong { background: rgba(220, 38, 38, 0.28); color: #fecaca; }
+    .standalone-preview {
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+    .standalone-preview::before,
+    .standalone-preview::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(2px);
+      z-index: -1;
+    }
+    .standalone-preview::before {
+      width: 150px;
+      height: 150px;
+      border: 1px solid rgba(255, 222, 140, 0.3);
+      animation: preview-orbit 12s linear infinite;
+    }
+    .standalone-preview::after {
+      width: 90px;
+      height: 90px;
+      background: rgba(250, 204, 21, 0.12);
+      box-shadow: 0 0 60px rgba(250, 204, 21, 0.2);
+    }
+    .preview-wukong {
+      background: radial-gradient(circle at 50% 40%, #502038 0%, #131527 48%, #070a14 100%);
+    }
+    .preview-aetherpeak {
+      background: radial-gradient(circle at 50% 35%, #27496d 0%, #17182d 50%, #070a14 100%);
+    }
+    .preview-symbol {
+      font-size: 76px;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
+      animation: preview-float 3s ease-in-out infinite;
+    }
+    @keyframes preview-float {
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes preview-orbit {
+      to { transform: rotate(360deg); }
+    }
     .card-body {
       padding: 24px 26px 26px;
       display: flex;
@@ -195,13 +239,53 @@
   <main class="wrap">
     <header class="hero">
       <div class="kicker">WebGL2 · Three.js 0.169 · GLSL Shaders</div>
-      <h1>3D Interactive Demos Hub</h1>
+      <h1>3D Interactive Games Hub</h1>
       <p class="subtitle">
-        四款零外部贴图依赖、全程序化着色器与实时物理驱动的高质感 WebGL 应用，直接复用 <code>research-cli</code> FastAPI 运行环境。
+        六款零外部贴图依赖、全程序化着色器与实时物理驱动的高质感 WebGL 应用，直接复用 <code>research-cli</code> FastAPI 运行环境。
       </p>
     </header>
 
     <section class="grid">
+      <a class="card" href="/apps/wukong/">
+        <div class="card-preview standalone-preview preview-wukong">
+          <span class="preview-symbol" aria-hidden="true">🐵</span>
+          <span class="card-badge badge-wukong">原生 WebGL · 3D 动作冒险</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title"><span>☁️ 云海斗战：齐天纪 V3.0</span></div>
+          <p class="card-desc">
+            化身齐天大圣闯荡九重云海，以棍法、闪避与法术迎战群妖和焚天战尊，收集灵珠、组合修行真意并挑战多周目。
+          </p>
+          <div class="tags">
+            <span class="tag">原生 WebGL 渲染</span>
+            <span class="tag">棍法连击</span>
+            <span class="tag">修行三选一</span>
+            <span class="tag">多周目 Boss 战</span>
+          </div>
+          <div class="cta"><span>进入云海斗战</span><span class="arrow">→</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="/apps/aetherpeak/">
+        <div class="card-preview standalone-preview preview-aetherpeak">
+          <span class="preview-symbol" aria-hidden="true">⚔️</span>
+          <span class="card-badge badge-aetherpeak">Three.js · 精雕角色重制版</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title"><span>🏔️ 凌霄战境：天穹觉醒 V2</span></div>
+          <p class="card-desc">
+            登上凌霄古殿展开天穹试炼，运用技能连携、体力管理与终极觉醒击溃敌影，挑战镇岳魔尊与无尽模式。
+          </p>
+          <div class="tags">
+            <span class="tag">Three.js 3D 战斗</span>
+            <span class="tag">技能连携</span>
+            <span class="tag">Boss 试炼</span>
+            <span class="tag">无尽模式</span>
+          </div>
+          <div class="cta"><span>开始天穹试炼</span><span class="arrow">→</span></div>
+        </div>
+      </a>
+
       <a class="card" href="/apps/bastion/">
         <div class="card-preview">
           <canvas id="previewBastion"></canvas>
