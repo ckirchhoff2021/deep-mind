@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>云野纪 · WINDVALE — Low-poly 开放世界冒险</title>
+<style>
+  :root {
+    --gold: #ffd166;
+    --teal: #7ef9ff;
+    --ink: rgba(12, 18, 28, 0.78);
+    --border: rgba(255, 209, 102, 0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0a1220;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    color: #f2f6fa;
+  }
+  #glCanvas { position: fixed; inset: 0; }
+  #glCanvas canvas { display: block; cursor: grab; }
+  #glCanvas canvas:active { cursor: grabbing; }
+
+  /* ---------- 通用屏幕 ---------- */
+  .screen {
+    position: fixed; inset: 0; z-index: 40;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 38%, rgba(20, 34, 54, 0.55) 0%, rgba(6, 10, 18, 0.9) 100%);
+    backdrop-filter: blur(3px);
+    text-align: center;
+  }
+  .screen.show { display: flex; }
+  .game-title {
+    font-size: 64px; font-weight: 900; letter-spacing: 14px;
+    background: linear-gradient(180deg, #fff7dd 20%, var(--gold) 60%, #d98f2b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 44px rgba(255, 209, 102, 0.25);
+    margin-bottom: 6px;
+  }
+  .game-sub {
+    font-size: 15px; letter-spacing: 6px; color: #9fc6d8; margin-bottom: 34px;
+  }
+  .btn {
+    display: inline-block; margin: 7px;
+    padding: 13px 46px; font-size: 17px; letter-spacing: 4px;
+    color: #ffe9b0; background: linear-gradient(180deg, rgba(255,209,102,0.16), rgba(255,209,102,0.05));
+    border: 1px solid var(--border); border-radius: 10px;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn:hover { background: rgba(255, 209, 102, 0.28); box-shadow: 0 0 24px rgba(255, 209, 102, 0.3); transform: translateY(-1px); }
+  .controls-hint {
+    margin-top: 34px; font-size: 13px; line-height: 2.1; color: #8fa8bd; letter-spacing: 1px;
+  }
+  .controls-hint b { color: #d7e6f2; font-weight: 600; }
+  .h2 { font-size: 40px; font-weight: 800; letter-spacing: 8px; margin-bottom: 16px; }
+  .sub-info { color: #9fb6c9; font-size: 15px; line-height: 2; margin-bottom: 26px; letter-spacing: 2px; }
+
+  #loadingScreen {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center;
+    background: #0a1220;
+  }
+  .loading-text { font-size: 18px; letter-spacing: 4px; color: #9fc6d8; animation: pulse 1.4s infinite; text-align: center; line-height: 2; }
+  @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  .panel {
+    background: var(--ink); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; backdrop-filter: blur(6px);
+  }
+  #statusPanel { position: absolute; top: 18px; left: 18px; padding: 12px 16px; width: 240px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .bar-label { font-size: 12px; width: 20px; text-align: center; }
+  .bar { flex: 1; height: 12px; background: rgba(0,0,0,0.5); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 0.15s; }
+  #hpFill { background: linear-gradient(90deg, #ff5a5a, #ff8a5a); width: 100%; }
+  #stFill { background: linear-gradient(90deg, #4dd47a, #a8e05f); width: 100%; }
+
+  #xpFill { background: linear-gradient(90deg, #8a6bff, #c9a8ff); width: 0%; }
+  .bar.thin { height: 7px; }
+  .bar-label.lvl { width: 52px; white-space: nowrap; text-align: left; font-size: 11px; color: #d9c8ff; letter-spacing: 0; }
+  .bar-label.lvl b { margin-left: 2px; font-size: 13px; color: #fff; }
+  .bar.hp { position: relative; }
+  #hpText { position: absolute; inset: 0; text-align: center; font-size: 10px; line-height: 12px; color: #fff; text-shadow: 0 0 3px #000; }
+  #weaponName { margin-top: 6px; font-size: 12px; color: #ffe9b0; letter-spacing: 1px; }
+  #questPanel { position: absolute; bottom: 18px; left: 18px; padding: 12px 18px; max-width: 340px; }
+  #questText { font-size: 15px; letter-spacing: 1px; color: #ffe9b0; }
+  #questSub { margin-top: 6px; font-size: 13px; color: #9fc6d8; display: flex; gap: 16px; }
+
+  #mapPanel {
+    position: absolute; top: 18px; right: 18px; padding: 8px;
+    pointer-events: auto; transition: all 0.2s ease;
+  }
+  #mapPanel.expanded {
+    top: 50%; right: auto; left: 50%; transform: translate(-50%, -50%);
+    padding: 12px; z-index: 35; box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+  }
+  #minimap { width: 176px; height: 176px; border-radius: 8px; display: block; cursor: pointer; }
+  #mapPanel.expanded #minimap { width: 400px; height: 400px; }
+  #mapTools {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 6px; font-size: 11px; color: #9fc6d8; gap: 6px;
+  }
+  .mbtn {
+    padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16); color: #e8f6ff; cursor: pointer;
+    user-select: none; font-size: 11px;
+  }
+  .mbtn:hover { background: rgba(126,249,255,0.18); border-color: var(--accent); }
+  #mapLegend { display: none; margin-top: 6px; font-size: 11px; color: #b8d2e2; text-align: center; }
+  #mapPanel.expanded #mapLegend { display: block; }
+  #timeIcon { position: absolute; top: 234px; right: 26px; font-size: 22px; }
+
+  #bossBar {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    width: 360px; padding: 8px 14px; display: none;
+  }
+  #bossName { font-size: 14px; font-weight: 700; color: #fda4af; letter-spacing: 1px; margin-bottom: 5px; display: flex; justify-content: space-between; }
+  #bossFill { background: linear-gradient(90deg, #be123c, #c084fc); width: 100%; }
+
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 18px; height: 18px; border: 1.5px solid rgba(160, 240, 255, 0.72);
+    border-radius: 50%; pointer-events: none; z-index: 21; display: none;
+  }
+  #crosshair::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px;
+    transform: translate(-50%, -50%); border-radius: 50%; background: #fff;
+  }
+
+  .class-grid {
+    display: flex; gap: 12px; margin: 4px 0 18px; flex-wrap: wrap; justify-content: center;
+  }
+  .class-card {
+    width: 168px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
+    background: rgba(16, 24, 38, 0.75); border: 1px solid rgba(255,255,255,0.16);
+    text-align: left; transition: all 0.16s;
+  }
+  .class-card:hover { border-color: rgba(126,249,255,0.6); transform: translateY(-2px); }
+  .class-card.selected {
+    border-color: var(--accent); background: rgba(45, 90, 120, 0.45);
+    box-shadow: 0 0 18px rgba(126, 249, 255, 0.25);
+  }
+  .class-card .ctitle { font-size: 15px; font-weight: 700; color: #ffe9b0; margin-bottom: 4px; }
+  .class-card .cdesc { font-size: 11px; color: #b8d2e2; line-height: 1.5; }
+
+  #prompt {
+    position: absolute; bottom: 26%; left: 50%; transform: translateX(-50%);
+    padding: 10px 26px; font-size: 16px; letter-spacing: 2px;
+    background: var(--ink); border: 1px solid var(--border); border-radius: 10px;
+    color: #ffe9b0; opacity: 0; transition: opacity 0.2s;
+  }
+  #channelWrap {
+    position: absolute; bottom: 21%; left: 50%; transform: translateX(-50%);
+    width: 220px; height: 10px; background: rgba(0,0,0,0.55);
+    border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  #channelFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), #c5f9ff); }
+
+  #toast {
+    position: absolute; top: 12%; left: 50%; transform: translateX(-50%) translateY(-8px);
+    max-width: 640px; padding: 14px 30px;
+    background: var(--ink); border: 1px solid var(--border); border-radius: 12px;
+    font-size: 16px; letter-spacing: 1.5px; line-height: 1.7; color: #fdf3d7;
+    opacity: 0; transition: all 0.35s;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #vignette {
+    position: fixed; inset: 0; z-index: 15; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(200, 20, 20, 0.55) 100%);
+  }
+  #floatLayer { position: fixed; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }
+  .float-text {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 17px; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    animation: floatUp 0.9s ease-out forwards;
+  }
+  @keyframes floatUp {
+    from { opacity: 1; margin-top: 0; }
+    to { opacity: 0; margin-top: -46px; }
+  }
+  #skillBar {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px;
+  }
+  .skill {
+    position: relative; width: 58px; height: 58px;
+    background: var(--ink); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .skill .key { font-size: 17px; font-weight: 800; color: #ffe9b0; z-index: 2; }
+  .skill .sname { font-size: 9px; color: #9fc6d8; margin-top: 2px; letter-spacing: 1px; z-index: 2; }
+  .skill .cd {
+    position: absolute; left: 0; bottom: 0; width: 100%; height: 0%;
+    background: rgba(8, 12, 20, 0.78); z-index: 1;
+  }
+  #version { position: fixed; bottom: 8px; right: 12px; z-index: 20; font-size: 11px; color: rgba(255,255,255,0.28); letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div id="glCanvas"></div>
+<div id="vignette"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="statusPanel" class="panel">
+    <div class="bar-row"><span class="bar-label">❤</span><div class="bar hp"><div id="hpFill" class="bar-fill"></div><span id="hpText"></span></div></div>
+    <div class="bar-row" id="lvlRow"><span class="bar-label lvl">Lv<b id="lvlNum">1</b></span><div class="bar thin"><div id="xpFill" class="bar-fill"></div></div></div>
+    <div class="bar-row"><span class="bar-label">⚡</span><div class="bar"><div id="stFill" class="bar-fill"></div></div></div>
+    <div id="weaponName">⚔ 旧铁剑 · [Tab]切弓</div>
+  </div>
+  <div id="bossBar" class="panel">
+    <div id="bossName"><span id="bossTitle">☠ 世界首领</span><span id="bossHpText"></span></div>
+    <div class="bar"><div id="bossFill" class="bar-fill"></div></div>
+  </div>
+  <div id="questPanel" class="panel">
+    <div id="questText">唤醒圣殿 0 / 5</div>
+    <div id="questSub"><span id="moteCount">✦ 0</span><span id="scoreText">◈ 0</span></div>
+  </div>
+  <div id="mapPanel" class="panel">
+    <canvas id="minimap" width="176" height="176" title="点击或按 M 放大地图"></canvas>
+    <div id="mapTools">
+      <span><span class="mbtn" id="btnZoomOut">-</span> <span id="mapZoomLbl">1×</span> <span class="mbtn" id="btnZoomIn">+</span></span>
+      <span class="mbtn" id="btnMapExpand">M 放大</span>
+    </div>
+    <div id="mapLegend">○ 圣殿 · ◆ 首领 · ■ 宝箱 · ▲ 自己（淡蓝为视角）</div>
+  </div>
+  <div id="timeIcon">☀</div>
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="channelWrap"><div id="channelFill"></div></div>
+  <div id="skillBar">
+    <div class="skill"><div class="cd" id="cd_whirl"></div><span class="key">Q</span><span class="sname" id="sname_whirl">旋风斩</span></div>
+    <div class="skill"><div class="cd" id="cd_dash"></div><span class="key">K</span><span class="sname" id="sname_dash">疾风突进</span></div>
+    <div class="skill"><div class="cd" id="cd_heal"></div><span class="key">V</span><span class="sname" id="sname_heal">风之祝福</span></div>
+    <div class="skill"><div class="cd" id="cd_slam"></div><span class="key">T</span><span class="sname" id="sname_slam">裂空坠</span></div>
+  </div>
+  <div id="toast"></div>
+</div>
+<div id="floatLayer"></div>
+<div id="version">WINDVALE v1.0 · deep-mind games</div>
+
+<!-- 加载屏 -->
+<div id="loadingScreen"><div class="loading-text">云野纪 · WINDVALE<br>正在唤醒风之谷 …</div></div>
+
+<!-- 标题屏 -->
+<div id="titleScreen" class="screen">
+  <div class="game-title">云野纪</div>
+  <div class="game-sub">W I N D V A L E · Low-poly 开放世界冒险</div>
+  <div class="class-grid" id="classGrid">
+    <div class="class-card selected" data-class="swordsman">
+      <div class="ctitle">⚔ 风行剑士</div>
+      <div class="cdesc">高血量近战爆发，剑术与旋风斩兼备，可随时切弓射空。</div>
+    </div>
+    <div class="class-card" data-class="ranger">
+      <div class="ctitle">🏹 苍穹游侠</div>
+      <div class="cdesc">高移速高体力，弓箭专精（对飞行怪暴击），Q 技能五箭齐发。</div>
+    </div>
+    <div class="class-card" data-class="mage">
+      <div class="ctitle">✦ 星穹法师</div>
+      <div class="cdesc">远程星弹追踪，超大范围奥术技能与陨星坠落，可切换长弓。</div>
+    </div>
+  </div>
+  <div>
+    <span class="btn" id="btnStart">开始冒险</span>
+    <span class="btn" id="btnContinue" style="display:none">继续旅程</span>
+  </div>
+  <div class="controls-hint">
+    <b>WASD / 方向键</b> 移动 · <b>鼠标拖动</b> 视角 · <b>滚轮</b> 缩放<br>
+    <b>空格</b> 跳跃 / 滑翔 · <b>Shift</b> 冲刺 · <b>左键 / J</b> 攻击或射箭 · <b>1 / 2 / Tab</b> 切换剑与弓<br>
+    技能：<b>Q</b> / <b>K(右键)</b> / <b>V</b> / <b>T</b> · <b>E</b> 圣殿与宝箱 · <b>M</b> 放大地图 · <b>L</b> 提灯 · <b>F</b> 存档
+  </div>
+</div>
+
+<!-- 暂停屏 -->
+<div id="pauseScreen" class="screen">
+  <div class="h2">暂停</div>
+  <div class="sub-info">风停在了半空。</div>
+  <div>
+    <span class="btn" id="btnResume">继续</span>
+    <span class="btn" id="btnPauseSave">保存冒险</span>
+  </div>
+</div>
+
+<!-- 死亡屏 -->
+<div id="deathScreen" class="screen">
+  <div class="h2" style="color:#ff8a8a">倒下了</div>
+  <div class="sub-info">风会把你带回最后唤醒的圣殿。</div>
+  <span class="btn" id="btnRespawn">重新站起</span>
+</div>
+
+<!-- 胜利屏 -->
+<div id="victoryScreen" class="screen">
+  <div class="h2" style="background:linear-gradient(180deg,#fff7dd,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent">灯塔已亮</div>
+  <div class="sub-info">
+    五殿苏醒，光束刺破云层 —— 风之谷记住了你的名字。<br>
+    <span id="vStats"></span>
+  </div>
+  <span class="btn" id="btnAgain">再来一次</span>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="static/js/main.js"></script>
+</body>
+</html>

@@ -20,6 +20,7 @@ from apps.pinball.server import app as pinball_app
 from apps.bastion.server import app as bastion_app
 from apps.aetherpeak.server import app as aetherpeak_app
 from apps.wukong.server import app as wukong_app
+from apps.windvale.server import app as windvale_app
 
 ROOT_DIR = Path(__file__).resolve().parent
 STATIC_DIR = ROOT_DIR / "static"
@@ -42,6 +43,7 @@ def health():
             {"id": "bastion", "name": "AETHER BASTION 3D", "path": "/apps/bastion/"},
             {"id": "aetherpeak", "name": "凌霄战境：天穹觉醒 V2", "path": "/apps/aetherpeak/"},
             {"id": "wukong", "name": "云海斗战：齐天纪 V3.0", "path": "/apps/wukong/"},
+            {"id": "windvale", "name": "云野纪 · WINDVALE", "path": "/apps/windvale/"},
         ],
     }
 
@@ -81,10 +83,16 @@ def redirect_wukong():
     return RedirectResponse(url="/apps/wukong/")
 
 
+@app.get("/apps/windvale")
+def redirect_windvale():
+    return RedirectResponse(url="/apps/windvale/")
+
+
 app.mount("/apps/cosmos", cosmos_app)
 app.mount("/apps/hyperdrift", hyperdrift_app)
 app.mount("/apps/pinball", pinball_app)
 app.mount("/apps/bastion", bastion_app)
 app.mount("/apps/aetherpeak", aetherpeak_app)
 app.mount("/apps/wukong", wukong_app)
+app.mount("/apps/windvale", windvale_app)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="hub_static")

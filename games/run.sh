@@ -19,6 +19,7 @@ if [[ ! -x "$PYTHON_BIN" ]]; then
 fi
 
 echo "🚀 Three.js / WebGL Games Hub → http://127.0.0.1:${PORT}"
+echo "   ├─ 🍃 云野纪 · WINDVALE (开放世界冒险):    http://127.0.0.1:${PORT}/apps/windvale/"
 echo "   ├─ 🐵 云海斗战：齐天纪 V3.0:             http://127.0.0.1:${PORT}/apps/wukong/"
 echo "   ├─ ⚔️ 凌霄战境：天穹觉醒 V2:             http://127.0.0.1:${PORT}/apps/aetherpeak/"
 echo "   ├─ 🏰 AETHER BASTION 3D (深度策略塔防):  http://127.0.0.1:${PORT}/apps/bastion/"

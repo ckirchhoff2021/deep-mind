@@ -1,0 +1,560 @@
+/* 云野纪 · WINDVALE — RPG 成长模块
+ * 等级/经验、武器（6 阶，随等级与宝箱解锁）、宝箱（世界固定 + 精英掉落）。
+ */
+import * as THREE from 'three';
+import { terrainHeight, terrainSlope, WATER_LEVEL, WORLD_SIZE } from './world.js';
+import { mat } from './assets.js';
+import { ring, pillar, sparks, hitstop } from './vfx.js';
+
+export const MAX_LEVEL = 20;
+export const xpNeed = (lv) => Math.round(45 * Math.pow(lv, 1.55));
+const hpFor = (lv) => 100 + (lv - 1) * 14;
+const atkFor = (lv) => 1 + (lv - 1) * 0.11;
+
+/* 职业定义（3 职业） */
+export const CLASSES = {
+  swordsman: {
+    id: 'swordsman', name: '风行剑士', icon: '⚔',
+    desc: '攻守均衡 · 剑术与近战爆发，可切换长弓',
+    primaryMode: 'sword',
+    hpMul: 1.15, speedMul: 1.0, staminaMax: 100,
+    swordMul: 1.12, bowMul: 1.0, skillMul: 1.05,
+    tunic: 0x2e7fb8, hood: 0x1f5f8b,
+    skillNames: { whirl: '旋风斩', dash: '疾风突进', heal: '风之祝福', slam: '裂空坠' },
+  },
+  ranger: {
+    id: 'ranger', name: '苍穹游侠', icon: '🏹',
+    desc: '高机动远程 · 弓箭专精，对空额外暴击，箭雨连发',
+    primaryMode: 'bow',
+    hpMul: 0.96, speedMul: 1.16, staminaMax: 130,
+    swordMul: 0.95, bowMul: 1.32, skillMul: 1.05,
+    tunic: 0x2d8a56, hood: 0x1d5c38,
+    skillNames: { whirl: '散射箭雨', dash: '疾风步', heal: '自然复苏', slam: '苍穹箭阵' },
+  },
+  mage: {
+    id: 'mage', name: '星穹法师', icon: '✦',
+    desc: '远程星弹 · 技能范围与伤害极高，可切换长弓',
+    primaryMode: 'staff',
+    hpMul: 0.9, speedMul: 1.04, staminaMax: 115,
+    swordMul: 0.9, bowMul: 1.08, skillMul: 1.32,
+    tunic: 0x623b9c, hood: 0x422370,
+    skillNames: { whirl: '星爆环', dash: '星界闪现', heal: '圣光愈合', slam: '陨星坠落' },
+  },
+};
+
+/* 武器：tier 解锁等级 + 外观 + 伤害加成 */
+export const WEAPONS = [
+  { name: '旧铁剑',   bow: '短木弓',   staff: '学徒木杖', lv: 1,  bonus: 0,  len: 1.00, blade: 0xcfd6dc, glow: null,     guard: 0x6b4a2f, gem: 0x888888 },
+  { name: '精钢长剑', bow: '猎手长弓', staff: '蓝晶法杖', lv: 4,  bonus: 7,  len: 1.15, blade: 0xeef6fb, glow: 0x9fd8ff, guard: 0xc9a24a, gem: 0x4aa8ff },
+  { name: '赤焰之刃', bow: '烈焰反曲', staff: '炽炎权杖', lv: 8,  bonus: 15, len: 1.25, blade: 0xff9a4d, glow: 0xff5a1f, guard: 0x3a2a2a, gem: 0xff3d1f, flame: 0xff7a2f },
+  { name: '寒霜弯月', bow: '寒霜月弓', staff: '霜星圣杖', lv: 12, bonus: 26, len: 1.32, blade: 0xb8f0ff, glow: 0x5cd6ff, guard: 0x7aa8c8, gem: 0xffffff, flame: 0x9fe8ff },
+  { name: '雷霆圣剑', bow: '雷霆神弓', staff: '雷鸣神杖', lv: 16, bonus: 38, len: 1.42, blade: 0xfff3a0, glow: 0xffd23d, guard: 0xffd166, gem: 0xfff3a0, flame: 0xffe36b, wings: true },
+  { name: '苍穹之翼', bow: '苍穹星弓', staff: '星穹权杖', lv: 20, bonus: 54, len: 1.55, blade: 0xe6ccff, glow: 0xb06bff, guard: 0xf2e6ff, gem: 0xff6bd6, flame: 0xd9a8ff, wings: true },
+];
+
+function glowMat(color, opacity) {
+  return new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity, blending: THREE.AdditiveBlending,
+    depthWrite: false, fog: false,
+  });
+}
+
+/** 构造武器模型。局部坐标：握柄在原点，剑身沿 +Y。 */
+export function buildWeapon(tier) {
+  const w = WEAPONS[tier];
+  const g = new THREE.Group();
+  const bladeMat = mat(w.blade, { metalness: 0.7, roughness: 0.25, emissive: w.glow || 0x000000, emissiveIntensity: w.glow ? 0.5 : 0 });
+  const guardMat = mat(w.guard, { metalness: 0.6, roughness: 0.4 });
+  const darkMat = mat(0x2a2230, { roughness: 0.8 });
+
+  const L = w.len;
+  // 握柄 + 缠带
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 6), darkMat);
+  grip.position.y = 0.05; g.add(grip);
+  for (let i = 0; i < 3; i++) {
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.025, 6), guardMat);
+    wrap.position.y = -0.04 + i * 0.09; g.add(wrap);
+  }
+  // 剑首
+  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.065), mat(w.gem, { emissive: w.gem, emissiveIntensity: 0.9 }));
+  pommel.position.y = -0.14; g.add(pommel);
+  // 护手
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.09), guardMat);
+  guard.position.y = 0.22; g.add(guard);
+  for (const s of [-1, 1]) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 4), guardMat);
+    spike.rotation.z = -s * Math.PI / 2; spike.position.set(s * 0.21, 0.22, 0); g.add(spike);
+  }
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.055), mat(w.gem, { emissive: w.gem, emissiveIntensity: 1.2 }));
+  gem.position.set(0, 0.25, 0.05); g.add(gem);
+  // 翼形护手（高阶）
+  if (w.wings) {
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const f = new THREE.Mesh(new THREE.BoxGeometry(0.2 - i * 0.04, 0.025, 0.03), guardMat);
+        f.position.set(s * (0.22 + i * 0.05), 0.3 + i * 0.07, 0);
+        f.rotation.z = s * (0.5 + i * 0.12);
+        g.add(f);
+      }
+    }
+  }
+  // 剑身：主体 + 剑尖 + 血槽
+  const bw = 0.1 + tier * 0.008;
+  const main = new THREE.Mesh(new THREE.BoxGeometry(bw, L * 0.86, 0.028), bladeMat);
+  main.position.y = 0.26 + L * 0.43; g.add(main);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(bw * 0.72, L * 0.2, 4), bladeMat);
+  tip.rotation.y = Math.PI / 4; tip.scale.z = 0.4;
+  tip.position.y = 0.26 + L * 0.86 + L * 0.1; g.add(tip);
+  const fuller = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.22, L * 0.7, 0.034), w.glow ? glowMat(w.glow, 0.9) : darkMat);
+  fuller.position.y = 0.26 + L * 0.4; g.add(fuller);
+
+  // 光晕（高阶）
+  if (w.glow) {
+    const halo = new THREE.Mesh(new THREE.BoxGeometry(bw * 2.1, L * 1.0, 0.09), glowMat(w.glow, 0.22 + tier * 0.03));
+    halo.position.y = 0.26 + L * 0.5; halo.name = 'halo'; g.add(halo);
+  }
+  const tipPoint = new THREE.Object3D();
+  tipPoint.position.y = 0.26 + L; tipPoint.name = 'tip'; g.add(tipPoint);
+
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { tier, tip: tipPoint };
+  return g;
+}
+
+/** 构造弓箭模型（6 阶）：弓臂弯曲 + 弓弦 + 发光箭尖 */
+export function buildBow(tier) {
+  const w = WEAPONS[tier];
+  const g = new THREE.Group();
+  const limbMat = mat(tier === 0 ? 0x8b5a2b : w.blade, {
+    metalness: tier >= 1 ? 0.55 : 0.1, roughness: 0.35,
+    emissive: w.glow || 0x000000, emissiveIntensity: w.glow ? 0.45 : 0,
+  });
+  const gripMat = mat(w.guard, { roughness: 0.7 });
+  const strMat = new THREE.MeshBasicMaterial({ color: w.glow || 0xe2e8f0, transparent: true, opacity: 0.85 });
+
+  // 握把
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.24, 6), gripMat);
+  g.add(grip);
+  // 上下弓臂（折角反曲造型）
+  for (const s of [-1, 1]) {
+    const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.5, 0.06), limbMat);
+    l1.position.set(0, s * 0.34, 0.08);
+    l1.rotation.x = s * 0.32;
+    g.add(l1);
+    const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.42, 0.048), limbMat);
+    l2.position.set(0, s * 0.7, 0.02);
+    l2.rotation.x = -s * 0.38;
+    g.add(l2);
+  }
+  // 弓弦
+  const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.56, 4), strMat);
+  str.position.set(0, 0, -0.07);
+  g.add(str);
+  // 搭在弦上的箭矢
+  const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.95, 5).rotateX(Math.PI / 2), gripMat);
+  arrow.position.set(0, 0.02, 0.34);
+  g.add(arrow);
+  const head = new THREE.Mesh(
+    new THREE.ConeGeometry(0.055, 0.16, 4).rotateX(Math.PI / 2),
+    mat(w.glow || 0xeef6fb, { emissive: w.glow || 0x9fd8ff, emissiveIntensity: 1.0 })
+  );
+  head.position.set(0, 0.02, 0.85);
+  g.add(head);
+
+  if (w.glow) {
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), glowMat(w.glow, 0.32));
+    halo.position.copy(head.position); halo.name = 'halo'; g.add(halo);
+  }
+  const tipPoint = new THREE.Object3D();
+  tipPoint.position.copy(head.position); tipPoint.name = 'tip'; g.add(tipPoint);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { tier, tip: tipPoint };
+  return g;
+}
+
+/** 构造法杖模型（6 阶）：长杖 + 悬浮发光法球 */
+export function buildStaff(tier) {
+  const w = WEAPONS[tier];
+  const g = new THREE.Group();
+  const shaftM = mat(tier === 0 ? 0x6b4a2f : w.guard, { metalness: 0.4, roughness: 0.5 });
+  const orbCol = w.glow || 0x9f7aea;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 1.55, 6), shaftM);
+  shaft.position.y = 0.62; g.add(shaft);
+  const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 12), mat(w.guard, { metalness: 0.7, roughness: 0.3 }));
+  ringM.position.y = 1.48; g.add(ringM);
+  const orb = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.14, 0),
+    mat(orbCol, { emissive: orbCol, emissiveIntensity: 1.6 })
+  );
+  orb.position.y = 1.48; g.add(orb);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), glowMat(orbCol, 0.3));
+  halo.position.y = 1.48; halo.name = 'halo'; g.add(halo);
+  const tipPoint = new THREE.Object3D();
+  tipPoint.position.y = 1.56; tipPoint.name = 'tip'; g.add(tipPoint);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { tier, tip: tipPoint };
+  return g;
+}
+
+/* ---------- 宝箱模型 ---------- */
+const CHEST = {
+  wood: mat(0x8b5a2b, { roughness: 0.8 }),
+  woodDark: mat(0x6b4220, { roughness: 0.9 }),
+  gold: mat(0xe8b948, { metalness: 0.8, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.4 }),
+};
+function buildChest(rare) {
+  const g = new THREE.Group();
+  const gold = rare ? mat(0xb06bff, { metalness: 0.8, roughness: 0.3, emissive: 0x6a2ad0, emissiveIntensity: 0.7 }) : CHEST.gold;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.75), CHEST.wood);
+  base.position.y = 0.275; g.add(base);
+  for (const x of [-0.38, 0.38]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.57, 0.78), gold);
+    band.position.set(x, 0.275, 0); g.add(band);
+  }
+  const lid = new THREE.Group();
+  lid.position.set(0, 0.55, -0.375);                 // 铰链
+  const lidBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.26, 0.75), CHEST.woodDark);
+  lidBox.position.set(0, 0.13, 0.375); lid.add(lidBox);
+  const lidTop = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.65), CHEST.wood);
+  lidTop.position.set(0, 0.29, 0.375); lid.add(lidTop);
+  for (const x of [-0.38, 0.38]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.78), gold);
+    band.position.set(x, 0.17, 0.375); lid.add(band);
+  }
+  g.add(lid);
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.06), gold);
+  lock.position.set(0, 0.55, 0.39); g.add(lock);
+  // 内部光
+  const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.6).rotateX(-Math.PI / 2), glowMat(rare ? 0xd9a8ff : 0xffe08a, 0));
+  inner.position.y = 0.52; g.add(inner);
+  // 远处可见的指引光柱
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.35, 9, 8, 1, true).translate(0, 4.5, 0),
+    glowMat(rare ? 0xc08aff : 0xffd166, 0.22)
+  );
+  beam.material.side = THREE.DoubleSide;
+  g.add(beam);
+  g.traverse((o) => { if (o.isMesh && o !== beam && o !== inner) o.castShadow = true; });
+  return { group: g, lid, inner, beam };
+}
+
+/* ---------- 种子随机（宝箱位置固定，存档才能记住已开启） ---------- */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- 初始化 ---------- */
+export function initRpg(G) {
+  const R = {
+    classId: 'swordsman',
+    weaponMode: 'sword',               // 'sword' | 'bow' | 'staff'
+    level: 1, xp: 0, tier: 0, chestTier: 0,
+    chests: [], weapon: null,
+    tipT: 0,
+  };
+  G.rpg = R;
+  bind(G);
+
+  const rand = rng(20240607);
+  let guard = 0;
+  while (R.chests.length < 26 && guard++ < 9000) {
+    const x = (rand() - 0.5) * (WORLD_SIZE - 120);
+    const z = (rand() - 0.5) * (WORLD_SIZE - 120);
+    const h = terrainHeight(x, z);
+    if (h < WATER_LEVEL + 2 || terrainSlope(x, z) > 0.45) continue;
+    if (Math.hypot(x, z) < 26) continue;                       // 山顶平台留给灯塔
+    if (R.chests.some((c) => Math.hypot(c.x - x, c.z - z) < 55)) continue;
+    const rare = R.chests.length % 5 === 4;                    // 每 5 个一个稀有
+    addChest(G, R.chests.length, x, z, rare);
+  }
+
+  R.recalc(G, true);
+  equipWeapon(G, 0);
+}
+
+/* 按武器类型划分的独立技能组（近战剑 / 远程弓 / 远程法杖） */
+export const WEAPON_SKILLS = {
+  sword: { whirl: '旋风斩',   dash: '疾风突进', heal: '风之祝福', slam: '裂空坠',   tag: '近战' },
+  bow:   { whirl: '散射箭雨', dash: '后跃反击', heal: '自然复苏', slam: '苍穹箭阵', tag: '弓箭' },
+  staff: { whirl: '星爆环',   dash: '星界闪现', heal: '圣光愈合', slam: '陨星坠落', tag: '法术' },
+};
+
+export function syncSkillBar(G) {
+  const mode = G.rpg?.weaponMode || 'sword';
+  const names = WEAPON_SKILLS[mode] || WEAPON_SKILLS.sword;
+  for (const k of ['whirl', 'dash', 'heal', 'slam']) {
+    const el = document.getElementById('sname_' + k);
+    if (el) el.textContent = names[k];
+  }
+  const bar = document.getElementById('skillBar');
+  if (bar) {
+    bar.dataset.mode = mode;
+  }
+}
+
+/** 切换职业：更新属性、外观配色、默认武器与技能名 */
+export function setClass(G, classId, silent = false) {
+  const cls = CLASSES[classId] || CLASSES.swordsman;
+  const R = G.rpg, P = G.player;
+  R.classId = cls.id;
+  R.weaponMode = cls.primaryMode;
+  P.maxStamina = cls.staminaMax;
+  P.stamina = cls.staminaMax;
+  // 给角色上衣与帽兜按职业换色
+  P.group.traverse((o) => {
+    if (!o.isMesh || !o.material || !o.material.color) return;
+    if (o.parent === R.weapon || (R.weapon && o.parent?.parent === R.weapon)) return;
+    const n = (o.name || '').toLowerCase();
+    if (n.includes('hood') || n.includes('hat')) o.material.color.setHex(cls.hood);
+    else if (n.includes('body') || n.includes('tunic') || n.includes('arm')) o.material.color.setHex(cls.tunic);
+  });
+  recalc(G, true);
+  equipWeapon(G, R.tier, false);
+  syncSkillBar(G);
+  if (!silent && G.hud) G.hud.toast(`职业：${cls.icon} ${cls.name}（${cls.desc}）`, 3200);
+}
+
+export function setWeaponMode(G, mode, silent = false) {
+  const R = G.rpg;
+  const cls = CLASSES[R.classId] || CLASSES.swordsman;
+  if (mode === 'primary') mode = cls.primaryMode === 'bow' ? 'sword' : cls.primaryMode;
+  if (R.weaponMode === mode) return;
+  R.weaponMode = mode;
+  equipWeapon(G, R.tier, false);
+  syncSkillBar(G);
+  if (!silent && G.hud) {
+    const tag = WEAPON_SKILLS[mode]?.tag || '';
+    G.hud.toast(`切换【${tag}】${weaponName(G)} · 技能组已切换（1/2/Tab）`, 2000);
+  }
+}
+
+export function toggleWeaponMode(G) {
+  const R = G.rpg;
+  const cls = CLASSES[R.classId] || CLASSES.swordsman;
+  const alt = cls.primaryMode === 'bow' ? 'sword' : 'bow';
+  setWeaponMode(G, R.weaponMode === cls.primaryMode ? alt : cls.primaryMode);
+}
+
+function addChest(G, id, x, z, rare, drop = false) {
+  const R = G.rpg;
+  const { group, lid, inner, beam } = buildChest(rare);
+  const y = terrainHeight(x, z);
+  group.position.set(x, y - 0.03, z);
+  group.rotation.y = Math.random() * Math.PI * 2;
+  G.scene.add(group);
+  const c = { id, x, z, rare, group, lid, inner, beam, opened: false, openT: 0, drop, pos: new THREE.Vector3(x, y, z) };
+  R.chests.push(c);
+  return c;
+}
+
+/** 精英掉落宝箱（不存档） */
+export function spawnDropChest(G, pos) {
+  const c = addChest(G, -1, pos.x, pos.z, true, true);
+  ring(G, c.pos, { color: 0xc08aff, r0: 0.5, r1: 3, life: 0.6 });
+  sparks(G, c.pos.clone().setY(c.pos.y + 1), { color: 0xe0c0ff, n: 16, speed: 4, up: 6 });
+}
+
+/* ---------- 属性与等级 ---------- */
+function recalc(G, healFull) {
+  const R = G.rpg, P = G.player;
+  const w = WEAPONS[R.tier];
+  const cls = CLASSES[R.classId] || CLASSES.swordsman;
+  R.atk = atkFor(R.level);
+  R.weaponBonus = w.bonus;
+  R.speedMul = cls.speedMul;
+  const oldMax = P.maxHp;
+  P.maxHp = Math.round(hpFor(R.level) * cls.hpMul);
+  if (healFull) P.hp = P.maxHp;
+  else if (P.maxHp > oldMax) P.hp += P.maxHp - oldMax;
+}
+function bind(G) {
+  G.rpg.recalc = recalc;
+  G.rpg.dmg = (base, kind = 'sword') => {
+    const cls = CLASSES[G.rpg.classId] || CLASSES.swordsman;
+    const mul = kind === 'bow' ? cls.bowMul : (kind === 'skill' ? cls.skillMul : cls.swordMul);
+    return Math.round((base + G.rpg.weaponBonus) * G.rpg.atk * mul);
+  };
+}
+
+export function gainXp(G, amount, pos) {
+  const R = G.rpg;
+  if (R.level >= MAX_LEVEL) return;
+  R.xp += amount;
+  if (pos) G.hud.floatText(pos, `+${amount} XP`, '#b8a4ff');
+  while (R.level < MAX_LEVEL && R.xp >= xpNeed(R.level)) {
+    R.xp -= xpNeed(R.level);
+    R.level++;
+    onLevelUp(G);
+  }
+  if (R.level >= MAX_LEVEL) R.xp = 0;
+}
+
+function onLevelUp(G) {
+  const R = G.rpg, P = G.player;
+  recalc(G, true);
+  P.stamina = P.maxStamina;
+  const pos = P.group.position;
+  ring(G, pos, { color: 0xffd166, r0: 0.5, r1: 7, life: 0.8 });
+  ring(G, pos, { color: 0xffffff, r0: 0.3, r1: 4.5, life: 0.5, y: 0.4 });
+  pillar(G, pos, { color: 0xffe08a, radius: 1.6, height: 18, life: 1.0, opacity: 0.6 });
+  sparks(G, pos.clone().setY(pos.y + 0.8), { color: 0xffe08a, n: 40, speed: 7, up: 10, life: 1.1 });
+  G.camera3.shake = Math.max(G.camera3.shake, 0.3);
+  hitstop(G, 0.06);
+  G.sfx && G.sfx('beacon');
+  let msg = `升级！Lv.${R.level} · 生命上限 ${P.maxHp} · 攻击 +${Math.round((R.atk - 1) * 100)}%`;
+  // 自动换上更强的武器
+  let t = R.tier;
+  for (let i = WEAPONS.length - 1; i > t; i--) if (R.level >= WEAPONS[i].lv) { t = i; break; }
+  if (t > R.tier) { R.tier = t; equipWeapon(G, t, true); msg += `\n获得武器：${WEAPONS[t].name}`; }
+  G.hud.toast(msg, 4200);
+}
+
+/* ---------- 装备 ---------- */
+export function equipWeapon(G, tier, fancy = false) {
+  const R = G.rpg, P = G.player;
+  R.tier = Math.max(R.tier, tier);
+  tier = R.tier;
+  if (R.weapon && R.weapon.parent) R.weapon.parent.remove(R.weapon);
+  const mode = R.weaponMode || 'sword';
+  const slot = mode === 'bow' ? (P.parts.armL || P.parts.armR || P.group) : (P.parts.armR || P.group);
+  const w = mode === 'bow' ? buildBow(tier) : (mode === 'staff' ? buildStaff(tier) : buildWeapon(tier));
+  const old = P.parts.sword;
+  if (old) old.visible = false;
+  if (mode === 'bow') {
+    w.position.set(0, -0.45, 0.22);
+    w.rotation.set(0, 0, 0);
+  } else {
+    if (old) w.position.copy(old.position);
+    else w.position.set(0, -0.5, 0.1);
+    // 持剑/法杖姿态：尖端朝前上方约 45°
+    w.rotation.set(Math.PI / 4, 0, 0);
+  }
+  slot.add(w);
+  R.weapon = w;
+  R.weaponColor = WEAPONS[tier].glow || WEAPONS[tier].blade;
+  recalc(G, false);
+  if (fancy) {
+    const p = P.group.position.clone().setY(P.group.position.y + 1.2);
+    ring(G, P.group.position, { color: WEAPONS[tier].glow || 0xffffff, r0: 0.3, r1: 3.5, life: 0.6, y: 1.2 });
+    sparks(G, p, { color: WEAPONS[tier].glow || 0xffffff, n: 24, speed: 5, up: 5 });
+  }
+}
+export function weaponName(G) {
+  const w = WEAPONS[G.rpg.tier];
+  const m = G.rpg.weaponMode;
+  return m === 'bow' ? w.bow : (m === 'staff' ? w.staff : w.name);
+}
+
+/* ---------- 每帧 ---------- */
+export function updateRpg(G, dt) {
+  const R = G.rpg, P = G.player;
+  const ppos = P.group.position;
+  const tt = performance.now() * 0.001;
+
+  // 武器光晕脉动 + 高阶武器尖端火花
+  const w = R.weapon;
+  if (w) {
+    const halo = w.getObjectByName('halo');
+    if (halo) halo.material.opacity = (0.2 + R.tier * 0.03) * (0.8 + 0.2 * Math.sin(tt * 6));
+    const def = WEAPONS[R.tier];
+    if (def.flame) {
+      R.tipT -= dt;
+      if (R.tipT <= 0) {
+        R.tipT = 0.07;
+        const wp = new THREE.Vector3();
+        w.userData.tip.getWorldPosition(wp);
+        sparks(G, wp, { color: def.flame, n: 1, speed: 0.8, up: 1.6, life: 0.5, gravity: -1.5, size: 1.2 });
+      }
+    }
+  }
+
+  // 宝箱
+  let near = null, nd = 3.2;
+  for (const c of R.chests) {
+    if (c.opened) {
+      if (c.openT < 1) {
+        c.openT = Math.min(1, c.openT + dt * 2.2);
+        const e = 1 - Math.pow(1 - c.openT, 3);
+        c.lid.rotation.x = -e * 1.9;
+        c.inner.material.opacity = 0.9 * e;
+        c.beam.material.opacity = 0.22 * (1 - e);
+      }
+      continue;
+    }
+    c.beam.material.opacity = 0.18 + Math.sin(tt * 2 + c.x) * 0.06;
+    const d = ppos.distanceTo(c.pos);
+    if (d < nd) { near = c; nd = d; }
+  }
+  if (near && !P.dead) {
+    G.hud.setPrompt('按 E 开启宝箱');
+    if (G.input.usePressed) openChest(G, near);
+  }
+}
+
+function openChest(G, c) {
+  const R = G.rpg, P = G.player, q = G.quest;
+  c.opened = true;
+  c.beam.visible = true;
+  const base = c.pos;
+  const color = c.rare ? 0xc08aff : 0xffd166;
+  ring(G, base, { color, r0: 0.5, r1: 4, life: 0.6 });
+  pillar(G, base, { color, radius: 0.9, height: 10, life: 0.8, opacity: 0.6 });
+  sparks(G, base.clone().setY(base.y + 0.8), { color, n: 30, speed: 6, up: 9, life: 1.0 });
+  G.sfx && G.sfx('activate');
+
+  const lv = R.level;
+  const lines = [];
+  const mote = (c.rare ? 10 : 4) + Math.floor(Math.random() * 5);
+  q.moteCount += mote; q.score += mote * 25;
+  lines.push(`光灵 ×${mote}`);
+  const xp = Math.round((c.rare ? 90 : 45) + lv * (c.rare ? 28 : 14));
+  gainXp(G, xp, base.clone().setY(base.y + 2));
+  lines.push(`经验 +${xp}`);
+
+  const roll = Math.random();
+  if (roll < (c.rare ? 0.45 : 0.4)) {
+    const heal = Math.round(P.maxHp * 0.6);
+    P.hp = Math.min(P.maxHp, P.hp + heal);
+    lines.push(`生命药剂 +${heal}`);
+  }
+  // 武器：稀有箱高概率给下一阶（需不超过 等级阶+1）
+  const maxByLv = WEAPONS.reduce((m, w, i) => (lv + 3 >= w.lv ? i : m), 0);
+  const want = Math.min(maxByLv, R.tier + 1);
+  if (want > R.tier && Math.random() < (c.rare ? 0.55 : 0.12)) {
+    equipWeapon(G, want, true);
+    lines.push(`★ 武器：${WEAPONS[want].name}`);
+  }
+  G.hud.toast(`${c.rare ? '稀有' : ''}宝箱：${lines.join(' · ')}`, 4600);
+}
+
+/* ---------- 存档 ---------- */
+export function serializeRpg(G) {
+  const R = G.rpg;
+  return {
+    classId: R.classId, weaponMode: R.weaponMode,
+    level: R.level, xp: R.xp, tier: R.tier,
+    opened: R.chests.filter((c) => c.opened && c.id >= 0).map((c) => c.id),
+  };
+}
+export function restoreRpg(G, d) {
+  if (!d) return;
+  const R = G.rpg;
+  R.level = Math.min(MAX_LEVEL, Math.max(1, d.level | 0 || 1));
+  R.xp = Math.max(0, d.xp | 0);
+  R.tier = Math.min(WEAPONS.length - 1, Math.max(0, d.tier | 0));
+  for (const c of R.chests) {
+    if (d.opened && d.opened.includes(c.id)) {
+      c.opened = true; c.openT = 1;
+      c.lid.rotation.x = -1.9; c.inner.material.opacity = 0.9; c.beam.material.opacity = 0;
+    }
+  }
+  setClass(G, d.classId || 'swordsman', true);
+  if (d.weaponMode) setWeaponMode(G, d.weaponMode, true);
+}
+
