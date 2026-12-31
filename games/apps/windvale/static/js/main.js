@@ -86,7 +86,7 @@ function setupHud() {
   G.hud = {
     hpFill: $('hpFill'), stFill: $('stFill'), xpFill: $('xpFill'), lvlNum: $('lvlNum'), weaponNameEl: $('weaponName'), hpText: $('hpText'),
     bossBar: $('bossBar'), bossTitle: $('bossTitle'), bossHpText: $('bossHpText'), bossFill: $('bossFill'),
-    crosshair: $('crosshair'),
+    crosshair: $('crosshair'), aimTag: $('aimTag'),
     questText: $('questText'), moteCount: $('moteCount'), scoreText: $('scoreText'),
     timeIcon: $('timeIcon'),
     prompt: $('prompt'), channelWrap: $('channelWrap'), channelFill: $('channelFill'),
@@ -141,9 +141,21 @@ function syncHud(dt) {
     const icon = R.weaponMode === 'bow' ? '🏹' : (R.weaponMode === 'staff' ? '✦' : '⚔');
     h.lvlNum.textContent = R.level >= MAX_LEVEL ? `${R.level} MAX` : R.level;
     h.xpFill.style.width = R.level >= MAX_LEVEL ? '100%' : `${(R.xp / xpNeed(R.level)) * 100}%`;
-    h.weaponNameEl.textContent = `${icon} ${weaponName(G)} · ${cls.name} [Tab切武器]`;
+    h.weaponNameEl.textContent = `${icon} ${weaponName(G)} · ${cls.name} [1/2/3切职业]`;
     h.hpText.textContent = `${Math.ceil(P.hp)}/${P.maxHp}`;
-    if (h.crosshair) h.crosshair.style.display = (R.weaponMode === 'bow' || R.weaponMode === 'staff') ? 'block' : 'none';
+    const ranged = R.weaponMode === 'bow' || R.weaponMode === 'staff';
+    if (h.crosshair) {
+      h.crosshair.style.display = ranged ? 'block' : 'none';
+      h.crosshair.classList.toggle('locked', ranged && !!G.aimLock);
+    }
+    if (h.aimTag) {
+      if (ranged && G.aimLock) {
+        h.aimTag.style.display = 'block';
+        h.aimTag.textContent = `锁定：${G.aimLock.name} · ${G.aimLock.dist}m`;
+      } else {
+        h.aimTag.style.display = 'none';
+      }
+    }
   }
   // 世界首领血条 HUD
   if (h.bossBar) {
@@ -176,6 +188,14 @@ function syncHud(dt) {
   }
 }
 
+let selectedClass = 'swordsman';
+function syncClassCards(cid) {
+  selectedClass = cid;
+  for (const c of document.querySelectorAll('.class-card')) {
+    c.classList.toggle('selected', c.dataset.class === cid);
+  }
+}
+
 /* ---------- 输入 ---------- */
 function setupInput() {
   const inp = G.input;
@@ -195,9 +215,16 @@ function setupInput() {
     if (e.code === 'KeyT') useSkill(G, 'slam');
     if (e.code === 'KeyL') toggleLantern(G);
     if (e.code === 'KeyM') toggleMapExpand(G);
-    if (e.code === 'Tab') { e.preventDefault(); toggleWeaponMode(G); }
-    if (e.code === 'Digit1') setWeaponMode(G, 'primary');
-    if (e.code === 'Digit2') setWeaponMode(G, 'bow');
+    if (e.code === 'Tab' || e.code === 'KeyC') {
+      e.preventDefault();
+      const ids = ['swordsman', 'ranger', 'mage'];
+      const next = ids[(ids.indexOf(G.rpg?.classId || 'swordsman') + 1) % ids.length];
+      setClass(G, next);
+      syncClassCards(next);
+    }
+    if (e.code === 'Digit1') { setClass(G, 'swordsman'); syncClassCards('swordsman'); }
+    if (e.code === 'Digit2') { setClass(G, 'ranger'); syncClassCards('ranger'); }
+    if (e.code === 'Digit3') { setClass(G, 'mage'); syncClassCards('mage'); }
     if (e.code === 'KeyF') { saveGame(G); G.hud.toast('冒险已保存', 1800); }
   });
   addEventListener('keyup', (e) => { inp.keys.delete(e.code); });
@@ -295,13 +322,14 @@ async function boot() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  /* 标题屏职业选择与按钮 */
-  let selectedClass = 'swordsman';
+  /* 标题屏 & 暂停屏职业选择 */
   for (const card of document.querySelectorAll('#classGrid .class-card')) {
+    card.onclick = () => syncClassCards(card.dataset.class);
+  }
+  for (const card of document.querySelectorAll('#pauseClassGrid .class-card')) {
     card.onclick = () => {
-      document.querySelectorAll('#classGrid .class-card').forEach((c) => c.classList.remove('selected'));
-      card.classList.add('selected');
-      selectedClass = card.dataset.class;
+      syncClassCards(card.dataset.class);
+      setClass(G, card.dataset.class);
     };
   }
   document.getElementById('btnStart').onclick = () => { ensureAudio(); startGame(false, selectedClass); };
@@ -335,9 +363,9 @@ async function boot() {
     if (G.state === 'play') {
       updatePlayer(G, dt);
       updateCombat(G, dt);
-      // 攻击事件 → 判定
+      // 攻击事件 → 判定（第三段重劈伤害 +35% 并带轻微顿帧）
       for (let i = G.events.length - 1; i >= 0; i--) {
-        if (G.events[i].type === 'playerAttack') playerAttackHits(G);
+        if (G.events[i].type === 'playerAttack') playerAttackHits(G, G.events[i].heavy);
         G.events.splice(i, 1);
       }
       updateQuests(G, dt);
@@ -366,7 +394,7 @@ function startGame(continueSave, classId = 'swordsman') {
     clearSave();
     setClass(G, classId, true);
     const cls = CLASSES[classId] || CLASSES.swordsman;
-    G.hud.toast(`以「${cls.name}」踏入风之谷 —— 1/2/Tab 切剑与弓 · M 放大地图 · L 开关提灯`, 6200);
+    G.hud.toast(`以「${cls.name}」踏入风之谷 —— 1/2/3 切换职业 · M 放大地图 · L 开关提灯`, 6200);
   }
   G.state = 'play';
 }

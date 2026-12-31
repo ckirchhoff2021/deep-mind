@@ -179,20 +179,24 @@ export function hitstop(G, sec) { G.hitstop = Math.max(G.hitstop || 0, sec); }
 /* ---------- 组合技能特效 ---------- */
 export function fxWhirl(G, pos) {
   const base = pos.clone();
-  ring(G, base, { color: 0x7ef9ff, r0: 1, r1: 6.2, life: 0.5, y: 0.2 });
-  ring(G, base, { color: 0xffffff, r0: 0.5, r1: 5, life: 0.38, y: 1.0, opacity: 0.8 });
-  ring(G, base, { color: 0x3fb4ff, r0: 1.5, r1: 7, life: 0.65, y: 0.1, opacity: 0.6 });
-  // 三道旋转剑气，高度错开
-  for (let i = 0; i < 3; i++) {
-    slashArc(G, base, (i / 3) * Math.PI * 2, {
-      color: i === 1 ? 0xffffff : 0x9ffcff, size: 4.8 + i * 0.5, life: 0.4 + i * 0.05,
-      y: 0.7 + i * 0.55, spin: Math.PI * 2.2,
+  ring(G, base, { color: 0x7ef9ff, r0: 1.0, r1: 7.2, life: 0.55, y: 0.18 });
+  ring(G, base, { color: 0xffffff, r0: 0.5, r1: 5.8, life: 0.4, y: 1.1, opacity: 0.9 });
+  ring(G, base, { color: 0x38bdf8, r0: 1.8, r1: 8.2, life: 0.7, y: 0.1, opacity: 0.65 });
+  ring(G, base, { color: 0xffd166, r0: 0.8, r1: 6.4, life: 0.48, y: 1.8, opacity: 0.7 });
+  // 六道交错倾斜剑气龙卷
+  for (let i = 0; i < 6; i++) {
+    slashArc(G, base, (i / 6) * Math.PI * 2, {
+      color: i % 2 === 0 ? 0x7ef9ff : (i === 5 ? 0xffd166 : 0xffffff),
+      size: 4.8 + (i % 3) * 0.85, life: 0.44 + i * 0.04,
+      y: 0.55 + i * 0.34, spin: (i % 2 === 0 ? 1 : -1) * Math.PI * 2.8,
+      tilt: (i % 2 === 0 ? 0.2 : -0.2),
     });
   }
-  pillar(G, base, { color: 0x7ef9ff, radius: 1.6, height: 7, life: 0.45, opacity: 0.45 });
-  sparks(G, base.clone().setY(base.y + 1), { color: 0xbff7ff, n: 26, speed: 11, up: 3, gravity: 6 });
-  G.camera3.shake = Math.max(G.camera3.shake, 0.25);
-  hitstop(G, 0.05);
+  pillar(G, base, { color: 0x7ef9ff, radius: 2.1, height: 11, life: 0.55, opacity: 0.55 });
+  pillar(G, base, { color: 0xffffff, radius: 0.9, height: 14, life: 0.38, opacity: 0.65 });
+  sparks(G, base.clone().setY(base.y + 1.2), { color: 0xbff7ff, n: 40, speed: 13, up: 6, gravity: 5 });
+  G.camera3.shake = Math.max(G.camera3.shake, 0.35);
+  hitstop(G, 0.06);
 }
 
 export function fxDashStart(G, pos, dir) {
@@ -206,9 +210,13 @@ export function fxDashTrail(G, pos, yaw, dir) {
   if (Math.random() < 0.5) sparks(G, pos.clone().setY(pos.y + 0.8), { color: 0x9fe4ff, n: 3, speed: 2, up: 1.5, life: 0.4, gravity: 2 });
   speedLines(G, pos.clone(), dir, 2);
 }
-export function fxDashEnd(G, pos) {
-  ring(G, pos, { color: 0x7ef9ff, r0: 0.6, r1: 4.5, life: 0.4 });
-  sparks(G, pos.clone().setY(pos.y + 0.5), { color: 0xffffff, n: 12, speed: 7, up: 3 });
+export function fxDashEnd(G, pos, yaw = 0) {
+  ring(G, pos, { color: 0x7ef9ff, r0: 0.6, r1: 5.8, life: 0.45 });
+  ring(G, pos, { color: 0xffffff, r0: 0.3, r1: 3.6, life: 0.28, y: 0.4 });
+  // 终结十字居合斩光
+  slashArc(G, pos, yaw, { color: 0xffffff, size: 4.6, life: 0.28, y: 1.15, spin: 1.6, tilt: 0.35 });
+  slashArc(G, pos, yaw + Math.PI, { color: 0x7ef9ff, size: 4.8, life: 0.3, y: 1.15, spin: -1.6, tilt: -0.35 });
+  sparks(G, pos.clone().setY(pos.y + 0.8), { color: 0xffffff, n: 20, speed: 9, up: 4 });
 }
 
 export function fxHeal(G, pos) {
@@ -225,14 +233,16 @@ export function fxSlamStart(G, pos) {
   sparks(G, pos.clone().setY(pos.y + 0.5), { color: 0xffe08a, n: 16, speed: 5, up: 8, gravity: 10 });
 }
 export function fxSlamLand(G, pos) {
-  ring(G, pos, { color: 0xffd166, r0: 1, r1: 8, life: 0.55, y: 0.15 });
-  ring(G, pos, { color: 0xff7a3d, r0: 0.5, r1: 11, life: 0.8, y: 0.1, opacity: 0.7 });
-  ring(G, pos, { color: 0xffffff, r0: 0.3, r1: 5, life: 0.3, y: 0.3 });
-  pillar(G, pos, { color: 0xffb23e, radius: 2.4, height: 16, life: 0.6, opacity: 0.65 });
-  cracks(G, pos, { n: 12, len: 8 });
-  debris(G, pos.clone().setY(pos.y + 0.4), { n: 14 });
-  sparks(G, pos.clone().setY(pos.y + 0.6), { color: 0xffc94d, n: 36, speed: 12, up: 9 });
-  G.camera3.shake = Math.max(G.camera3.shake, 0.9);
+  ring(G, pos, { color: 0xffd166, r0: 1.0, r1: 9.2, life: 0.58, y: 0.16 });
+  ring(G, pos, { color: 0xff7a3d, r0: 0.6, r1: 12.5, life: 0.85, y: 0.1, opacity: 0.78 });
+  ring(G, pos, { color: 0xffffff, r0: 0.4, r1: 6.2, life: 0.32, y: 0.35 });
+  ring(G, pos, { color: 0x7ef9ff, r0: 1.4, r1: 10.5, life: 0.68, y: 0.6, opacity: 0.55 });
+  pillar(G, pos, { color: 0xffb23e, radius: 2.8, height: 22, life: 0.68, opacity: 0.72 });
+  pillar(G, pos, { color: 0xffffff, radius: 1.1, height: 26, life: 0.42, opacity: 0.8 });
+  cracks(G, pos, { n: 16, len: 10 });
+  debris(G, pos.clone().setY(pos.y + 0.4), { n: 20, speed: 11 });
+  sparks(G, pos.clone().setY(pos.y + 0.6), { color: 0xffc94d, n: 48, speed: 14, up: 11 });
+  G.camera3.shake = Math.max(G.camera3.shake, 1.0);
   hitstop(G, 0.09);
 }
 
@@ -247,18 +257,23 @@ export function updateVfx(G, dt) {
   }
 }
 
-/** 普通攻击剑气：随武器颜色，扫过 ±70° 扇面 */
-export function fxSwing(G, pos, yaw, color = 0xcfe8ff, power = 0) {
+/** 普通攻击剑气：支持三段连击不同倾角与终结宽弧 */
+export function fxSwing(G, pos, yaw, color = 0xcfe8ff, power = 0, combo = 0) {
   const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-  const m = new THREE.Mesh(GEO.arc, addMat(color, 0.9));
-  m.position.set(pos.x + fwd.x * 0.6, pos.y + 1.15, pos.z + fwd.z * 0.6);
+  const m = new THREE.Mesh(GEO.arc, addMat(color, 0.95));
+  m.position.set(pos.x + fwd.x * 0.75, pos.y + 1.15, pos.z + fwd.z * 0.75);
   const base = yaw - Math.PI / 2;
-  m.rotation.set(0.25, base - 0.7, 0);
-  const size = 2.6 + power * 0.25;
-  push(G, m, 0.22, (f, k) => {
-    m.rotation.y = base - 0.7 + 1.4 * (1 - Math.pow(1 - k, 2));
-    const s = size * (0.8 + 0.35 * k);
+  const dirSign = combo === 1 ? -1 : 1;
+  const tilt = combo === 2 ? 0.04 : (combo === 1 ? -0.34 : 0.32);
+  m.rotation.set(tilt, base - 0.8 * dirSign, 0);
+  const size = (combo === 2 ? 3.6 : 2.8) + power * 0.28;
+  push(G, m, combo === 2 ? 0.28 : 0.22, (f, k) => {
+    m.rotation.y = base - 0.8 * dirSign + 1.6 * dirSign * (1 - Math.pow(1 - k, 2));
+    const s = size * (0.85 + 0.38 * k);
     m.scale.set(s, 1, s);
-    m.material.opacity = 0.9 * (1 - k * k);
+    m.material.opacity = 0.95 * (1 - k * k);
   });
+  if (combo === 2) {
+    ring(G, pos.clone().addScaledVector(fwd, 1.4), { color: 0xffffff, r0: 0.4, r1: 3.4, life: 0.26, y: 0.3, opacity: 0.75 });
+  }
 }

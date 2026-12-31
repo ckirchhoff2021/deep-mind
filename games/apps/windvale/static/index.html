@@ -122,13 +122,29 @@
 
   #crosshair {
     position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: 18px; height: 18px; border: 1.5px solid rgba(160, 240, 255, 0.72);
+    width: 24px; height: 24px; border: 1.8px solid rgba(130, 245, 255, 0.85);
     border-radius: 50%; pointer-events: none; z-index: 21; display: none;
+    transition: border-color 0.1s, transform 0.1s;
+  }
+  #crosshair.locked {
+    border-color: #ffd166;
+    box-shadow: 0 0 12px rgba(255, 100, 100, 0.75);
+    transform: translate(-50%, -50%) scale(1.18);
   }
   #crosshair::after {
-    content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px;
+    content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px;
     transform: translate(-50%, -50%); border-radius: 50%; background: #fff;
   }
+  #crosshair.locked::after { background: #ff5252; }
+  #aimTag {
+    position: fixed; left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
+    font-size: 12px; font-weight: 700; color: #ffe98a; letter-spacing: 1px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9); pointer-events: none; z-index: 21; display: none;
+  }
+  #skillBar[data-mode="bow"] .skill { border-color: rgba(138, 255, 193, 0.55); }
+  #skillBar[data-mode="bow"] .skill .key { color: #8affc1; }
+  #skillBar[data-mode="staff"] .skill { border-color: rgba(217, 168, 255, 0.6); }
+  #skillBar[data-mode="staff"] .skill .key { color: #e9d5ff; }
 
   .class-grid {
     display: flex; gap: 12px; margin: 4px 0 18px; flex-wrap: wrap; justify-content: center;
@@ -212,7 +228,7 @@
     <div class="bar-row"><span class="bar-label">❤</span><div class="bar hp"><div id="hpFill" class="bar-fill"></div><span id="hpText"></span></div></div>
     <div class="bar-row" id="lvlRow"><span class="bar-label lvl">Lv<b id="lvlNum">1</b></span><div class="bar thin"><div id="xpFill" class="bar-fill"></div></div></div>
     <div class="bar-row"><span class="bar-label">⚡</span><div class="bar"><div id="stFill" class="bar-fill"></div></div></div>
-    <div id="weaponName">⚔ 旧铁剑 · [Tab]切弓</div>
+    <div id="weaponName">⚔ 旧铁剑 · [1/2/3]切职业</div>
   </div>
   <div id="bossBar" class="panel">
     <div id="bossName"><span id="bossTitle">☠ 世界首领</span><span id="bossHpText"></span></div>
@@ -232,6 +248,7 @@
   </div>
   <div id="timeIcon">☀</div>
   <div id="crosshair"></div>
+  <div id="aimTag"></div>
   <div id="prompt"></div>
   <div id="channelWrap"><div id="channelFill"></div></div>
   <div id="skillBar">
@@ -255,15 +272,15 @@
   <div class="class-grid" id="classGrid">
     <div class="class-card selected" data-class="swordsman">
       <div class="ctitle">⚔ 风行剑士</div>
-      <div class="cdesc">高血量近战爆发，剑术与旋风斩兼备，可随时切弓射空。</div>
+      <div class="cdesc">纯正近战剑圣 · 三连重斩、剑气龙卷、残影居合、天降裂空坠。</div>
     </div>
     <div class="class-card" data-class="ranger">
       <div class="ctitle">🏹 苍穹游侠</div>
-      <div class="cdesc">高移速高体力，弓箭专精（对飞行怪暴击），Q 技能五箭齐发。</div>
+      <div class="cdesc">羽帽箭袋披风 · 专精长弓、连珠穿云、冰霜陷阱、猎鹰疾步、万箭齐发。</div>
     </div>
     <div class="class-card" data-class="mage">
       <div class="ctitle">✦ 星穹法师</div>
-      <div class="cdesc">远程星弹追踪，超大范围奥术技能与陨星坠落，可切换长弓。</div>
+      <div class="cdesc">星环巫师长袍 · 专精法杖、追踪奥术飞弹、星界瞬移、星辰护盾、黑洞陨星。</div>
     </div>
   </div>
   <div>
@@ -272,15 +289,29 @@
   </div>
   <div class="controls-hint">
     <b>WASD / 方向键</b> 移动 · <b>鼠标拖动</b> 视角 · <b>滚轮</b> 缩放<br>
-    <b>空格</b> 跳跃 / 滑翔 · <b>Shift</b> 冲刺 · <b>左键 / J</b> 攻击或射箭 · <b>1 / 2 / Tab</b> 切换剑与弓<br>
+    <b>空格</b> 跳跃 / 滑翔 · <b>Shift</b> 冲刺 · <b>左键 / J</b> 攻击 · <b>1 / 2 / 3 / Tab</b> 切换职业<br>
     技能：<b>Q</b> / <b>K(右键)</b> / <b>V</b> / <b>T</b> · <b>E</b> 圣殿与宝箱 · <b>M</b> 放大地图 · <b>L</b> 提灯 · <b>F</b> 存档
   </div>
 </div>
 
 <!-- 暂停屏 -->
 <div id="pauseScreen" class="screen">
-  <div class="h2">暂停</div>
-  <div class="sub-info">风停在了半空。</div>
+  <div class="h2">暂停 · 切换职业</div>
+  <div class="sub-info">一职业一专精（游戏中按 <b>1/2/3</b> 或 <b>Tab/C</b> 随时切换职业）</div>
+  <div class="class-grid" id="pauseClassGrid">
+    <div class="class-card selected" data-class="swordsman">
+      <div class="ctitle">⚔ 风行剑士</div>
+      <div class="cdesc">高血量近战爆发，剑术与旋风斩兼备。</div>
+    </div>
+    <div class="class-card" data-class="ranger">
+      <div class="ctitle">🏹 苍穹游侠</div>
+      <div class="cdesc">羽帽箭袋披风 · 连珠穿云、冰霜陷阱、猎鹰疾步、持续箭雨。</div>
+    </div>
+    <div class="class-card" data-class="mage">
+      <div class="ctitle">✦ 星穹法师</div>
+      <div class="cdesc">星环法袍 · 追踪飞弹、星界瞬移、星辰护盾、黑洞陨星。</div>
+    </div>
+  </div>
   <div>
     <span class="btn" id="btnResume">继续</span>
     <span class="btn" id="btnPauseSave">保存冒险</span>

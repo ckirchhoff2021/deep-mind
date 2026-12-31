@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { terrainHeight, terrainSlope, WATER_LEVEL, WORLD_SIZE } from './world.js';
 import { mat } from './assets.js';
+import { swapHeroModel } from './player.js';
 import { ring, pillar, sparks, hitstop } from './vfx.js';
 
 export const MAX_LEVEL = 20;
@@ -15,10 +16,10 @@ const atkFor = (lv) => 1 + (lv - 1) * 0.11;
 export const CLASSES = {
   swordsman: {
     id: 'swordsman', name: '风行剑士', icon: '⚔',
-    desc: '攻守均衡 · 剑术与近战爆发，可切换长弓',
+    desc: '纯正近战剑圣 · 三连斩、剑气龙卷、残影居合、天降裂空坠',
     primaryMode: 'sword',
-    hpMul: 1.15, speedMul: 1.0, staminaMax: 100,
-    swordMul: 1.12, bowMul: 1.0, skillMul: 1.05,
+    hpMul: 1.2, speedMul: 1.0, staminaMax: 100,
+    swordMul: 1.18, bowMul: 1.0, skillMul: 1.1,
     tunic: 0x2e7fb8, hood: 0x1f5f8b,
     skillNames: { whirl: '旋风斩', dash: '疾风突进', heal: '风之祝福', slam: '裂空坠' },
   },
@@ -121,7 +122,7 @@ export function buildWeapon(tier) {
   return g;
 }
 
-/** 构造弓箭模型（6 阶）：弓臂弯曲 + 弓弦 + 发光箭尖 */
+/** 构造弓箭模型（6 阶）：可弯曲上下弓臂 + 两段 V 形可拉动弓弦 + 发光搭弦箭 */
 export function buildBow(tier) {
   const w = WEAPONS[tier];
   const g = new THREE.Group();
@@ -130,36 +131,54 @@ export function buildBow(tier) {
     emissive: w.glow || 0x000000, emissiveIntensity: w.glow ? 0.45 : 0,
   });
   const gripMat = mat(w.guard, { roughness: 0.7 });
-  const strMat = new THREE.MeshBasicMaterial({ color: w.glow || 0xe2e8f0, transparent: true, opacity: 0.85 });
+  const strMat = new THREE.MeshBasicMaterial({ color: w.glow || 0xf8fafc, transparent: true, opacity: 0.95 });
 
   // 握把
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.24, 6), gripMat);
   g.add(grip);
-  // 上下弓臂（折角反曲造型）
-  for (const s of [-1, 1]) {
-    const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.5, 0.06), limbMat);
-    l1.position.set(0, s * 0.34, 0.08);
+
+  // 可随拉弓弯曲的上下弓臂组
+  const mkLimb = (s) => {
+    const lg = new THREE.Group();
+    lg.position.set(0, s * 0.12, 0.02);
+    const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.52, 0.062), limbMat);
+    l1.position.set(0, s * 0.24, 0.06);
     l1.rotation.x = s * 0.32;
-    g.add(l1);
-    const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.42, 0.048), limbMat);
-    l2.position.set(0, s * 0.7, 0.02);
+    const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.44, 0.05), limbMat);
+    l2.position.set(0, s * 0.62, 0.0);
     l2.rotation.x = -s * 0.38;
-    g.add(l2);
-  }
-  // 弓弦
-  const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.56, 4), strMat);
-  str.position.set(0, 0, -0.07);
-  g.add(str);
-  // 搭在弦上的箭矢
-  const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.95, 5).rotateX(Math.PI / 2), gripMat);
-  arrow.position.set(0, 0.02, 0.34);
-  g.add(arrow);
+    lg.add(l1, l2);
+    return lg;
+  };
+  const limbTop = mkLimb(1); limbTop.name = 'limbTop';
+  const limbBot = mkLimb(-1); limbBot.name = 'limbBot';
+  g.add(limbTop, limbBot);
+
+  // 两段式弓弦（拉弓时向后折成醒目 V 形）
+  const strTop = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.84, 4).translate(0, -0.42, 0), strMat);
+  strTop.position.set(0, 0.84, -0.08); strTop.name = 'strTop';
+  const strBot = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.84, 4).translate(0, 0.42, 0), strMat);
+  strBot.position.set(0, -0.84, -0.08); strBot.name = 'strBot';
+  g.add(strTop, strBot);
+
+  // 搭在弦上的发光长箭 + 蓄力光环
+  const nocked = new THREE.Group();
+  nocked.name = 'nockedArrow';
+  const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.25, 5).rotateX(Math.PI / 2), mat(0xf1e5c8));
+  arrow.position.set(0, 0.02, 0.42);
   const head = new THREE.Mesh(
-    new THREE.ConeGeometry(0.055, 0.16, 4).rotateX(Math.PI / 2),
-    mat(w.glow || 0xeef6fb, { emissive: w.glow || 0x9fd8ff, emissiveIntensity: 1.0 })
+    new THREE.ConeGeometry(0.06, 0.22, 4).rotateX(Math.PI / 2),
+    mat(w.glow || 0x7ef9ff, { emissive: w.glow || 0x7ef9ff, emissiveIntensity: 1.6 })
   );
-  head.position.set(0, 0.02, 0.85);
-  g.add(head);
+  head.position.set(0, 0.02, 1.08);
+  const chargeRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.12, 0.18, 16),
+    glowMat(w.glow || 0x7ef9ff, 0)
+  );
+  chargeRing.position.set(0, 0.02, 0.92);
+  chargeRing.name = 'chargeRing';
+  nocked.add(arrow, head, chargeRing);
+  g.add(nocked);
 
   if (w.glow) {
     const halo = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), glowMat(w.glow, 0.32));
@@ -281,8 +300,8 @@ export function initRpg(G) {
 /* 按武器类型划分的独立技能组（近战剑 / 远程弓 / 远程法杖） */
 export const WEAPON_SKILLS = {
   sword: { whirl: '旋风斩',   dash: '疾风突进', heal: '风之祝福', slam: '裂空坠',   tag: '近战' },
-  bow:   { whirl: '散射箭雨', dash: '后跃反击', heal: '自然复苏', slam: '苍穹箭阵', tag: '弓箭' },
-  staff: { whirl: '星爆环',   dash: '星界闪现', heal: '圣光愈合', slam: '陨星坠落', tag: '法术' },
+  bow:   { whirl: '连珠穿云', dash: '冰霜陷阱', heal: '猎鹰疾步', slam: '万箭齐发', tag: '弓箭' },
+  staff: { whirl: '奥术飞弹', dash: '星界瞬移', heal: '星辰护盾', slam: '黑洞陨星', tag: '法术' },
 };
 
 export function syncSkillBar(G) {
@@ -298,7 +317,7 @@ export function syncSkillBar(G) {
   }
 }
 
-/** 切换职业：更新属性、外观配色、默认武器与技能名 */
+/** 切换职业：热替换独立职业 3D 建模、属性、默认武器与技能组 */
 export function setClass(G, classId, silent = false) {
   const cls = CLASSES[classId] || CLASSES.swordsman;
   const R = G.rpg, P = G.player;
@@ -306,14 +325,8 @@ export function setClass(G, classId, silent = false) {
   R.weaponMode = cls.primaryMode;
   P.maxStamina = cls.staminaMax;
   P.stamina = cls.staminaMax;
-  // 给角色上衣与帽兜按职业换色
-  P.group.traverse((o) => {
-    if (!o.isMesh || !o.material || !o.material.color) return;
-    if (o.parent === R.weapon || (R.weapon && o.parent?.parent === R.weapon)) return;
-    const n = (o.name || '').toLowerCase();
-    if (n.includes('hood') || n.includes('hat')) o.material.color.setHex(cls.hood);
-    else if (n.includes('body') || n.includes('tunic') || n.includes('arm')) o.material.color.setHex(cls.tunic);
-  });
+  // 切换该职业的独立 3D 角色建模
+  swapHeroModel(G, cls.id);
   recalc(G, true);
   equipWeapon(G, R.tier, false);
   syncSkillBar(G);
@@ -427,8 +440,9 @@ export function equipWeapon(G, tier, fancy = false) {
   const old = P.parts.sword;
   if (old) old.visible = false;
   if (mode === 'bow') {
-    w.position.set(0, -0.45, 0.22);
-    w.rotation.set(0, 0, 0);
+    // 挂在左手：当左手前举（rotation.x ≈ -PI/2）时，弓身竖直朝前、箭尖正对目标
+    w.position.set(0, -0.48, 0.06);
+    w.rotation.set(Math.PI / 2, 0, 0);
   } else {
     if (old) w.position.copy(old.position);
     else w.position.set(0, -0.5, 0.1);
@@ -555,6 +569,5 @@ export function restoreRpg(G, d) {
     }
   }
   setClass(G, d.classId || 'swordsman', true);
-  if (d.weaponMode) setWeaponMode(G, d.weaponMode, true);
 }
 

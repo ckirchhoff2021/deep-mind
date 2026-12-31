@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { buildHero } from './assets.js';
 import { terrainHeight, terrainSlope, WATER_LEVEL } from './world.js';
-import { damageEnemy, firePlayerProjectile } from './combat.js';
-import { CLASSES } from './rpg.js';
-import { fxSwing, fxWhirl, fxDashStart, fxDashTrail, fxDashEnd, fxHeal, fxSlamStart, fxSlamLand } from './vfx.js';
+import { damageEnemy, firePlayerProjectile, spawnFrostTrap, spawnArrowRain, spawnMeteorBlackhole } from './combat.js';
+import { WEAPON_SKILLS } from './rpg.js';
+import { fxSwing, fxWhirl, fxDashStart, fxDashTrail, fxDashEnd, fxHeal, fxSlamStart, fxSlamLand, ring, sparks } from './vfx.js';
 
 const GRAVITY = 30;
 const WALK = 8.2, SPRINT = 13.5;
@@ -53,9 +53,24 @@ export function initPlayer(G) {
   const lantern = buildLantern();
   group.add(lantern.group);
 
+  // 星辰护盾球（法师 V 技能特效）
+  const shieldMesh = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.35, 1),
+    new THREE.MeshBasicMaterial({
+      color: 0xc084fc, wireframe: true, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    })
+  );
+  shieldMesh.position.y = 1.05;
+  shieldMesh.visible = false;
+  group.add(shieldMesh);
+
   G.player = {
     blob, wings, wingK: 0,
     lantern, lanternAuto: true, lanternOn: false, lanternK: 0,
+    shieldMesh, shieldT: 0, shieldTick: 0,
+    hawkT: 0, burstQ: 0, burstTick: 0, combo: 0, comboT: 0,
+    bowDrawT: -1, bowPending: null,
     group, parts,
     vel: new THREE.Vector3(),
     yaw: 0,
@@ -196,58 +211,156 @@ export function updateCamera(G, dt) {
   G.camera.lookAt(p.x, p.y + 1.5, p.z);
 }
 
-/* ---------- 技能 ---------- */
+export function swapHeroModel(G, classId) {
+  const P = G.player;
+  const old = P.group;
+  const pos = old.position.clone();
+  const rotY = old.rotation.y;
+  const { group, parts } = buildHero(classId);
+  group.position.copy(pos);
+  group.rotation.y = rotY;
+  // 迁移挂件：翅膀、提灯、星辰护盾
+  group.add(P.wings.group, P.lantern.group, P.shieldMesh);
+  G.scene.remove(old);
+  G.scene.add(group);
+  P.group = group;
+  P.parts = parts;
+  P.bowDrawT = -1;
+  P.bowPending = null;
+}
+
+/* ---------- 技能（近战剑术 / 远程弓箭 / 远程法术 三套完全独立机制） ---------- */
 export function useSkill(G, kind) {
   const P = G.player;
   if (P.dead || G.state !== 'play') return;
   if (P.cds[kind] > 0) return;
   const pos = P.group.position;
-  const clsId = G.rpg?.classId || 'swordsman';
-  const cls = CLASSES[clsId] || CLASSES.swordsman;
+  const mode = G.rpg?.weaponMode || 'sword';
+  const names = WEAPON_SKILLS[mode] || WEAPON_SKILLS.sword;
+
   if (kind === 'whirl') {
-    P.cds.whirl = SKILLS.whirl.max;
-    if (clsId === 'ranger') {
-      // 游侠 Q：扇形 5 箭齐发
-      for (const a of [-0.3, -0.15, 0, 0.15, 0.3]) {
-        firePlayerProjectile(G, { kind: 'arrow', yawOffset: a, dmgMul: 1.1 });
+    if (mode === 'bow') {
+      // 弓箭 Q：连珠穿透箭（极速 3 连发可穿透一整排敌人的黄金穿云箭）
+      P.cds.whirl = 4.5;
+      P.burstQ = 3;
+      P.burstTick = 0;
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '连珠穿云箭!', '#ffd166');
+    } else if (mode === 'staff') {
+      // 法杖 Q：奥术飞弹（释放 5 枚自动拐弯追踪敌人的星弹）
+      P.cds.whirl = 5.0;
+      for (const a of [-0.55, -0.28, 0, 0.28, 0.55]) {
+        firePlayerProjectile(G, { kind: 'bolt', yawOffset: a, dmgMul: 0.95, homing: true, colorOverride: 0xc084fc });
       }
-      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '散射箭雨!', '#8affc1');
-      G.sfx && G.sfx('bow');
+      ring(G, pos, { color: 0xc084fc, r0: 0.6, r1: 3.8, life: 0.45, y: 1.1 });
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '奥术飞弹 ×5', '#e9d5ff');
+      G.sfx && G.sfx('bolt');
     } else {
+      // 剑术 Q：近身 360° 旋风斩
+      P.cds.whirl = SKILLS.whirl.max;
       P.spinT = 0.45;
-      const rad = clsId === 'mage' ? 7.8 : 5.8;
-      const dmg = clsId === 'mage' ? 82 : 70;
-      const n = G.combat.aoeAttack(G, pos, rad, dmg);
+      const n = G.combat.aoeAttack(G, pos, 5.8, 72);
       fxWhirl(G, pos);
-      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), `${cls.skillNames.whirl} ×${n}`, clsId === 'mage' ? '#d9a8ff' : '#7ef9ff');
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), `${names.whirl} ×${n}`, '#7ef9ff');
       G.sfx && G.sfx('whirl');
     }
   } else if (kind === 'dash') {
-    P.cds.dash = SKILLS.dash.max;
-    P.dashT = 0.3;
-    const dir = new THREE.Vector3(Math.sin(P.yaw), 0, Math.cos(P.yaw));
-    P.dashDir.copy(dir);
-    P.dashHit = new Set();
-    P.dashTrailT = 0;
-    fxDashStart(G, pos, dir);
-    P.vel.y = Math.max(P.vel.y, 0);
-    P.hurtCd = Math.max(P.hurtCd, 0.45); // 突进无敌帧
-    G.sfx && G.sfx('dash');
+    const fwd = new THREE.Vector3(Math.sin(P.yaw), 0, Math.cos(P.yaw));
+    if (mode === 'bow') {
+      // 弓箭 K：后跃冰霜陷阱（原地布下冰冻陷阱 + 后跃拉开安全距离）
+      P.cds.dash = 5.0;
+      spawnFrostTrap(G, pos);
+      const camFwd = new THREE.Vector3(-Math.sin(G.camera3.yaw), 0, -Math.cos(G.camera3.yaw)).normalize();
+      P.dashDir.copy(camFwd).negate();
+      P.dashT = 0.28;
+      P.vel.y = 7.2;
+      P.onGround = false;
+      P.hurtCd = Math.max(P.hurtCd, 0.55);
+      P.dashHit = new Set(); P.dashTrailT = 0;
+      fxDashStart(G, pos, P.dashDir);
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '后跃·冰霜陷阱', '#67e8f9');
+      G.sfx && G.sfx('dash');
+    } else if (mode === 'staff') {
+      // 法杖 K：星界瞬移 + 冰霜新星（瞬间闪烁 11 米，起点与落点双冰环冻伤减速）
+      P.cds.dash = 4.5;
+      const camFwd = new THREE.Vector3(-Math.sin(G.camera3.yaw), 0, -Math.cos(G.camera3.yaw)).normalize();
+      const burstNova = (pt) => {
+        ring(G, pt, { color: 0x93c5fd, r0: 0.4, r1: 5.2, life: 0.5, y: 0.25 });
+        sparks(G, pt.clone().setY(pt.y + 1), { color: 0xc084fc, n: 18, speed: 8, up: 4 });
+        for (const e of G.enemies) {
+          if (!e.group.visible || e.deadT >= 0) continue;
+          if (Math.hypot(e.group.position.x - pt.x, e.group.position.z - pt.z) < 5.2) {
+            e.slowT = 2.6;
+            damageEnemy(G, e, G.rpg ? G.rpg.dmg(46, 'skill') : 46, camFwd);
+          }
+        }
+      };
+      burstNova(pos.clone());
+      const nx = Math.max(-BOUND, Math.min(BOUND, pos.x + camFwd.x * 11.5));
+      const nz = Math.max(-BOUND, Math.min(BOUND, pos.z + camFwd.z * 11.5));
+      pos.set(nx, Math.max(terrainHeight(nx, nz), WATER_LEVEL - 0.5) + 0.15, nz);
+      burstNova(pos.clone());
+      P.hurtCd = Math.max(P.hurtCd, 0.55);
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '星界瞬移!', '#c084fc');
+      G.sfx && G.sfx('bolt');
+    } else {
+      // 剑术 K：疾风突进斩
+      P.cds.dash = SKILLS.dash.max;
+      P.dashT = 0.3;
+      P.dashDir.copy(fwd);
+      P.vel.y = Math.max(P.vel.y, 0);
+      P.dashHit = new Set(); P.dashTrailT = 0;
+      fxDashStart(G, pos, P.dashDir);
+      P.hurtCd = Math.max(P.hurtCd, 0.48);
+      G.sfx && G.sfx('dash');
+    }
   } else if (kind === 'heal') {
-    P.cds.heal = SKILLS.heal.max;
-    const healAmt = Math.max(40, Math.round(P.maxHp * 0.42));
-    P.hp = Math.min(P.maxHp, P.hp + healAmt);
-    G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), `+${healAmt} ❤`, '#8affc1');
-    fxHeal(G, pos);
-    G.sfx && G.sfx('heal');
+    if (mode === 'bow') {
+      // 弓箭 V：猎鹰疾步（6 秒极速连射 + 移速提升 + 回复生命与满体力）
+      P.cds.heal = 16;
+      P.hawkT = 6.0;
+      const healAmt = Math.round(P.maxHp * 0.25);
+      P.hp = Math.min(P.maxHp, P.hp + healAmt);
+      P.stamina = P.maxStamina;
+      ring(G, pos, { color: 0x34d399, r0: 0.5, r1: 4.5, life: 0.6, y: 0.2 });
+      sparks(G, pos.clone().setY(pos.y + 1), { color: 0x8affc1, n: 22, speed: 6, up: 7 });
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.3, 0)), '猎鹰疾步! 射速×2', '#8affc1');
+      G.sfx && G.sfx('heal');
+    } else if (mode === 'staff') {
+      // 法杖 V：星辰护盾（8 秒减伤 60% + 周围星火灼烧 + 持续缓回）
+      P.cds.heal = 16;
+      P.shieldT = 8.0;
+      P.shieldTick = 0;
+      ring(G, pos, { color: 0xc084fc, r0: 0.5, r1: 4.2, life: 0.6, y: 0.3 });
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.3, 0)), '星辰护盾展开!', '#e9d5ff');
+      G.sfx && G.sfx('heal');
+    } else {
+      // 剑术 V：风之祝福（大额瞬回）
+      P.cds.heal = SKILLS.heal.max;
+      const healAmt = Math.max(45, Math.round(P.maxHp * 0.45));
+      P.hp = Math.min(P.maxHp, P.hp + healAmt);
+      G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.2, 0)), `+${healAmt} ❤`, '#8affc1');
+      fxHeal(G, pos);
+      G.sfx && G.sfx('heal');
+    }
   } else if (kind === 'slam') {
-    if (!P.onGround) return;
-    P.cds.slam = SKILLS.slam.max;
-    P.vel.y = 15;
-    P.onGround = false;
-    P.slamming = true;
-    fxSlamStart(G, pos);
-    G.sfx && G.sfx('jump');
+    if (mode === 'bow') {
+      // 弓箭 T：万箭齐发（持续 3 秒的实体箭雨领域）
+      P.cds.slam = 12;
+      spawnArrowRain(G);
+    } else if (mode === 'staff') {
+      // 法杖 T：重力奇点 + 陨星天降（黑洞聚怪 + 巨型陨石轰炸）
+      P.cds.slam = 14;
+      spawnMeteorBlackhole(G);
+    } else {
+      // 剑术 T：裂空坠
+      if (!P.onGround) return;
+      P.cds.slam = SKILLS.slam.max;
+      P.vel.y = 15;
+      P.onGround = false;
+      P.slamming = true;
+      fxSlamStart(G, pos);
+      G.sfx && G.sfx('jump');
+    }
   }
 }
 
@@ -276,7 +389,7 @@ export function updatePlayer(G, dt) {
   const wantSprint = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight');
   const sprinting = wantSprint && moving && P.stamina > 1 && P.onGround;
   if (sprinting) P.stamina = Math.max(0, P.stamina - 16 * dt);
-  const speed = (sprinting ? SPRINT : WALK) * (G.rpg?.speedMul || 1);
+  const speed = (sprinting ? SPRINT : WALK) * (G.rpg?.speedMul || 1) * (P.hawkT > 0 ? 1.32 : 1);
 
   /* ---- 水平速度 ---- */
   const accel = P.onGround ? 46 : 20;
@@ -300,7 +413,7 @@ export function updatePlayer(G, dt) {
         G.camera3.shake = Math.max(G.camera3.shake, 0.3);
       }
     }
-    if (P.dashT <= 0) fxDashEnd(G, P.group.position);
+    if (P.dashT <= 0) fxDashEnd(G, P.group.position, P.yaw);
   } else {
     const hv = Math.hypot(P.vel.x, P.vel.z);
     if (hv > speed) { P.vel.x *= speed / hv; P.vel.z *= speed / hv; }
@@ -374,15 +487,11 @@ export function updatePlayer(G, dt) {
     pos.y = floor;
     if ((!wasGround && P.airT > 0.3 && P.vel.y < -6) || P.slamming) {
       if (P.slamming) {
-        // 裂空坠 / 陨星坠落 / 苍穹箭阵 落地范围伤害
+        // 近战裂空坠落地范围伤害
         P.slamming = false;
-        const clsId = G.rpg?.classId || 'swordsman';
-        const cls = CLASSES[clsId] || CLASSES.swordsman;
-        const rad = clsId === 'mage' ? 9.5 : (clsId === 'ranger' ? 8.5 : 7.5);
-        const dmg = clsId === 'mage' ? 105 : 90;
-        const n = G.combat.aoeAttack(G, pos, rad, dmg);
+        const n = G.combat.aoeAttack(G, pos, 7.5, 92);
         fxSlamLand(G, pos);
-        G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.4, 0)), `${cls.skillNames.slam} ×${n}`, '#ffd166');
+        G.hud.floatText(pos.clone().add(new THREE.Vector3(0, 2.4, 0)), `裂空坠 ×${n}`, '#ffd166');
         G.sfx && G.sfx('slam');
       } else {
         G.sfx && G.sfx('land');
@@ -424,27 +533,75 @@ export function updatePlayer(G, dt) {
   }
   P.group.rotation.y = P.yaw;
 
-  /* ---- 攻击（近战挥剑 / 弓箭射击 / 法师星弹） ---- */
+  /* ---- 攻击（剑士纯近战三连斩 / 游侠拉弓放箭 / 法师星弹） ---- */
   P.attackCd -= dt;
-  if ((input.attackPressed || input.keys.has('KeyJ')) && P.attackCd <= 0) {
+  if (P.comboT > 0) P.comboT -= dt; else P.combo = 0;
+  if ((input.attackPressed || input.keys.has('KeyJ')) && P.attackCd <= 0 && P.bowDrawT < 0) {
     const mode = G.rpg?.weaponMode || 'sword';
     P.attackT = 0;
     if (mode === 'bow') {
-      P.attackCd = G.rpg?.classId === 'ranger' ? 0.34 : 0.44;
-      firePlayerProjectile(G, { kind: 'arrow' });
-      G.sfx && G.sfx('bow');
+      const fast = P.hawkT > 0;
+      P.attackCd = fast ? 0.22 : 0.42;
+      P.bowDrawT = fast ? 0.08 : 0.14;
+      P.bowDrawMax = P.bowDrawT;
+      P.bowPending = { kind: 'arrow', dmgMul: fast ? 1.25 : 1, pierce: fast };
+      P.yaw = Math.atan2(-Math.sin(G.camera3.yaw), -Math.cos(G.camera3.yaw));
     } else if (mode === 'staff') {
       P.attackCd = 0.46;
       firePlayerProjectile(G, { kind: 'bolt' });
       G.sfx && G.sfx('bolt');
     } else {
-      P.attackCd = 0.52;
+      // 纯正近战三连斩（不发波，第 3 段重劈宽弧刀光）
+      const cIdx = P.combo % 3;
+      P.combo = (P.combo + 1) % 3;
+      P.comboT = 1.1;
+      P.attackCd = cIdx === 2 ? 0.56 : 0.42;
       G.sfx && G.sfx('swing');
-      G.events.push({ type: 'playerAttack', time: G.now });
-      if (G.rpg) fxSwing(G, P.group.position, P.yaw, G.rpg.weaponColor || 0xcfe8ff, G.rpg.tier);
+      G.events.push({ type: 'playerAttack', time: G.now, heavy: cIdx === 2 });
+      if (G.rpg) fxSwing(G, P.group.position, P.yaw, cIdx === 2 ? 0xffd166 : (G.rpg.weaponColor || 0xcfe8ff), G.rpg.tier, cIdx);
+    }
+  }
+  // 弓箭拉满释放
+  if (P.bowDrawT >= 0) {
+    P.bowDrawT -= dt;
+    if (P.bowDrawT <= 0) {
+      P.bowDrawT = -1;
+      if (P.bowPending) {
+        firePlayerProjectile(G, P.bowPending);
+        G.sfx && G.sfx('bow');
+        P.bowPending = null;
+      }
     }
   }
   P.attackT += dt;
+
+  // 游侠 Q 连珠穿透箭连发计时
+  if (P.burstQ > 0) {
+    P.burstTick -= dt;
+    if (P.burstTick <= 0) {
+      P.burstTick = 0.11;
+      P.burstQ--;
+      firePlayerProjectile(G, { kind: 'arrow', dmgMul: 1.35, pierce: true, colorOverride: 0xffd166 });
+      G.sfx && G.sfx('bow');
+    }
+  }
+  // 游侠 V 猎鹰疾步 Buff
+  if (P.hawkT > 0) P.hawkT = Math.max(0, P.hawkT - dt);
+  // 法师 V 星辰护盾（旋转护盾球 + 贴身星火灼烧 + 持续缓回）
+  if (P.shieldT > 0) {
+    P.shieldT = Math.max(0, P.shieldT - dt);
+    P.shieldMesh.visible = true;
+    P.shieldMesh.rotation.y += dt * 1.6;
+    P.shieldMesh.rotation.x += dt * 0.9;
+    P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.04 * dt);
+    P.shieldTick -= dt;
+    if (P.shieldTick <= 0) {
+      P.shieldTick = 0.65;
+      G.combat && G.combat.aoeAttack(G, pos, 3.6, 22);
+    }
+  } else if (P.shieldMesh) {
+    P.shieldMesh.visible = false;
+  }
 
   /* ---- 体力回复 / 生命回复 ---- */
   if (!sprinting && !P.gliding) P.stamina = Math.min(P.maxStamina, P.stamina + 20 * dt);
@@ -504,19 +661,79 @@ function animateHero(G, dt, moving, sprinting) {
   P.walkPhase += dt * 9 * speedF;
   const sw = Math.sin(P.walkPhase) * 0.55 * speedF;
 
+  const mode = G.rpg?.weaponMode || 'sword';
+  const bow = mode === 'bow' ? G.rpg?.weapon : null;
+  const nocked = bow ? bow.getObjectByName('nockedArrow') : null;
+  const strTop = bow ? bow.getObjectByName('strTop') : null;
+  const strBot = bow ? bow.getObjectByName('strBot') : null;
+  const limbTop = bow ? bow.getObjectByName('limbTop') : null;
+  const limbBot = bow ? bow.getObjectByName('limbBot') : null;
+  const chargeRing = bow ? bow.getObjectByName('chargeRing') : null;
+
+  const setBowDraw = (pull) => {
+    // 弓臂弯曲 + 两段弓弦向后拉成明显 V 形 + 箭矢后拉 + 蓄力光环
+    if (limbTop) limbTop.rotation.x = -pull * 0.28;
+    if (limbBot) limbBot.rotation.x = pull * 0.28;
+    if (strTop) strTop.rotation.x = pull * 0.55;
+    if (strBot) strBot.rotation.x = -pull * 0.55;
+    if (nocked) nocked.position.z = -pull * 0.46;
+    if (chargeRing) {
+      chargeRing.material.opacity = pull > 0.05 ? 0.85 * pull : 0;
+      chargeRing.scale.setScalar(1.6 - pull * 0.7);
+    }
+  };
+
   if (P.spinT > 0) {
     armR.rotation.x = -1.6; armR.rotation.z = 1.2;
     armL.rotation.x = -1.6; armL.rotation.z = -1.2;
+  } else if (mode === 'bow') {
+    // 侧身射箭姿态：左手平举长弓，右手大幅度抬肘外拉弓弦，背后视角一眼可见拉弓动作！
+    if (P.bowDrawT >= 0) {
+      const pull = Math.min(1, 1 - P.bowDrawT / Math.max(0.01, P.bowDrawMax || 0.14));
+      armL.rotation.x = -1.55;
+      armL.rotation.z = -0.22;
+      // 右手向后上方大幅拉开（背后视角非常清晰）
+      armR.rotation.x = -1.42 + pull * 0.55;
+      armR.rotation.z = 0.45 + pull * 0.85;
+      if (nocked) nocked.visible = true;
+      setBowDraw(pull);
+    } else if (P.attackT < 0.42) {
+      // 刚放弦回弹：箭已离弦，弓弦弹直，右手向后上方扬开
+      const rel = Math.min(1, (P.attackT - 0.12) / 0.3);
+      armL.rotation.x = -1.55 - (1 - rel) * 0.14;
+      armL.rotation.z = -0.22;
+      armR.rotation.x = -0.85 + rel * 0.25;
+      armR.rotation.z = 1.25 - rel * 0.75;
+      if (nocked) nocked.visible = rel > 0.55;
+      setBowDraw(0);
+    } else {
+      armL.rotation.x = -1.32 + sw * 0.12;
+      armL.rotation.z = -0.18;
+      armR.rotation.x = -0.95 - sw * 0.15;
+      armR.rotation.z = 0.42;
+      if (nocked) nocked.visible = true;
+      setBowDraw(0);
+    }
+  } else if (mode === 'staff' && P.attackT < 0.32) {
+    // 法杖施法：右手前指施放星弹
+    const k = P.attackT / 0.32;
+    armR.rotation.x = -1.45 + Math.sin(k * Math.PI) * -0.35;
+    armR.rotation.z = 0.15;
+    armL.rotation.x = -0.6;
+    armL.rotation.z = -0.25;
   } else if (P.attackT < 0.32) {
     const k = P.attackT / 0.32;
     const swing = k < 0.35 ? -2.1 * (k / 0.35) : -2.1 + (k - 0.35) / 0.65 * 2.9;
     armR.rotation.x = swing;
     armR.rotation.z = 0.25;
+    armL.rotation.x = sw * 0.8;
+    armL.rotation.z = 0;
   } else {
     armR.rotation.x = -sw * 0.8;
     armR.rotation.z = 0;
+    armL.rotation.x = sw * 0.8;
+    armL.rotation.z = 0;
   }
-  if (P.spinT <= 0) armL.rotation.x = sw * 0.8;
   if (legR) { legR.rotation.x = sw; legL.rotation.x = -sw; }
 
   if (P.gliding) {
@@ -526,11 +743,19 @@ function animateHero(G, dt, moving, sprinting) {
   if (!P.onGround && !P.gliding && legR) {
     legR.rotation.x = 0.5; legL.rotation.x = -0.3;
   }
+  // 职业专属挂件动画：游侠披风飘动 / 法师背后星环旋转
+  if (P.parts.cape) {
+    P.parts.cape.rotation.x = (moving ? (sprinting ? 0.72 : 0.48) : 0.18) + Math.sin(performance.now() * 0.008) * 0.08;
+  }
+  if (P.parts.runeRing) {
+    P.parts.runeRing.rotation.z += dt * 1.4;
+  }
 }
 
 export function hurtPlayer(G, dmg, fromPos) {
   const P = G.player;
   if (P.dead || P.hurtCd > 0) return;
+  if (P.shieldT > 0) dmg = Math.max(1, Math.round(dmg * 0.4)); // 星辰护盾减伤 60%
   P.hurtCd = 0.55;
   P.regenDelay = 6;
   P.hp -= dmg;

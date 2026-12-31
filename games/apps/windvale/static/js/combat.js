@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { buildSlime, buildGolem, buildWolf, buildBat, buildMage, buildBoss } from './assets.js';
 import { terrainHeight, findLandSpot, WATER_LEVEL } from './world.js';
 import { hurtPlayer } from './player.js';
-import { ring, sparks } from './vfx.js';
+import { ring, pillar, sparks, cracks, debris, hitstop } from './vfx.js';
 
 const ENEMY_DEFS = {
   slime:    { hp: 55,  dmg: 9,  speed: 4.6, detect: 15, range: 2.1,  scale: 1.0,  score: 40 },
@@ -126,7 +126,10 @@ export function initCombat(G) {
   G.particles = [];
   G.projectiles = [];
   G.playerShots = [];
+  G.zones = [];
   G.activeBoss = null;
+  G.aimLock = null;
+  initAimVisuals(G);
   // 野外分布（大地图加密营地）
   const camps = [
     [-140, 90], [60, 180], [-60, -180], [180, 45], [-270, -45],
@@ -217,8 +220,10 @@ export function updateCombat(G, dt) {
 
     e.t += dt;
     e.attackCd -= dt;
+    if (e.slowT > 0) e.slowT -= dt;
     if (e.boss) e.novaCd -= dt;
     const epos = e.group.position;
+    const spdMul = e.slowT > 0 ? 0.35 : 1;
 
     switch (e.state) {
       case 'patrol': {
@@ -256,7 +261,7 @@ export function updateCombat(G, dt) {
         }
         if (dist < e.range) { e.state = 'windup'; e.t = 0; e.fired = false; break; }
         const to = ppos.clone().sub(epos).setY(0).normalize();
-        moveEnemy(G, e, to, e.speed, dt);
+        moveEnemy(G, e, to, e.speed * spdMul, dt);
         break;
       }
       case 'nova': {
@@ -370,8 +375,10 @@ export function updateCombat(G, dt) {
   }
 
   G.activeBoss = nearBoss;
+  updateAimVisuals(G, dt);
   updateProjectiles(G, dt);
   updatePlayerShots(G, dt);
+  updateZones(G, dt);
   updateParticles(G, dt);
 }
 
@@ -395,74 +402,218 @@ function spawnBossNova(G, e) {
   G.sfx && G.sfx('fireball');
 }
 
-/* ---------- 玩家远程射击（弓箭 / 法师星弹，支持自动吸附飞行物） ---------- */
-const _arrowShaft = new THREE.CylinderGeometry(0.022, 0.022, 1.05, 5).rotateX(Math.PI / 2);
-const _arrowHead = new THREE.ConeGeometry(0.075, 0.22, 4).rotateX(Math.PI / 2);
+/* ---------- 玩家远程射击（高速飞矢 / 追踪奥术星弹） ---------- */
+const _arrowShaft = new THREE.CylinderGeometry(0.018, 0.018, 1.65, 5).rotateX(Math.PI / 2);
+const _arrowHead = new THREE.ConeGeometry(0.055, 0.32, 4).rotateX(Math.PI / 2);
+const _arrowFletch = new THREE.BoxGeometry(0.18, 0.012, 0.28);
+const _arrowTrail = new THREE.BoxGeometry(0.026, 0.026, 2.5);
+const _waveArc = new THREE.RingGeometry(0.75, 1.35, 18, 1, -0.95, 1.9).rotateX(-Math.PI / 2);
 const _boltCore = new THREE.OctahedronGeometry(0.18, 0);
 const _boltHalo = new THREE.SphereGeometry(0.32, 8, 6);
+const KIND_NAMES = { slime: '史莱姆', wolf: '风影狼', bat: '暗影蝠', mage: '焰灵法师', golem: '石魔像', guardian: '圣殿守卫', boss: '首领' };
 
-export function firePlayerProjectile(G, { kind = 'arrow', yawOffset = 0, dmgMul = 1 } = {}) {
+const AIM_SEGS = 24;
+function initAimVisuals(G) {
+  const pos = new Float32Array((AIM_SEGS + 1) * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
+    color: 0x7ef9ff, transparent: true, opacity: 0.72, depthWrite: false, fog: false,
+  }));
+  line.frustumCulled = false;
+  line.visible = false;
+  G.scene.add(line);
+
+  // 3D 目标锁定环（套在被锁定敌人身上旋转）
+  const lockGroup = new THREE.Group();
+  const outer = new THREE.Mesh(
+    new THREE.RingGeometry(0.68, 0.74, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd166, transparent: true, opacity: 0.78,
+      blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  const inner = new THREE.Mesh(
+    new THREE.RingGeometry(0.34, 0.39, 4),
+    new THREE.MeshBasicMaterial({
+      color: 0xff5252, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  outer.renderOrder = 85; inner.renderOrder = 86;
+  lockGroup.add(outer, inner);
+  lockGroup.visible = false;
+  G.scene.add(lockGroup);
+
+  // 无锁定时显示的落点光圈
+  const dot = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.48, 20).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      color: 0x7ef9ff, transparent: true, opacity: 0.75,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  dot.visible = false;
+  G.scene.add(dot);
+
+  G.aimFx = { line, pos, lockGroup, outer, inner, dot };
+}
+
+export function getAimTarget(G) {
   const P = G.player, c = G.camera3;
   const start = P.group.position.clone().add(new THREE.Vector3(0, 1.48, 0));
-  // 基准方向：跟随镜头朝向（含俯仰，便于射空中蝙蝠）
   const baseDir = new THREE.Vector3(
     -Math.sin(c.yaw) * Math.cos(c.pitch * 0.65),
     -Math.sin(c.pitch * 0.55) + 0.08,
     -Math.cos(c.yaw) * Math.cos(c.pitch * 0.65)
   ).normalize();
 
-  // 智能软锁定：优先锁定准星锥内（含空中飞行物）的敌人
-  let bestTarget = null, bestScore = Infinity;
-  if (yawOffset === 0) {
-    for (const e of G.enemies) {
-      if (!e.group.visible || e.deadT >= 0) continue;
-      const aimY = e.kind === 'bat' ? 0.1 : (e.boss ? 2.4 : 1.0);
-      const tpos = e.group.position.clone().add(new THREE.Vector3(0, aimY, 0));
-      const to = tpos.clone().sub(start);
-      const d = to.length();
-      if (d > 56 || d < 1.2) continue;
-      const ang = to.clone().normalize().angleTo(baseDir);
-      if (ang > 0.34) continue;                          // 约 ±19.5° 吸附锥
-      const score = ang * 40 + d * 0.18 - (e.kind === 'bat' ? 2.5 : 0);
-      if (score < bestScore) { bestScore = score; bestTarget = tpos; }
-    }
+  let bestEnemy = null, bestPos = null, bestScore = Infinity, bestDist = 0;
+  for (const e of G.enemies) {
+    if (!e.group.visible || e.deadT >= 0) continue;
+    const aimY = e.kind === 'bat' ? 0.1 : (e.boss ? 2.4 : 1.0);
+    const tpos = e.group.position.clone().add(new THREE.Vector3(0, aimY, 0));
+    const to = tpos.clone().sub(start);
+    const d = to.length();
+    if (d > 58 || d < 1.2) continue;
+    const ang = to.clone().normalize().angleTo(baseDir);
+    if (ang > 0.36) continue;
+    const score = ang * 40 + d * 0.18 - (e.kind === 'bat' ? 2.8 : 0) - (e.boss ? 1.5 : 0);
+    if (score < bestScore) { bestScore = score; bestEnemy = e; bestPos = tpos; bestDist = d; }
+  }
+  const dir = bestPos ? bestPos.clone().sub(start).normalize() : baseDir;
+  return { start, dir, enemy: bestEnemy, targetPos: bestPos, dist: bestDist };
+}
+
+function updateAimVisuals(G, dt) {
+  const fx = G.aimFx;
+  if (!fx) return;
+  const mode = G.rpg?.weaponMode || 'sword';
+  const ranged = (mode === 'bow' || mode === 'staff') && !G.player.dead && G.state === 'play';
+  if (!ranged) {
+    fx.line.visible = false;
+    fx.lockGroup.visible = false;
+    fx.dot.visible = false;
+    G.aimLock = null;
+    return;
   }
 
-  const dir = bestTarget ? bestTarget.sub(start).normalize() : baseDir;
+  const aim = getAimTarget(G);
+  const locked = !!aim.enemy;
+  const tt = performance.now() * 0.001;
+  const speed = mode === 'staff' ? 32 : 66;
+  const grav = mode === 'bow' ? 1.2 : 0;
+
+  // 1) 绘制 3D 抛物线/射线瞄准轨迹
+  fx.line.visible = true;
+  fx.line.material.color.setHex(locked ? 0xffd166 : (mode === 'staff' ? 0xd9a8ff : 0x7ef9ff));
+  const maxT = locked ? Math.min(1.3, aim.dist / speed) : 0.72;
+  let endX = aim.start.x, endY = aim.start.y, endZ = aim.start.z;
+  let hitGround = false;
+  for (let i = 0; i <= AIM_SEGS; i++) {
+    const t = (i / AIM_SEGS) * maxT;
+    let x = aim.start.x + aim.dir.x * speed * t;
+    let y = aim.start.y + aim.dir.y * speed * t - 0.5 * grav * t * t;
+    let z = aim.start.z + aim.dir.z * speed * t;
+    const gy = terrainHeight(x, z) + 0.08;
+    if (!hitGround && !locked && y < gy) {
+      y = gy; hitGround = true;
+    } else if (hitGround) {
+      x = endX; y = endY; z = endZ;
+    }
+    fx.pos[i * 3] = x; fx.pos[i * 3 + 1] = y; fx.pos[i * 3 + 2] = z;
+    endX = x; endY = y; endZ = z;
+  }
+  fx.line.geometry.attributes.position.needsUpdate = true;
+
+  // 2) 目标锁定环 或 落点光圈
+  if (locked) {
+    fx.lockGroup.visible = true;
+    fx.dot.visible = false;
+    fx.lockGroup.position.copy(aim.targetPos);
+    fx.lockGroup.quaternion.copy(G.camera.quaternion);
+    const sc = (aim.enemy.boss ? 1.35 : (aim.enemy.elite ? 1.05 : 0.85)) * (1 + Math.sin(tt * 8) * 0.06);
+    fx.lockGroup.scale.setScalar(sc);
+    fx.inner.rotation.z = tt * 3.2;
+    fx.outer.rotation.z = -tt * 1.4;
+    const nm = aim.enemy.name || ((aim.enemy.elite ? '精英' : '') + (KIND_NAMES[aim.enemy.kind] || '敌人'));
+    G.aimLock = { enemy: aim.enemy, name: nm, dist: Math.round(aim.dist) };
+  } else {
+    fx.lockGroup.visible = false;
+    fx.dot.visible = true;
+    fx.dot.position.set(endX, Math.max(endY, terrainHeight(endX, endZ) + 0.12), endZ);
+    fx.dot.scale.setScalar(1 + Math.sin(tt * 6) * 0.15);
+    fx.dot.material.color.setHex(mode === 'staff' ? 0xd9a8ff : 0x7ef9ff);
+    G.aimLock = null;
+  }
+}
+
+export function firePlayerProjectile(G, { kind = 'arrow', yawOffset = 0, dmgMul = 1, pierce = false, homing = false, colorOverride = null } = {}) {
+  const P = G.player;
+  const aim = getAimTarget(G);
+  const start = aim.start;
+  const dir = aim.dir.clone();
   if (yawOffset) dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yawOffset).normalize();
 
   // 射击时人物转向目标方向
   P.yaw = Math.atan2(dir.x, dir.z);
 
-  const color = G.rpg ? (G.rpg.weaponColor || 0x9fd8ff) : 0x9fd8ff;
+  const color = colorOverride || (G.rpg ? (G.rpg.weaponColor || 0x7ef9ff) : 0x7ef9ff);
+  if (yawOffset === 0) {
+    sparks(G, start.clone().addScaledVector(dir, 0.9), { color, n: 4, speed: 3, up: 0.8, life: 0.2, gravity: 2, size: 0.7 });
+  }
   const g = new THREE.Group();
-  if (kind === 'bolt') {
+  if (kind === 'wave') {
+    // 剑士月牙剑气（可斩击空中飞行怪，穿透路径敌人）
+    const wCol = colorOverride || (color === 0xcfd6dc ? 0x7ef9ff : color);
+    const arc = new THREE.Mesh(_waveArc, new THREE.MeshBasicMaterial({
+      color: wCol, transparent: true, opacity: 0.92,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    }));
+    arc.rotation.y = -Math.PI / 2;
+    const core = new THREE.Mesh(_waveArc, new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.75,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    }));
+    core.scale.setScalar(0.85); core.rotation.y = -Math.PI / 2;
+    g.add(arc, core);
+  } else if (kind === 'bolt') {
+    const boltCol = colorOverride || (color === 0xcfd6dc ? 0xc084fc : color);
     const core = new THREE.Mesh(_boltCore, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
     const halo = new THREE.Mesh(_boltHalo, new THREE.MeshBasicMaterial({
-      color: color === 0xcfd6dc ? 0xb084ff : color, transparent: true, opacity: 0.6,
+      color: boltCol, transparent: true, opacity: 0.65,
       blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
     }));
     g.add(core, halo);
   } else {
-    const shaft = new THREE.Mesh(_arrowShaft, new THREE.MeshBasicMaterial({ color: 0xf1e5c8, fog: false }));
-    const head = new THREE.Mesh(_arrowHead, new THREE.MeshBasicMaterial({ color, fog: false }));
-    head.position.z = 0.56;
-    const glow = new THREE.Mesh(_boltHalo, new THREE.MeshBasicMaterial({
-      color, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+    // 真正的修长飞矢：1.65m 细箭杆 + 锋利金属箭头 + 3 片十字箭羽 + 细长流光尾迹
+    const shaft = new THREE.Mesh(_arrowShaft, new THREE.MeshBasicMaterial({ color: pierce ? 0xffe98a : 0xe8d8b8, fog: false }));
+    const head = new THREE.Mesh(_arrowHead, new THREE.MeshBasicMaterial({ color: pierce ? 0xffd166 : 0xffffff, fog: false }));
+    head.position.z = 0.92;
+    const fletchMat = new THREE.MeshBasicMaterial({ color: pierce ? 0xffb703 : 0x7ef9ff, fog: false, side: THREE.DoubleSide });
+    const f1 = new THREE.Mesh(_arrowFletch, fletchMat); f1.position.z = -0.68;
+    const f2 = new THREE.Mesh(_arrowFletch, fletchMat); f2.position.z = -0.68; f2.rotation.z = Math.PI / 2;
+    const trail = new THREE.Mesh(_arrowTrail, new THREE.MeshBasicMaterial({
+      color: pierce ? 0xffd166 : color, transparent: true, opacity: pierce ? 0.8 : 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
     }));
-    glow.scale.set(0.45, 0.45, 1.8);
-    g.add(shaft, head, glow);
+    trail.position.z = -1.1;
+    g.add(shaft, head, f1, f2, trail);
   }
-  g.position.copy(start).addScaledVector(dir, 0.6);
+  // 箭矢/星弹直接从武器尖端发出（不再凭空从胸口冒出）
+  const tipObj = G.rpg?.weapon?.userData?.tip;
+  const muzzle = tipObj ? tipObj.getWorldPosition(new THREE.Vector3()) : start.clone().addScaledVector(dir, 0.8);
+  g.position.copy(muzzle);
   g.lookAt(g.position.clone().add(dir));
   G.scene.add(g);
 
-  const speed = kind === 'bolt' ? 32 : 44;
-  const baseDmg = kind === 'bolt' ? 30 : 32;
-  const dmg = Math.round((G.rpg ? G.rpg.dmg(baseDmg, kind === 'bolt' ? 'skill' : 'bow') : baseDmg) * dmgMul);
+  const speed = kind === 'wave' ? 30 : (kind === 'bolt' ? (homing ? 26 : 34) : (pierce ? 78 : 66));
+  const baseDmg = kind === 'wave' ? 24 : (kind === 'bolt' ? 30 : 32);
+  const dmg = Math.round((G.rpg ? G.rpg.dmg(baseDmg, kind === 'wave' ? 'sword' : (kind === 'bolt' ? 'skill' : 'bow')) : baseDmg) * dmgMul);
   G.playerShots.push({
-    mesh: g, vel: dir.clone().multiplyScalar(speed), dir: dir.clone(),
-    kind, dmg, color, life: 1.8, gravity: kind === 'arrow' ? 4.5 : 0,
+    mesh: g, vel: dir.clone().multiplyScalar(speed), dir: dir.clone(), speed,
+    kind, dmg, color, life: kind === 'wave' ? 0.68 : 1.6, gravity: kind === 'arrow' ? (pierce ? 0.4 : 1.2) : 0,
+    pierce: pierce || kind === 'wave', homing, hitSet: (pierce || kind === 'wave') ? new Set() : null,
   });
 }
 
@@ -471,16 +622,33 @@ function updatePlayerShots(G, dt) {
   for (let i = G.playerShots.length - 1; i >= 0; i--) {
     const s = G.playerShots[i];
     s.life -= dt;
+    // 追踪奥术飞弹：自动向附近最近敌人转向
+    if (s.homing) {
+      let best = null, bd = 28;
+      for (const e of G.enemies) {
+        if (!e.group.visible || e.deadT >= 0) continue;
+        const d = e.group.position.distanceTo(s.mesh.position);
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (best) {
+        const aimY = best.kind === 'bat' ? 0.1 : (best.boss ? 2.2 : 1.0);
+        const want = best.group.position.clone().add(new THREE.Vector3(0, aimY, 0)).sub(s.mesh.position).normalize();
+        s.dir.lerp(want, Math.min(1, dt * 8.5)).normalize();
+        s.vel.copy(s.dir).multiplyScalar(s.speed);
+      }
+    }
     s.vel.y -= s.gravity * dt;
     s.mesh.position.addScaledVector(s.vel, dt);
     if (s.kind === 'arrow') s.mesh.lookAt(s.mesh.position.clone().add(s.vel));
+    else if (s.kind === 'wave') s.mesh.scale.setScalar(1 + (0.68 - s.life) * 0.9);
     else { s.mesh.rotation.x += dt * 10; s.mesh.rotation.y += dt * 8; }
 
     let hit = false;
     for (const e of G.enemies) {
       if (!e.group.visible || e.deadT >= 0) continue;
+      if (s.hitSet && s.hitSet.has(e)) continue;
       const aimY = e.kind === 'bat' ? 0.1 : (e.boss ? 2.2 : 1.0);
-      const r = e.boss ? 2.6 : (e.guardian ? 1.8 : (e.kind === 'bat' ? 1.35 : 1.2));
+      const r = e.boss ? 2.6 : (e.guardian ? 1.8 : (e.kind === 'bat' ? 1.45 : 1.25));
       const dx = s.mesh.position.x - e.group.position.x;
       const dy = s.mesh.position.y - (e.group.position.y + aimY);
       const dz = s.mesh.position.z - e.group.position.z;
@@ -490,8 +658,12 @@ function updatePlayerShots(G, dt) {
         damageEnemy(G, e, dmg, s.dir);
         if (airBonus > 1) G.hud.floatText(e.group.position.clone().add(new THREE.Vector3(0, 1.8, 0)), '破空!', '#7ef9ff');
         sparks(G, s.mesh.position.clone(), { color: s.color, n: 8, speed: 5, up: 3, life: 0.4 });
-        hit = true;
-        break;
+        if (s.pierce) {
+          s.hitSet.add(e);
+        } else {
+          hit = true;
+          break;
+        }
       }
     }
     const groundHit = s.mesh.position.y < terrainHeight(s.mesh.position.x, s.mesh.position.z);
@@ -499,6 +671,173 @@ function updatePlayerShots(G, dt) {
       G.scene.remove(s.mesh);
       s.mesh.traverse((o) => { if (o.isMesh && o.material) o.material.dispose(); });
       G.playerShots.splice(i, 1);
+    }
+  }
+}
+
+/* ---------- 职业专属持续技能领域（游侠冰霜陷阱 / 持续箭雨 / 法师重力黑洞陨星） ---------- */
+export function spawnFrostTrap(G, pos) {
+  const center = pos.clone();
+  center.y = terrainHeight(center.x, center.z) + 0.12;
+  const g = new THREE.Group();
+  const r1 = new THREE.Mesh(
+    new THREE.RingGeometry(2.6, 3.0, 28).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  );
+  const r2 = new THREE.Mesh(
+    new THREE.RingGeometry(1.0, 1.3, 6).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  );
+  g.add(r1, r2);
+  g.position.copy(center);
+  G.scene.add(g);
+  G.zones.push({ kind: 'trap', mesh: g, pos: center, life: 7.0, triggered: false });
+}
+
+export function spawnArrowRain(G) {
+  const aim = getAimTarget(G);
+  const center = aim.targetPos ? aim.targetPos.clone() : aim.start.clone().addScaledVector(aim.dir, 16);
+  center.y = terrainHeight(center.x, center.z) + 0.12;
+  const g = new THREE.Mesh(
+    new THREE.RingGeometry(7.6, 8.2, 36).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x8affc1, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  );
+  g.position.copy(center);
+  G.scene.add(g);
+  G.zones.push({ kind: 'arrowRain', mesh: g, pos: center, life: 3.0, tick: 0 });
+  G.hud.floatText(center.clone().setY(center.y + 2.5), '万箭齐发!', '#8affc1');
+  G.sfx && G.sfx('bow');
+}
+
+export function spawnMeteorBlackhole(G) {
+  const aim = getAimTarget(G);
+  const center = aim.targetPos ? aim.targetPos.clone() : aim.start.clone().addScaledVector(aim.dir, 17);
+  center.y = terrainHeight(center.x, center.z);
+  const g = new THREE.Group();
+  const hole = new THREE.Mesh(
+    new THREE.SphereGeometry(1.1, 14, 12),
+    new THREE.MeshBasicMaterial({ color: 0x16072b, fog: false })
+  );
+  const vortex = new THREE.Mesh(
+    new THREE.RingGeometry(1.4, 3.6, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  );
+  hole.position.y = 1.6;
+  vortex.position.y = 0.2;
+  g.add(hole, vortex);
+  g.position.copy(center);
+  G.scene.add(g);
+
+  // 高空巨型火陨石，1.15 秒斜坠砸入黑洞中心
+  const meteor = new THREE.Group();
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(1.65, 0),
+    new THREE.MeshStandardMaterial({ color: 0xff6b2b, emissive: 0xff4500, emissiveIntensity: 2.2, flatShading: true })
+  );
+  const mHalo = new THREE.Mesh(
+    new THREE.SphereGeometry(2.35, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+  );
+  meteor.add(rock, mHalo);
+  const mStart = center.clone().add(new THREE.Vector3(10, 34, -8));
+  meteor.position.copy(mStart);
+  G.scene.add(meteor);
+
+  G.zones.push({ kind: 'meteor', mesh: g, meteor, mStart, pos: center, life: 1.15, max: 1.15 });
+  G.hud.floatText(center.clone().setY(center.y + 3.0), '重力奇点 · 陨星天降!', '#e9d5ff');
+  G.sfx && G.sfx('channel');
+}
+
+function updateZones(G, dt) {
+  if (!G.zones) return;
+  for (let i = G.zones.length - 1; i >= 0; i--) {
+    const z = G.zones[i];
+    z.life -= dt;
+    if (z.kind === 'trap') {
+      z.mesh.rotation.y += dt * 1.8;
+      // 检测踩踏
+      for (const e of G.enemies) {
+        if (!e.group.visible || e.deadT >= 0) continue;
+        if (Math.hypot(e.group.position.x - z.pos.x, e.group.position.z - z.pos.z) < 3.8) {
+          z.triggered = true;
+          break;
+        }
+      }
+      if (z.triggered) {
+        ring(G, z.pos, { color: 0x67e8f9, r0: 0.6, r1: 6.5, life: 0.55, y: 0.2 });
+        sparks(G, z.pos.clone().setY(z.pos.y + 0.8), { color: 0xa5f3fc, n: 24, speed: 9, up: 7 });
+        for (const e of G.enemies) {
+          if (!e.group.visible || e.deadT >= 0) continue;
+          if (Math.hypot(e.group.position.x - z.pos.x, e.group.position.z - z.pos.z) < 6.2) {
+            e.slowT = 3.2;
+            damageEnemy(G, e, G.rpg ? G.rpg.dmg(62, 'bow') : 62, new THREE.Vector3(0, 0, 1));
+          }
+        }
+        G.hud.floatText(z.pos.clone().setY(z.pos.y + 2), '冰霜陷阱爆发!', '#67e8f9');
+        G.sfx && G.sfx('slam');
+        z.life = 0;
+      }
+    } else if (z.kind === 'arrowRain') {
+      z.mesh.rotation.z += dt * 1.2;
+      z.tick -= dt;
+      if (z.tick <= 0) {
+        z.tick = 0.24;
+        // 每波降下 5 支实体光箭 + 范围伤害
+        for (let k = 0; k < 5; k++) {
+          const a = Math.random() * Math.PI * 2, r = Math.random() * 7.6;
+          const ax = z.pos.x + Math.cos(a) * r, az = z.pos.z + Math.sin(a) * r;
+          const ay = terrainHeight(ax, az);
+          const ag = new THREE.Group();
+          const sh = new THREE.Mesh(_arrowShaft, new THREE.MeshBasicMaterial({ color: 0xa7f3d0, fog: false }));
+          const tr = new THREE.Mesh(_arrowTrail, new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+          ag.add(sh, tr);
+          ag.position.set(ax, ay + 16, az);
+          ag.rotation.x = Math.PI / 2;
+          G.scene.add(ag);
+          G.playerShots.push({
+            mesh: ag, vel: new THREE.Vector3(0, -68, 0), dir: new THREE.Vector3(0, -1, 0), speed: 68,
+            kind: 'arrow', dmg: G.rpg ? G.rpg.dmg(24, 'bow') : 24, color: 0x8affc1, life: 0.35, gravity: 0, pierce: true, hitSet: new Set(),
+          });
+        }
+        aoeAttack(G, z.pos, 8.2, 18);
+        G.sfx && G.sfx('bow');
+      }
+    } else if (z.kind === 'meteor') {
+      const k = 1 - Math.max(0, z.life / z.max);
+      z.mesh.rotation.y += dt * 7;
+      // 黑洞引力：将 13 米内怪物拉向中心
+      for (const e of G.enemies) {
+        if (!e.group.visible || e.deadT >= 0 || e.boss) continue;
+        const dx = z.pos.x - e.group.position.x, dz = z.pos.z - e.group.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 13 && d > 0.8) {
+          e.group.position.x += (dx / d) * 11 * dt;
+          e.group.position.z += (dz / d) * 11 * dt;
+        }
+      }
+      // 陨石下坠
+      z.meteor.position.lerpVectors(z.mStart, z.pos, k * k);
+      z.meteor.rotation.x += dt * 6; z.meteor.rotation.z += dt * 4;
+      if (z.life <= 0) {
+        const n = aoeAttack(G, z.pos, 11.5, 135);
+        ring(G, z.pos, { color: 0xff6b2b, r0: 1.0, r1: 12.5, life: 0.75, y: 0.2 });
+        ring(G, z.pos, { color: 0xc084fc, r0: 0.5, r1: 9.5, life: 0.6, y: 0.35 });
+        pillar(G, z.pos, { color: 0xff9f1c, radius: 3.2, height: 26, life: 0.75, opacity: 0.8 });
+        cracks(G, z.pos, { color: 0xff6b2b, n: 14, len: 11 });
+        debris(G, z.pos.clone().setY(z.pos.y + 0.6), { n: 18, speed: 12 });
+        sparks(G, z.pos.clone().setY(z.pos.y + 1.2), { color: 0xffd166, n: 45, speed: 14, up: 11 });
+        G.camera3.shake = Math.max(G.camera3.shake, 1.0);
+        hitstop(G, 0.09);
+        G.hud.floatText(z.pos.clone().setY(z.pos.y + 3.2), `陨星轰击 ×${n}`, '#ff9f1c');
+        G.sfx && G.sfx('slam');
+        G.scene.remove(z.meteor);
+        z.meteor.traverse((o) => { if (o.isMesh && o.material) o.material.dispose(); });
+      }
+    }
+    if (z.life <= 0) {
+      G.scene.remove(z.mesh);
+      z.mesh.traverse((o) => { if (o.isMesh && o.material) o.material.dispose(); });
+      G.zones.splice(i, 1);
     }
   }
 }

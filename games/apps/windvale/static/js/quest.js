@@ -204,26 +204,42 @@ export function drawMinimap(G) {
       ctx.strokeRect(x - r, y - r, r * 2, r * 2);
     }
   }
-  // 世界首领（菱形紫红标记）
+  // 世界首领（醒目脉冲红圈 + 大号白边红菱形）
+  const tt = performance.now() * 0.001;
   if (G.enemies) {
+    const pulse = 0.5 + 0.5 * Math.sin(tt * 5);
     for (const e of G.enemies) {
       if (!e.boss || !e.group.visible || e.deadT >= 0) continue;
       const [x, y] = toMap(e.group.position.x, e.group.position.z);
-      if (x < -12 || x > S + 12 || y < -12 || y > S + 12) continue;
-      const r = 5.2 * k;
+      if (x < -16 || x > S + 16 || y < -16 || y > S + 16) continue;
+      const r = 6.8 * k;
+      // 外层脉冲光晕
+      ctx.beginPath();
+      ctx.arc(x, y, r * (1.35 + pulse * 0.45), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 45, 85, ${0.22 + pulse * 0.2})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 90, 120, ${0.55 + pulse * 0.4})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // 主菱形
       ctx.beginPath();
       ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y);
       ctx.closePath();
-      ctx.fillStyle = '#f43f5e';
+      ctx.fillStyle = '#ff1e42';
       ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
       ctx.stroke();
+      // 中心亮点
+      ctx.beginPath();
+      ctx.arc(x, y, 2 * k, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffe98a';
+      ctx.fill();
       if (q.mapExpanded && e.name) {
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillStyle = '#fda4af';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = '#ff9eb5';
         ctx.textAlign = 'center';
-        ctx.fillText(`☠ ${e.name}`, x, y - r - 4);
+        ctx.fillText(`☠ ${e.name}`, x, y - r - 6);
       }
     }
   }
@@ -239,7 +255,7 @@ export function drawMinimap(G) {
       ctx.stroke();
     }
   }
-  // 玩家：视野扇形（相机方向） + 精确角色朝向箭头（P.yaw）
+  // 玩家：视野扇形（相机方向） + 醒目大号角色朝向箭头（P.yaw）
   const [px, py] = toMap(P.x, P.z);
   // 1) 相机视野扇形
   ctx.save();
@@ -247,25 +263,29 @@ export function drawMinimap(G) {
   ctx.rotate(-G.camera3.yaw);
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.arc(0, 0, 19 * k, -Math.PI / 2 - 0.45, -Math.PI / 2 + 0.45);
+  ctx.arc(0, 0, 23 * k, -Math.PI / 2 - 0.45, -Math.PI / 2 + 0.45);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(180, 235, 255, 0.24)';
+  ctx.fillStyle = 'rgba(150, 235, 255, 0.34)';
   ctx.fill();
   ctx.restore();
-  // 2) 角色朝向箭头（精确对应 P.yaw：Math.PI - P.yaw）
+  // 2) 角色朝向箭头（高对比度红+白双描边）
   ctx.save();
   ctx.translate(px, py);
+  ctx.beginPath();
+  ctx.arc(0, 0, 9.5 * k, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 50, 75, 0.22)';
+  ctx.fill();
   ctx.rotate(Math.PI - G.player.yaw);
   ctx.beginPath();
-  ctx.moveTo(0, -6.5 * k);
-  ctx.lineTo(4.2 * k, 4.5 * k);
-  ctx.lineTo(0, 2.2 * k);
-  ctx.lineTo(-4.2 * k, 4.5 * k);
+  ctx.moveTo(0, -8.5 * k);
+  ctx.lineTo(5.8 * k, 5.6 * k);
+  ctx.lineTo(0, 2.8 * k);
+  ctx.lineTo(-5.8 * k, 5.6 * k);
   ctx.closePath();
-  ctx.fillStyle = '#ff5252';
+  ctx.fillStyle = '#ff2a4b';
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
 }
