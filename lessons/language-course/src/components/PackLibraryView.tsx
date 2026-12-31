@@ -78,10 +78,10 @@ export function PackLibraryView({
           On-Demand Scenario Studio · 按需定制专属主题包
         </div>
         <h2 className="font-editorial mt-1.5 text-2xl font-semibold">
-          为你的真实工作或生活需求，即时生成一套 18 分钟闭环课
+          为你的真实工作或生活需求，即时生成一套 25 分钟听说读写闭环课
         </h2>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          输入任何近期要面对的英文场景，AI 自动生成精听对话、连读挖空、地道表达、口语角色扮演与微写作任务。
+          输入任何近期要面对的英文场景，AI 自动生成精听对话、深度精读文章、地道表达、四阶口语训练与句型热身+微写作任务（每节均支持单独一键刷新）。
         </p>
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -213,7 +213,9 @@ export function PackLibraryView({
 
               <div className="mt-4 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3.5">
                 <span className="text-[11px] text-[var(--text-faint)]">
-                  {pack.content.expressions.length} 组表达 · {pack.content.listening.lines.length} 句精听
+                  {pack.content.listening.lines.length} 句精听 ·{" "}
+                  {pack.content.reading?.paragraphs.length || 3} 段精读 ·{" "}
+                  {pack.content.expressions.length} 组表达
                 </span>
                 <button
                   onClick={() => onSelectPack(pack.id)}

@@ -36,6 +36,7 @@ export interface DashboardPayload {
     reviews: number;
     dimensions: {
       listening: number;
+      reading: number;
       speaking: number;
       writing: number;
       review: number;
@@ -86,8 +87,9 @@ export function DashboardView({ data, history, onUseFreeze, onReviewPack }: Prop
 
   const dims = [
     { label: "精听理解 Listening", value: data.weekly.dimensions.listening, hint: "本周精听均分" },
-    { label: "情景口语 Speaking", value: data.weekly.dimensions.speaking, hint: "本周口语复盘均分" },
-    { label: "场景微写作 Writing", value: data.weekly.dimensions.writing, hint: "本周三层精批均分" },
+    { label: "深度精读 Reading", value: data.weekly.dimensions.reading, hint: "本周精读理解均分" },
+    { label: "情景口语 Speaking", value: data.weekly.dimensions.speaking, hint: "本周口语复盘/独白均分" },
+    { label: "实战写作 Writing", value: data.weekly.dimensions.writing, hint: "本周三层精批均分" },
     { label: "间隔巩固 Review", value: data.weekly.dimensions.review, hint: `本周完成 ${data.weekly.reviews} 次卡片复习` },
   ];
 
@@ -96,7 +98,7 @@ export function DashboardView({ data, history, onUseFreeze, onReviewPack }: Prop
       ? `本周已坚持打卡 ${data.weekly.activeDays} 天，累计沉浸 ${data.weekly.minutes} 分钟。输出节奏非常稳健，你的英语语感正在快速回暖！`
       : data.weekly.activeDays >= 2
         ? `本周已完成 ${data.weekly.activeDays} 天打卡（${data.weekly.minutes} 分钟），再坚持几天就能把每日微习惯彻底固化。`
-        : "新的一周刚开始！完成今天 15 分钟主题闭环，就能点亮你的第一格热力图，并在下方永久留存你的口语和写作档案。";
+        : "新的一周刚开始！完成今天 25 分钟听说读写闭环，就能点亮你的第一格热力图，并在下方永久留存你的口语和写作档案。";
 
   const visibleHistory = selectedDateFilter
     ? history.filter((h) => h.date === selectedDateFilter)
@@ -214,7 +216,7 @@ export function DashboardView({ data, history, onUseFreeze, onReviewPack }: Prop
                         cell.usedFreeze
                           ? "使用保卡盾"
                           : cell.steps > 0
-                            ? `完成 ${cell.steps}/5 步 · ${cell.minutes} 分钟`
+                            ? `完成 ${cell.steps}/6 课节 · ${cell.minutes} 分钟`
                             : "未打卡"
                       }`}
                       className={`h-3.5 w-3.5 rounded-[3px] transition-transform hover:scale-125 ${
@@ -234,7 +236,7 @@ export function DashboardView({ data, history, onUseFreeze, onReviewPack }: Prop
         <section className="paper-card p-5 sm:p-6 lg:col-span-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
             <TrendingUp className="h-3.5 w-3.5" />
-            本周听说读写四维均衡度
+            本周听说读写 + 复习 五维均衡度
           </div>
           <div className="mt-4 space-y-4">
             {dims.map((d) => (
@@ -337,7 +339,8 @@ export function DashboardView({ data, history, onUseFreeze, onReviewPack }: Prop
                           <span>{item.packTitleZh}</span>
                           <span>·</span>
                           <span>
-                            {item.completedSteps}/5 步 · {item.minutesSpent} 分钟
+                            {item.completedSteps}/6 课节 · {item.minutesSpent} 分钟
+                            {item.readingDone ? ` · 精读 ${item.readingState?.score || 85}分` : ""}
                           </span>
                           {item.checkedIn && (
                             <span className="font-medium text-[var(--accent)]">· 已打卡</span>
@@ -376,13 +379,15 @@ export function DashboardView({ data, history, onUseFreeze, onReviewPack }: Prop
                             <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
                             口语练习记录
                           </span>
-                          {item.speakingState.feedback && (
+                          {(item.speakingState.feedback || item.speakingState.monologueFeedback) && (
                             <span className="font-mono-soft text-[var(--accent)]">
-                              得分 {item.speakingState.feedback.overallScore}
+                              得分{" "}
+                              {item.speakingState.feedback?.overallScore ??
+                                item.speakingState.monologueFeedback?.score}
                             </span>
                           )}
                         </div>
-                        {userTurns.length > 0 ? (
+                        {userTurns.length > 0 || item.speakingState.monologueTranscript ? (
                           <div className="space-y-2 rounded-xl bg-[var(--bg-subtle)] p-3.5 text-xs leading-relaxed">
                             {item.speakingState.messages.slice(0, 6).map((m, idx) => (
                               <p key={idx}>
@@ -398,6 +403,20 @@ export function DashboardView({ data, history, onUseFreeze, onReviewPack }: Prop
                               <p className="border-t border-[var(--border-hairline)] pt-2 text-[var(--text-muted)]">
                                 复盘点评：{item.speakingState.feedback.fluencyNote}
                               </p>
+                            )}
+                            {item.speakingState.monologueTranscript && (
+                              <div className="border-t border-[var(--border-hairline)] pt-2">
+                                <div className="text-[11px] font-medium text-[var(--amber)]">
+                                  60 秒独白记录
+                                  {item.speakingState.monologueFeedback
+                                    ? `（${item.speakingState.monologueFeedback.score} 分）`
+                                    : ""}
+                                  ：
+                                </div>
+                                <p className="font-editorial mt-0.5 text-[var(--text-ink)]">
+                                  {item.speakingState.monologueTranscript}
+                                </p>
+                              </div>
                             )}
                           </div>
                         ) : (

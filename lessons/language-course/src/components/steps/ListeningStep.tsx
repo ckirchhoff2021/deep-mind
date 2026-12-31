@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import {
+  AudioLines,
   BookmarkPlus,
   Check,
   CheckCircle2,
   Eye,
   Headphones,
+  Loader2,
   Play,
+  RefreshCw,
   RotateCcw,
   Square,
   Volume2,
@@ -21,6 +24,8 @@ interface Props {
   pack: ThemePack;
   progress: DailyProgress;
   savedFronts: Set<string>;
+  refreshing: boolean;
+  onRefreshSection: () => Promise<void>;
   onSaveCard: (card: {
     front: string;
     back: string;
@@ -39,6 +44,8 @@ export function ListeningStep({
   pack,
   progress,
   savedFronts,
+  refreshing,
+  onRefreshSection,
   onSaveCard,
   onUpdateProgress,
   onNextStep,
@@ -143,31 +150,51 @@ export function ListeningStep({
     onNextStep();
   };
 
+  const approxSec = Math.max(30, listening.lines.length * 6);
+
   return (
     <div className="space-y-6">
-      {/* Sub-step header + speed bar (never wraps) */}
+      {/* Sub-step header + speed bar + one-click refresh */}
       <div className="paper-card p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
             <Headphones className="h-4 w-4 shrink-0" />
             <span>Step 2 · 精听三步法</span>
+            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] normal-case">
+              {listening.lines.length} 句对话 · {listening.comprehensionQuestions.length} 题 · {listening.dictationBlanks.length} 听写
+            </span>
           </div>
 
-          <div className="inline-flex shrink-0 items-center gap-1 self-start whitespace-nowrap rounded-xl bg-[var(--bg-subtle)] p-1 sm:self-auto">
-            <span className="px-2 text-[11px] font-medium text-[var(--text-faint)]">语速</span>
-            {SPEEDS.map((sp) => (
-              <button
-                key={sp}
-                onClick={() => setSpeed(sp)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-mono-soft font-medium transition ${
-                  speed === sp
-                    ? "bg-[var(--bg-surface)] text-[var(--accent)] shadow-xs"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-ink)]"
-                }`}
-              >
-                {sp}x
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-[var(--bg-subtle)] p-1">
+              <span className="px-2 text-[11px] font-medium text-[var(--text-faint)]">语速</span>
+              {SPEEDS.map((sp) => (
+                <button
+                  key={sp}
+                  onClick={() => setSpeed(sp)}
+                  className={`rounded-lg px-2 py-1 text-xs font-mono-soft font-medium transition ${
+                    speed === sp
+                      ? "bg-[var(--bg-surface)] text-[var(--accent)] shadow-xs"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-ink)]"
+                  }`}
+                >
+                  {sp}x
+                </button>
+              ))}
+            </div>
+            <button
+              disabled={refreshing}
+              onClick={() => void onRefreshSection()}
+              className="btn-secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium"
+              title="由 AI 重新生成一段 10 句更详实的新对话与听写题，保留其他小节进度"
+            >
+              {refreshing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" />
+              )}
+              {refreshing ? "AI 重制精听中..." : "一键刷新精听"}
+            </button>
           </div>
         </div>
 
@@ -178,9 +205,9 @@ export function ListeningStep({
         {/* 3-phase sub-tabs */}
         <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-[var(--bg-subtle)] p-1">
           {[
-            { id: 1 as const, label: "1. 盲听理解", sub: "先抓大意" },
-            { id: 2 as const, label: "2. 挖空听写", sub: "连读弱读" },
-            { id: 3 as const, label: "3. 逐句精读", sub: "双语拆解" },
+            { id: 1 as const, label: "1. 盲听理解", sub: `${listening.comprehensionQuestions.length} 道理解题` },
+            { id: 2 as const, label: "2. 挖空听写", sub: `${listening.dictationBlanks.length} 处连读弱读` },
+            { id: 3 as const, label: "3. 逐句精读", sub: `${listening.lines.length} 句双语拆解` },
           ].map((tab) => {
             const active = state.step === tab.id;
             return (
@@ -222,7 +249,7 @@ export function ListeningStep({
                 </button>
                 <div>
                   <div className="text-sm font-semibold">
-                    {isPlayingAll ? "正在播放完整场景对话…" : "盲听完整对话（约 35 秒）"}
+                    {isPlayingAll ? "正在播放完整场景对话…" : `盲听完整对话（约 ${approxSec} 秒）`}
                   </div>
                   <div className="mt-0.5 text-xs text-[var(--text-muted)]">
                     说话人：
@@ -239,7 +266,6 @@ export function ListeningStep({
               </button>
             </div>
 
-            {/* Live speaker indicator dots */}
             <div className="mt-4 flex gap-1.5">
               {listening.lines.map((line, idx) => {
                 const active = playingLineId === line.id;
@@ -270,7 +296,6 @@ export function ListeningStep({
             )}
           </div>
 
-          {/* Comprehension questions */}
           <div className="space-y-4">
             {listening.comprehensionQuestions.map((q, qIdx) => {
               const selected = state.answers[q.id];
@@ -393,7 +418,7 @@ export function ListeningStep({
                 </div>
 
                 {state.dictationChecked && (
-                  <div className="mt-2.5 flex items-center justify-between text-xs">
+                  <div className="mt-2.5 flex items-center justify-between gap-3 text-xs">
                     {isCorrect ? (
                       <span className="font-medium text-[var(--accent)]">
                         ✓ 完全准确！
@@ -437,7 +462,7 @@ export function ListeningStep({
         </div>
       )}
 
-      {/* Sub-step 3: Line-by-line Bilingual Breakdown */}
+      {/* Sub-step 3: Line-by-line Bilingual Breakdown + Connected Speech */}
       {state.step === 3 && (
         <div className="space-y-4">
           <div className="paper-card flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
@@ -540,6 +565,28 @@ export function ListeningStep({
             })}
           </div>
 
+          {listening.connectedSpeechNotes && listening.connectedSpeechNotes.length > 0 && (
+            <div className="paper-card p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--amber)]">
+                <AudioLines className="h-4 w-4" />
+                本节连读与弱读语音精讲
+              </div>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {listening.connectedSpeechNotes.map((note, idx) => (
+                  <div key={idx} className="rounded-xl bg-[var(--bg-subtle)] p-3.5 text-xs">
+                    <div className="font-editorial font-semibold text-[var(--text-ink)]">
+                      {note.pattern}
+                    </div>
+                    {note.example && (
+                      <p className="font-editorial mt-1 text-[var(--accent)]">“{note.example}”</p>
+                    )}
+                    <p className="mt-1 leading-relaxed text-[var(--text-muted)]">{note.tipZh}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between pt-2">
             <button
               onClick={() => void persistState({ ...state, step: 2 })}
@@ -552,7 +599,7 @@ export function ListeningStep({
               className="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-medium"
             >
               <CheckCircle2 className="h-4 w-4" />
-              完成精听，进入核心地道表达 →
+              完成精听，进入深度精读 →
             </button>
           </div>
         </div>

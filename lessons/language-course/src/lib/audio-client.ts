@@ -2,23 +2,42 @@
 
 const blobUrlCache = new Map<string, string>();
 let activeAudio: HTMLAudioElement | null = null;
-let stopSequenceFlag = false;
+let activeAudioFinish: (() => void) | null = null;
+let playbackToken = 0;
 
 export function stopAllAudio() {
-  stopSequenceFlag = true;
+  playbackToken += 1;
   if (activeAudio) {
-    activeAudio.pause();
-    activeAudio.currentTime = 0;
+    const prev = activeAudio;
     activeAudio = null;
+    try {
+      prev.pause();
+    } catch {
+      // ignore media state errors during teardown
+    }
+    try {
+      prev.currentTime = 0;
+    } catch {
+      // ignore InvalidStateError before metadata loads
+    }
+  }
+  if (activeAudioFinish) {
+    const fn = activeAudioFinish;
+    activeAudioFinish = null;
+    fn();
   }
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
 }
 
-function speakWithBrowser(text: string, rate = 1.0): Promise<void> {
+function speakWithBrowser(text: string, rate = 1.0, token: number): Promise<void> {
   return new Promise((resolve) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    if (
+      token !== playbackToken ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window)
+    ) {
       resolve();
       return;
     }
@@ -32,19 +51,25 @@ function speakWithBrowser(text: string, rate = 1.0): Promise<void> {
       voices.find((v) => v.lang.startsWith("en-US")) ||
       voices.find((v) => v.lang.startsWith("en"));
     if (preferred) utter.voice = preferred;
-    utter.onend = () => resolve();
-    utter.onerror = () => resolve();
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (activeAudioFinish === finish) activeAudioFinish = null;
+      resolve();
+    };
+    activeAudioFinish = finish;
+    utter.onend = finish;
+    utter.onerror = finish;
     window.speechSynthesis.speak(utter);
   });
 }
 
-export async function playSpeech(opts: {
-  text: string;
-  voice?: string;
-  rate?: number;
-}): Promise<"server" | "browser"> {
-  stopAllAudio();
-  stopSequenceFlag = false;
+async function playSingleWithToken(
+  opts: { text: string; voice?: string; rate?: number },
+  token: number
+): Promise<"server" | "browser"> {
+  if (token !== playbackToken) return "server";
   const rate = opts.rate ?? 1.0;
   const cacheKey = `${opts.voice || "default"}|${opts.text}`;
 
@@ -60,28 +85,46 @@ export async function playSpeech(opts: {
           speed: 1.0, // synthesize at 1.0x and control speed smoothly client-side
         }),
       });
+      if (token !== playbackToken) return "server";
       const ct = res.headers.get("content-type") || "";
       if (res.ok && ct.includes("audio/")) {
         const blob = await res.blob();
+        if (token !== playbackToken) return "server";
         url = URL.createObjectURL(blob);
         blobUrlCache.set(cacheKey, url);
       }
     }
 
+    if (token !== playbackToken) return "server";
+
     if (url) {
       await new Promise<void>((resolve) => {
+        if (token !== playbackToken) {
+          resolve();
+          return;
+        }
         const audio = new Audio(url);
         audio.playbackRate = rate;
         activeAudio = audio;
-        audio.onended = () => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
           if (activeAudio === audio) activeAudio = null;
+          if (activeAudioFinish === finish) activeAudioFinish = null;
           resolve();
         };
-        audio.onerror = () => {
-          if (activeAudio === audio) activeAudio = null;
-          resolve();
-        };
-        audio.play().catch(() => resolve());
+        activeAudioFinish = finish;
+        audio.onended = finish;
+        audio.onerror = finish;
+        try {
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(finish);
+          }
+        } catch {
+          finish();
+        }
       });
       return "server";
     }
@@ -89,8 +132,51 @@ export async function playSpeech(opts: {
     // fall back to browser speech synthesis
   }
 
-  await speakWithBrowser(opts.text, rate);
+  if (token !== playbackToken) return "browser";
+  await speakWithBrowser(opts.text, rate, token);
   return "browser";
+}
+
+export async function playSpeech(opts: {
+  text: string;
+  voice?: string;
+  rate?: number;
+}): Promise<"server" | "browser"> {
+  stopAllAudio();
+  const token = playbackToken;
+  return playSingleWithToken(opts, token);
+}
+
+export function playAudioUrl(url: string): Promise<void> {
+  stopAllAudio();
+  const token = playbackToken;
+  return new Promise<void>((resolve) => {
+    if (!url || token !== playbackToken || typeof Audio === "undefined") {
+      resolve();
+      return;
+    }
+    const audio = new Audio(url);
+    activeAudio = audio;
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (activeAudio === audio) activeAudio = null;
+      if (activeAudioFinish === finish) activeAudioFinish = null;
+      resolve();
+    };
+    activeAudioFinish = finish;
+    audio.onended = finish;
+    audio.onerror = finish;
+    try {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(finish);
+      }
+    } catch {
+      finish();
+    }
+  });
 }
 
 export async function playDialogueSequence(
@@ -99,13 +185,21 @@ export async function playDialogueSequence(
   onLineStart: (id: string | null) => void
 ) {
   stopAllAudio();
-  stopSequenceFlag = false;
+  const token = playbackToken;
   for (const item of lines) {
-    if (stopSequenceFlag) break;
+    if (token !== playbackToken) break;
     onLineStart(item.id);
-    await playSpeech({ text: item.text, voice: item.voice, rate });
-    if (stopSequenceFlag) break;
-    await new Promise((r) => setTimeout(r, 260));
+    await playSingleWithToken({ text: item.text, voice: item.voice, rate }, token);
+    if (token !== playbackToken) break;
+    await new Promise<void>((r) => {
+      const timer = setTimeout(r, 260);
+      const prevFinish = activeAudioFinish;
+      activeAudioFinish = () => {
+        clearTimeout(timer);
+        if (prevFinish) prevFinish();
+        r();
+      };
+    });
   }
   onLineStart(null);
 }
@@ -133,6 +227,7 @@ export function createRecognizer(callbacks: {
   onTranscript: (text: string, isFinal: boolean) => void;
   onEnd: () => void;
   onError: (msg: string) => void;
+  continuous?: boolean;
 }): { start: () => void; stop: () => void } | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as Record<string, unknown>;
@@ -143,17 +238,18 @@ export function createRecognizer(callbacks: {
 
   const rec = new Ctor();
   rec.lang = "en-US";
-  rec.continuous = false;
+  rec.continuous = Boolean(callbacks.continuous);
   rec.interimResults = true;
 
   rec.onresult = (event) => {
-    let text = "";
+    const parts: string[] = [];
     let isFinal = false;
     for (let i = 0; i < event.results.length; i++) {
-      text += event.results[i][0].transcript;
+      const piece = event.results[i][0].transcript.trim();
+      if (piece) parts.push(piece);
       if (event.results[i].isFinal) isFinal = true;
     }
-    callbacks.onTranscript(text.trim(), isFinal);
+    callbacks.onTranscript(parts.join(" ").replace(/\s+/g, " ").trim(), isFinal);
   };
 
   rec.onerror = (e) => {
@@ -205,4 +301,52 @@ export function evaluateShadowTranscript(
 
   const score = targetRaw.length ? Math.round((hits / targetRaw.length) * 100) : 0;
   return { score, tokens };
+}
+
+const STOPWORDS = new Set([
+  "a", "an", "the", "to", "in", "on", "at", "of", "for", "up", "out", "it",
+  "be", "is", "are", "was", "were", "with", "by", "from", "into", "over", "about",
+]);
+
+/**
+ * Checks whether a learner's English text actually uses a target phrase/idiom
+ * (avoids false positives like matching "on" inside "Monday" for "on the same page").
+ */
+export function isTargetPhraseUsed(text: string, phrase: string): boolean {
+  const normText = text.toLowerCase().replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!normText) return false;
+  const cleanedPhrase = phrase
+    .toLowerCase()
+    .replace(/\[.*?\]/g, " ")
+    .replace(/\.\.\./g, " ")
+    .replace(/[^a-z0-9'\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleanedPhrase) return false;
+
+  // Direct phrase match with word boundaries
+  const escapedFull = cleanedPhrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`\\b${escapedFull}\\b`).test(normText)) {
+    return true;
+  }
+
+  // Match significant content words (supports verb/noun inflections like "aligned" / "locking")
+  const tokens = cleanedPhrase.split(" ").filter(Boolean);
+  const contentWords = tokens.filter((w) => !STOPWORDS.has(w) && w.length >= 3);
+  const wordsToCheck = contentWords.length > 0 ? contentWords : tokens;
+  const textWords = normText.split(" ");
+
+  const wordMatches = (target: string) => {
+    const stem =
+      target.length >= 5 && (target.endsWith("e") || target.endsWith("y"))
+        ? target.slice(0, -1)
+        : target;
+    return textWords.some((tw) => tw === target || (stem.length >= 4 && tw.startsWith(stem)));
+  };
+
+  const matchedCount = wordsToCheck.filter(wordMatches).length;
+  if (wordsToCheck.length <= 2) {
+    return matchedCount === wordsToCheck.length;
+  }
+  return matchedCount >= Math.ceil(wordsToCheck.length * 0.7);
 }

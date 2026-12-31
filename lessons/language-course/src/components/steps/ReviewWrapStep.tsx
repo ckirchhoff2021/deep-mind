@@ -70,7 +70,7 @@ export function ReviewWrapStep({
           <div>
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--accent)]">
               <Layers className="h-3.5 w-3.5" />
-              Step 6 · FSRS Quick Consolidation · 科学间隔巩固
+              Step 7 · FSRS Quick Consolidation · 科学间隔巩固
             </div>
             <p className="mt-1 text-sm text-[var(--text-muted)]">
               快速过一遍今日到期卡片（本轮已完成 {reviewedCount} 张，剩余 {queue.length} 张）。
@@ -83,7 +83,7 @@ export function ReviewWrapStep({
               className="btn-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium"
             >
               <Sparkles className="h-3.5 w-3.5 text-[var(--amber)]" />
-              {seeding ? "生成中..." : "将本课 4 个表达生成复习卡"}
+              {seeding ? "生成中..." : `将本课 ${pack.content.expressions.length} 个表达生成复习卡`}
             </button>
           )}
         </div>

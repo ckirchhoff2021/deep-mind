@@ -5,8 +5,10 @@ import { DatabaseSync } from "node:sqlite";
 import { SEED_PACKS } from "./seed-packs";
 import { HIGH_FREQ_VOCAB_BANK, type VocabWord } from "./vocab-bank";
 import { scheduleFsrs } from "./fsrs";
+import { ensurePackRichContent } from "./pack-enrichment";
 import type {
   AppSettings,
+  CefrLevel,
   CheckinDay,
   DailyProgress,
   DailyVocabSession,
@@ -14,6 +16,8 @@ import type {
   FsrsRating,
   ListeningState,
   PackContent,
+  ReadingState,
+  RefreshableSection,
   SpeakingState,
   SrsCard,
   StudyHistoryItem,
@@ -21,12 +25,18 @@ import type {
   WritingState,
 } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "language-course.db");
-
 declare global {
   // eslint-disable-next-line no-var
   var __languageCourseDb: DatabaseSync | undefined;
+  // eslint-disable-next-line no-var
+  var __languageCourseDbPath: string | undefined;
+}
+
+function resolveDbPath(): string {
+  if (process.env.LANGUAGE_COURSE_DB_PATH) {
+    return process.env.LANGUAGE_COURSE_DB_PATH;
+  }
+  return path.join(process.cwd(), "data", "language-course.db");
 }
 
 export function getLocalDateStr(date = new Date()): string {
@@ -36,18 +46,42 @@ export function getLocalDateStr(date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-export function getDb(): DatabaseSync {
+export function resetDbConnection(): void {
   if (globalThis.__languageCourseDb) {
+    try {
+      globalThis.__languageCourseDb.close();
+    } catch {
+      // ignore close errors
+    }
+    globalThis.__languageCourseDb = undefined;
+    globalThis.__languageCourseDbPath = undefined;
+  }
+}
+
+export function getDb(): DatabaseSync {
+  const targetPath = resolveDbPath();
+  if (globalThis.__languageCourseDb && globalThis.__languageCourseDbPath === targetPath) {
     return globalThis.__languageCourseDb;
   }
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const db = new DatabaseSync(DB_PATH);
+  if (globalThis.__languageCourseDb) {
+    resetDbConnection();
+  }
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const db = new DatabaseSync(targetPath);
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA foreign_keys = ON;");
   initSchema(db);
   seedPacksIfNeeded(db);
   globalThis.__languageCourseDb = db;
+  globalThis.__languageCourseDbPath = targetPath;
   return db;
+}
+
+function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
 }
 
 function initSchema(db: DatabaseSync) {
@@ -59,10 +93,11 @@ function initSchema(db: DatabaseSync) {
       title_zh TEXT NOT NULL,
       category TEXT NOT NULL,
       level TEXT NOT NULL,
-      duration_min INTEGER DEFAULT 18,
+      duration_min INTEGER DEFAULT 24,
       summary TEXT NOT NULL,
       context_note TEXT NOT NULL,
       is_seed INTEGER DEFAULT 0,
+      is_customized INTEGER DEFAULT 0,
       sort_order INTEGER DEFAULT 100,
       content_json TEXT NOT NULL,
       created_at TEXT NOT NULL
@@ -73,6 +108,7 @@ function initSchema(db: DatabaseSync) {
       date TEXT NOT NULL,
       pack_id TEXT NOT NULL,
       listening_done INTEGER DEFAULT 0,
+      reading_done INTEGER DEFAULT 0,
       expressions_done INTEGER DEFAULT 0,
       speaking_done INTEGER DEFAULT 0,
       writing_done INTEGER DEFAULT 0,
@@ -81,6 +117,7 @@ function initSchema(db: DatabaseSync) {
       checked_in INTEGER DEFAULT 0,
       minutes_spent INTEGER DEFAULT 0,
       listening_state_json TEXT,
+      reading_state_json TEXT,
       speaking_state_json TEXT,
       writing_state_json TEXT,
       updated_at TEXT NOT NULL,
@@ -95,6 +132,7 @@ function initSchema(db: DatabaseSync) {
       quiet_mode INTEGER DEFAULT 0,
       used_freeze INTEGER DEFAULT 0,
       listening_score INTEGER DEFAULT 0,
+      reading_score INTEGER DEFAULT 0,
       speaking_score INTEGER DEFAULT 0,
       writing_score INTEGER DEFAULT 0,
       review_count INTEGER DEFAULT 0,
@@ -146,6 +184,12 @@ function initSchema(db: DatabaseSync) {
       updated_at TEXT NOT NULL
     );
   `);
+
+  // Safe forward-migrations for existing databases
+  ensureColumn(db, "packs", "is_customized", "INTEGER DEFAULT 0");
+  ensureColumn(db, "daily_progress", "reading_done", "INTEGER DEFAULT 0");
+  ensureColumn(db, "daily_progress", "reading_state_json", "TEXT");
+  ensureColumn(db, "checkins", "reading_score", "INTEGER DEFAULT 0");
 }
 
 function seedPacksIfNeeded(db: DatabaseSync) {
@@ -153,8 +197,8 @@ function seedPacksIfNeeded(db: DatabaseSync) {
   const upsert = db.prepare(`
     INSERT INTO packs (
       id, slug, title, title_zh, category, level, duration_min,
-      summary, context_note, is_seed, sort_order, content_json, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      summary, context_note, is_seed, is_customized, sort_order, content_json, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       title = excluded.title,
       title_zh = excluded.title_zh,
@@ -165,7 +209,7 @@ function seedPacksIfNeeded(db: DatabaseSync) {
       context_note = excluded.context_note,
       sort_order = excluded.sort_order,
       content_json = excluded.content_json
-    WHERE packs.is_seed = 1
+    WHERE packs.is_seed = 1 AND COALESCE(packs.is_customized, 0) = 0
   `);
 
   for (const pack of SEED_PACKS) {
@@ -188,26 +232,27 @@ function seedPacksIfNeeded(db: DatabaseSync) {
 }
 
 function rowToPack(row: Record<string, unknown>): ThemePack {
-  return {
+  const pack: ThemePack = {
     id: String(row.id),
     slug: String(row.slug),
     title: String(row.title),
     titleZh: String(row.title_zh),
     category: row.category as ThemePack["category"],
     level: row.level as ThemePack["level"],
-    durationMin: Number(row.duration_min ?? 18),
+    durationMin: Number(row.duration_min ?? 24),
     summary: String(row.summary),
     contextNote: String(row.context_note),
     isSeed: Boolean(row.is_seed),
+    isCustomized: Boolean(row.is_customized),
     sortOrder: Number(row.sort_order ?? 100),
     content: JSON.parse(String(row.content_json)) as PackContent,
     createdAt: String(row.created_at),
   };
+  return ensurePackRichContent(pack);
 }
 
 export function listPacks(): ThemePack[] {
   const db = getDb();
-  // Sort seed packs by curated sort_order first, and newly generated custom packs at the top of library
   const rows = db
     .prepare("SELECT * FROM packs ORDER BY is_seed ASC, sort_order ASC, created_at DESC")
     .all() as Record<string, unknown>[];
@@ -222,15 +267,17 @@ export function getPackById(id: string): ThemePack | null {
   return row ? rowToPack(row) : null;
 }
 
-export function saveCustomPack(pack: Omit<ThemePack, "id" | "slug" | "createdAt" | "isSeed" | "sortOrder">): ThemePack {
+export function saveCustomPack(
+  pack: Omit<ThemePack, "id" | "slug" | "createdAt" | "isSeed" | "sortOrder">
+): ThemePack {
   const db = getDb();
   const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
   const slug =
-    pack.title
+    (pack.title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
-      .slice(0, 42) +
+      .slice(0, 42) || "custom-pack") +
     "-" +
     id.slice(-4);
   const now = new Date().toISOString();
@@ -238,8 +285,8 @@ export function saveCustomPack(pack: Omit<ThemePack, "id" | "slug" | "createdAt"
   db.prepare(`
     INSERT INTO packs (
       id, slug, title, title_zh, category, level, duration_min,
-      summary, context_note, is_seed, sort_order, content_json, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+      summary, context_note, is_seed, is_customized, sort_order, content_json, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 0, ?, ?)
   `).run(
     id,
     slug,
@@ -257,6 +304,70 @@ export function saveCustomPack(pack: Omit<ThemePack, "id" | "slug" | "createdAt"
   return getPackById(id)!;
 }
 
+export function updatePackSection(
+  packId: string,
+  section: RefreshableSection,
+  sectionData: PackContent[RefreshableSection],
+  dateStr = getLocalDateStr()
+): { pack: ThemePack; progress: DailyProgress } {
+  const db = getDb();
+  const existing = getPackById(packId);
+  if (!existing) {
+    throw new Error("Pack not found");
+  }
+
+  const nextContent: PackContent = {
+    ...existing.content,
+    [section]: sectionData,
+  };
+
+  db.prepare(
+    "UPDATE packs SET content_json = ?, is_customized = 1 WHERE id = ?"
+  ).run(JSON.stringify(nextContent), existing.id);
+
+  const updatedPack = getPackById(existing.id)!;
+
+  // Reset only the refreshed section's in-progress state while preserving all other steps
+  const currentProgress = getOrCreateDailyProgress(existing.id, dateStr);
+  let patch: Partial<Omit<DailyProgress, "date" | "packId" | "updatedAt">> = {};
+  if (section === "listening") {
+    patch = { listeningDone: false, listeningState: defaultListeningState() };
+  } else if (section === "reading") {
+    patch = { readingDone: false, readingState: defaultReadingState() };
+  } else if (section === "expressions") {
+    patch = { expressionsDone: false };
+  } else if (section === "speaking") {
+    patch = { speakingDone: false, speakingState: defaultSpeakingState(updatedPack) };
+  } else if (section === "writing") {
+    patch = { writingDone: false, writingState: defaultWritingState() };
+  }
+
+  const updatedProgress = updateDailyProgress(existing.id, patch, dateStr);
+  // Preserve previous checkedIn status if already checked in today
+  if (currentProgress.checkedIn && !updatedProgress.checkedIn) {
+    return {
+      pack: updatedPack,
+      progress: updateDailyProgress(existing.id, { checkedIn: true }, dateStr),
+    };
+  }
+  return { pack: updatedPack, progress: updatedProgress };
+}
+
+export function hasUserActivityToday(dateStr = getLocalDateStr()): boolean {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT id FROM daily_progress
+       WHERE date = ? AND (
+         listening_done = 1 OR reading_done = 1 OR expressions_done = 1 OR
+         speaking_done = 1 OR writing_done = 1 OR review_done = 1 OR
+         checked_in = 1 OR minutes_spent > 0
+       ) LIMIT 1`
+    )
+    .get(dateStr);
+  return Boolean(row);
+}
+
 export function getRecommendedTodayPack(dateStr = getLocalDateStr()): ThemePack {
   const db = getDb();
   // 1. If user already started or selected a pack today, return that one
@@ -268,15 +379,17 @@ export function getRecommendedTodayPack(dateStr = getLocalDateStr()): ThemePack 
     if (found) return found;
   }
 
-  // 2. Otherwise pick the first uncompleted seed pack (or cycle by day-of-year)
+  // 2. Otherwise pick the first uncompleted pack (prefer custom packs generated today, then seed order)
   const completedRows = db
     .prepare("SELECT DISTINCT pack_id FROM daily_progress WHERE checked_in = 1")
     .all() as { pack_id: string }[];
   const completedSet = new Set(completedRows.map((r) => r.pack_id));
 
   const all = listPacks();
-  // Prefer curated seed order first for first-time experience, then any custom packs
   const orderedForDaily = [...all].sort((a, b) => {
+    const aTodayCustom = !a.isSeed && a.createdAt.startsWith(dateStr);
+    const bTodayCustom = !b.isSeed && b.createdAt.startsWith(dateStr);
+    if (aTodayCustom !== bTodayCustom) return aTodayCustom ? -1 : 1;
     if (a.isSeed !== b.isSeed) return a.isSeed ? -1 : 1;
     if (a.isSeed && b.isSeed) return a.sortOrder - b.sortOrder;
     return b.createdAt.localeCompare(a.createdAt);
@@ -290,6 +403,10 @@ export function getRecommendedTodayPack(dateStr = getLocalDateStr()): ThemePack 
 
 function defaultListeningState(): ListeningState {
   return { step: 1, answers: {}, dictationInputs: {}, dictationChecked: false, score: 0 };
+}
+
+function defaultReadingState(): ReadingState {
+  return { answers: {}, paragraphsRead: [], showTranslation: false, score: 0 };
 }
 
 function defaultSpeakingState(pack: ThemePack): SpeakingState {
@@ -306,7 +423,7 @@ function defaultSpeakingState(pack: ThemePack): SpeakingState {
 }
 
 function defaultWritingState(): WritingState {
-  return { draft: "" };
+  return { draft: "", warmupInputs: {} };
 }
 
 export function getOrCreateDailyProgress(packId: string, dateStr = getLocalDateStr()): DailyProgress {
@@ -319,16 +436,18 @@ export function getOrCreateDailyProgress(packId: string, dateStr = getLocalDateS
   if (!row) {
     const now = new Date().toISOString();
     const listeningState = defaultListeningState();
+    const readingState = defaultReadingState();
     const speakingState = defaultSpeakingState(pack);
     const writingState = defaultWritingState();
     db.prepare(`
       INSERT INTO daily_progress (
-        date, pack_id, listening_state_json, speaking_state_json, writing_state_json, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?)
+        date, pack_id, listening_state_json, reading_state_json, speaking_state_json, writing_state_json, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(
       dateStr,
       pack.id,
       JSON.stringify(listeningState),
+      JSON.stringify(readingState),
       JSON.stringify(speakingState),
       JSON.stringify(writingState),
       now
@@ -338,6 +457,7 @@ export function getOrCreateDailyProgress(packId: string, dateStr = getLocalDateS
       date: dateStr,
       packId: pack.id,
       listeningDone: false,
+      readingDone: false,
       expressionsDone: false,
       speakingDone: false,
       writingDone: false,
@@ -346,6 +466,7 @@ export function getOrCreateDailyProgress(packId: string, dateStr = getLocalDateS
       checkedIn: false,
       minutesSpent: 0,
       listeningState,
+      readingState,
       speakingState,
       writingState,
       updatedAt: now,
@@ -356,6 +477,7 @@ export function getOrCreateDailyProgress(packId: string, dateStr = getLocalDateS
     date: String(row.date),
     packId: String(row.pack_id),
     listeningDone: Boolean(row.listening_done),
+    readingDone: Boolean(row.reading_done),
     expressionsDone: Boolean(row.expressions_done),
     speakingDone: Boolean(row.speaking_done),
     writingDone: Boolean(row.writing_done),
@@ -366,6 +488,9 @@ export function getOrCreateDailyProgress(packId: string, dateStr = getLocalDateS
     listeningState: row.listening_state_json
       ? (JSON.parse(String(row.listening_state_json)) as ListeningState)
       : defaultListeningState(),
+    readingState: row.reading_state_json
+      ? (JSON.parse(String(row.reading_state_json)) as ReadingState)
+      : defaultReadingState(),
     speakingState: row.speaking_state_json
       ? (JSON.parse(String(row.speaking_state_json)) as SpeakingState)
       : defaultSpeakingState(pack),
@@ -389,11 +514,9 @@ export function updateDailyProgress(
     updatedAt: new Date().toISOString(),
   };
 
-  // Determine automatic check-in rule:
-  // Normal mode: at least 3 core steps done OR all active steps done.
-  // Quiet mode: speaking can be skipped; listening + expressions + writing (or 2+ steps) completes check-in.
   const coreCount =
     Number(next.listeningDone) +
+    Number(next.readingDone) +
     Number(next.expressionsDone) +
     Number(next.speakingDone) +
     Number(next.writingDone) +
@@ -401,7 +524,9 @@ export function updateDailyProgress(
 
   if (
     !next.checkedIn &&
-    ((next.quietMode && next.listeningDone && (next.writingDone || next.expressionsDone)) ||
+    ((next.quietMode &&
+      (next.listeningDone || next.readingDone) &&
+      (next.writingDone || next.expressionsDone)) ||
       coreCount >= 3)
   ) {
     next.checkedIn = true;
@@ -410,6 +535,7 @@ export function updateDailyProgress(
   db.prepare(`
     UPDATE daily_progress SET
       listening_done = ?,
+      reading_done = ?,
       expressions_done = ?,
       speaking_done = ?,
       writing_done = ?,
@@ -418,12 +544,14 @@ export function updateDailyProgress(
       checked_in = ?,
       minutes_spent = ?,
       listening_state_json = ?,
+      reading_state_json = ?,
       speaking_state_json = ?,
       writing_state_json = ?,
       updated_at = ?
     WHERE date = ? AND pack_id = ?
   `).run(
     next.listeningDone ? 1 : 0,
+    next.readingDone ? 1 : 0,
     next.expressionsDone ? 1 : 0,
     next.speakingDone ? 1 : 0,
     next.writingDone ? 1 : 0,
@@ -432,18 +560,19 @@ export function updateDailyProgress(
     next.checkedIn ? 1 : 0,
     next.minutesSpent,
     JSON.stringify(next.listeningState),
+    JSON.stringify(next.readingState),
     JSON.stringify(next.speakingState),
     JSON.stringify(next.writingState),
     next.updatedAt,
     dateStr,
-    packId
+    current.packId
   );
 
   syncCheckinForDate(dateStr, next);
 
   // Auto-sync core expressions into FSRS when expressions step or check-in finishes
   if ((!current.expressionsDone && next.expressionsDone) || (!current.checkedIn && next.checkedIn)) {
-    const pack = getPackById(packId);
+    const pack = getPackById(current.packId);
     if (pack) {
       for (const expr of pack.content.expressions) {
         createSrsCard({
@@ -451,7 +580,7 @@ export function updateDailyProgress(
           back: expr.meaningZh,
           exampleEn: expr.exampleEn,
           exampleZh: expr.exampleZh,
-          note: `${expr.nuanceZh} ${expr.chinglishAvoid}`,
+          note: `${expr.nuanceZh} ${expr.chinglishAvoid}`.trim(),
           cardType: "expression",
           sourcePackId: pack.id,
           sourcePackTitle: pack.title,
@@ -476,7 +605,7 @@ export function listStudyHistory(limit = 60): StudyHistoryItem[] {
       FROM daily_progress dp
       JOIN packs p ON p.id = dp.pack_id
       WHERE (
-        dp.listening_done = 1 OR dp.expressions_done = 1 OR
+        dp.listening_done = 1 OR dp.reading_done = 1 OR dp.expressions_done = 1 OR
         dp.speaking_done = 1 OR dp.writing_done = 1 OR
         dp.review_done = 1 OR dp.checked_in = 1 OR
         dp.minutes_spent > 0
@@ -488,6 +617,7 @@ export function listStudyHistory(limit = 60): StudyHistoryItem[] {
 
   return rows.map((row) => {
     const listeningDone = Boolean(row.listening_done);
+    const readingDone = Boolean(row.reading_done);
     const expressionsDone = Boolean(row.expressions_done);
     const speakingDone = Boolean(row.speaking_done);
     const writingDone = Boolean(row.writing_done);
@@ -502,6 +632,7 @@ export function listStudyHistory(limit = 60): StudyHistoryItem[] {
       packLevel: row.pack_level as StudyHistoryItem["packLevel"],
       completedSteps:
         Number(listeningDone) +
+        Number(readingDone) +
         Number(expressionsDone) +
         Number(speakingDone) +
         Number(writingDone) +
@@ -510,6 +641,7 @@ export function listStudyHistory(limit = 60): StudyHistoryItem[] {
       quietMode: Boolean(row.quiet_mode),
       minutesSpent: Number(row.minutes_spent ?? 0),
       listeningDone,
+      readingDone,
       expressionsDone,
       speakingDone,
       writingDone,
@@ -517,6 +649,9 @@ export function listStudyHistory(limit = 60): StudyHistoryItem[] {
       listeningState: row.listening_state_json
         ? (JSON.parse(String(row.listening_state_json)) as ListeningState)
         : defaultListeningState(),
+      readingState: row.reading_state_json
+        ? (JSON.parse(String(row.reading_state_json)) as ReadingState)
+        : defaultReadingState(),
       speakingState: row.speaking_state_json
         ? (JSON.parse(String(row.speaking_state_json)) as SpeakingState)
         : { shadowCompleted: {}, messages: [] },
@@ -532,6 +667,7 @@ function syncCheckinForDate(dateStr: string, prog: DailyProgress) {
   const db = getDb();
   const completedSteps =
     Number(prog.listeningDone) +
+    Number(prog.readingDone) +
     Number(prog.expressionsDone) +
     Number(prog.speakingDone) +
     Number(prog.writingDone) +
@@ -542,8 +678,11 @@ function syncCheckinForDate(dateStr: string, prog: DailyProgress) {
     .get(dateStr) as { cnt: number };
 
   const listeningScore = prog.listeningState?.score ?? (prog.listeningDone ? 85 : 0);
+  const readingScore = prog.readingState?.score ?? (prog.readingDone ? 85 : 0);
   const speakingScore =
-    prog.speakingState?.feedback?.overallScore ?? (prog.speakingDone ? 82 : 0);
+    prog.speakingState?.feedback?.overallScore ??
+    prog.speakingState?.monologueFeedback?.score ??
+    (prog.speakingDone ? 82 : 0);
   const writingScore =
     prog.writingState?.critique?.score ?? (prog.writingDone ? 84 : 0);
   const now = new Date().toISOString();
@@ -551,14 +690,15 @@ function syncCheckinForDate(dateStr: string, prog: DailyProgress) {
   db.prepare(`
     INSERT INTO checkins (
       date, pack_id, completed_steps, minutes_spent, quiet_mode, used_freeze,
-      listening_score, speaking_score, writing_score, review_count, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
+      listening_score, reading_score, speaking_score, writing_score, review_count, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(date) DO UPDATE SET
       pack_id = excluded.pack_id,
       completed_steps = MAX(checkins.completed_steps, excluded.completed_steps),
       minutes_spent = MAX(checkins.minutes_spent, excluded.minutes_spent),
       quiet_mode = excluded.quiet_mode,
       listening_score = MAX(checkins.listening_score, excluded.listening_score),
+      reading_score = MAX(checkins.reading_score, excluded.reading_score),
       speaking_score = MAX(checkins.speaking_score, excluded.speaking_score),
       writing_score = MAX(checkins.writing_score, excluded.writing_score),
       review_count = excluded.review_count,
@@ -570,6 +710,7 @@ function syncCheckinForDate(dateStr: string, prog: DailyProgress) {
     Math.max(prog.minutesSpent, completedSteps * 4),
     prog.quietMode ? 1 : 0,
     listeningScore,
+    readingScore,
     speakingScore,
     writingScore,
     reviewCountRow.cnt,
@@ -631,7 +772,6 @@ export function createSrsCard(input: {
 }): SrsCard {
   const db = getDb();
   const normalizedFront = input.front.trim();
-  // Deduplicate by front text (case-insensitive)
   const existing = db
     .prepare("SELECT * FROM srs_cards WHERE LOWER(front) = LOWER(?) LIMIT 1")
     .get(normalizedFront) as Record<string, unknown> | undefined;
@@ -707,7 +847,6 @@ export function reviewSrsCard(cardId: string, rating: FsrsRating): { card: SrsCa
     "INSERT INTO review_logs (card_id, rating, reviewed_at, date) VALUES (?, ?, ?, ?)"
   ).run(cardId, rating, res.lastReview, dateStr);
 
-  // Increment review_count in today's check-in row
   const reviewCountRow = db
     .prepare("SELECT COUNT(*) as cnt FROM review_logs WHERE date = ?")
     .get(dateStr) as { cnt: number };
@@ -757,6 +896,7 @@ export function getDashboardData() {
     quietMode: Boolean(r.quiet_mode),
     usedFreeze: Boolean(r.used_freeze),
     listeningScore: Number(r.listening_score ?? 0),
+    readingScore: Number(r.reading_score ?? 0),
     speakingScore: Number(r.speaking_score ?? 0),
     writingScore: Number(r.writing_score ?? 0),
     reviewCount: Number(r.review_count ?? 0),
@@ -764,12 +904,11 @@ export function getDashboardData() {
 
   const checkinMap = new Map(checkins.map((c) => [c.date, c]));
 
-  // Compute current & longest streak
   let currentStreak = 0;
   const cursor = new Date();
-  // If today is not yet checked in, check starting from yesterday so streak doesn't prematurely show 0 mid-day
   const todayRec = checkinMap.get(today);
-  const todayActive = todayRec && (todayRec.completedSteps >= 2 || todayRec.usedFreeze || todayRec.reviewCount >= 3);
+  const todayActive =
+    todayRec && (todayRec.completedSteps >= 2 || todayRec.usedFreeze || todayRec.reviewCount >= 3);
   if (!todayActive) {
     cursor.setDate(cursor.getDate() - 1);
   }
@@ -800,14 +939,12 @@ export function getDashboardData() {
     prevDate = d;
   }
 
-  // Monthly streak freeze allowance (2 per month)
   const monthPrefix = today.slice(0, 7);
   const freezesUsedThisMonth = checkins.filter(
     (c) => c.date.startsWith(monthPrefix) && c.usedFreeze
   ).length;
   const streakFreezesLeft = Math.max(0, 2 - freezesUsedThisMonth);
 
-  // Weekly stats (last 7 days)
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
   const weekStart = getLocalDateStr(sevenDaysAgo);
@@ -817,6 +954,7 @@ export function getDashboardData() {
     nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : 0;
 
   const listeningAvg = avg(weekCheckins.map((c) => c.listeningScore).filter((n) => n > 0));
+  const readingAvg = avg(weekCheckins.map((c) => c.readingScore).filter((n) => n > 0));
   const speakingAvg = avg(weekCheckins.map((c) => c.speakingScore).filter((n) => n > 0));
   const writingAvg = avg(weekCheckins.map((c) => c.writingScore).filter((n) => n > 0));
   const weekReviews = weekCheckins.reduce((sum, c) => sum + c.reviewCount, 0);
@@ -844,8 +982,13 @@ export function getDashboardData() {
     (c) => c.completedSteps >= 2 || c.usedFreeze || c.reviewCount >= 3
   ).length;
 
-  // Build 180-day heatmap grid
-  const heatmap: Array<{ date: string; level: 0 | 1 | 2 | 3 | 4; minutes: number; steps: number; usedFreeze: boolean }> = [];
+  const heatmap: Array<{
+    date: string;
+    level: 0 | 1 | 2 | 3 | 4;
+    minutes: number;
+    steps: number;
+    usedFreeze: boolean;
+  }> = [];
   for (let i = 167; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
@@ -886,6 +1029,7 @@ export function getDashboardData() {
       reviews: weekReviews,
       dimensions: {
         listening: listeningAvg,
+        reading: readingAvg,
         speaking: speakingAvg,
         writing: writingAvg,
         review: Math.min(100, Math.round((weekReviews / 25) * 100)),
@@ -896,11 +1040,17 @@ export function getDashboardData() {
   };
 }
 
-export function applyStreakFreeze(targetDate?: string): { applied: boolean; date: string; message: string } {
+export function applyStreakFreeze(
+  targetDate?: string
+): { applied: boolean; date: string; message: string } {
   const db = getDb();
   const dash = getDashboardData();
   if (dash.streakFreezesLeft <= 0) {
-    return { applied: false, date: targetDate ?? dash.today, message: "本月保卡券已用完（每月 2 张）。" };
+    return {
+      applied: false,
+      date: targetDate ?? dash.today,
+      message: "本月保卡券已用完（每月 2 张）。",
+    };
   }
   const d = new Date();
   d.setDate(d.getDate() - 1);
@@ -913,7 +1063,11 @@ export function applyStreakFreeze(targetDate?: string): { applied: boolean; date
     ON CONFLICT(date) DO UPDATE SET used_freeze = 1, updated_at = excluded.updated_at
   `).run(dateStr, now, now);
 
-  return { applied: true, date: dateStr, message: `已为 ${dateStr} 使用 1 张保卡券，连续打卡记录已保护。` };
+  return {
+    applied: true,
+    date: dateStr,
+    message: `已为 ${dateStr} 使用 1 张保卡券，连续打卡记录已保护。`,
+  };
 }
 
 // ── Settings ──────────────────────────────────────────
@@ -948,6 +1102,10 @@ export function getAppSettings(maskSecrets = true): AppSettings {
   const envModel = process.env.BRAIN_MODEL_NAME || "";
   const envGeminiKey = process.env.GEMINI_API_KEY || "";
   const envGeminiModel = process.env.GEMINI_MODEL_NAME || "gemini-2.5-flash";
+  const hasBrainEnv = Boolean(envApiKey && envApiUrl && envModel);
+  const hasLiteEnv = Boolean(
+    process.env.LITE_API_URL && process.env.LITE_API_KEY && process.env.LITE_MODEL_NAME
+  );
   const hasEnvTts = Boolean(
     process.env.TTS_APPID && process.env.TTS_ACCESS_TOKEN && process.env.TTS_HOST
   );
@@ -964,9 +1122,27 @@ export function getAppSettings(maskSecrets = true): AppSettings {
   };
 
   const dash = getDashboardData();
+  const rawVocabCount = Number(map.get("dailyVocabCount") || "12");
+  const dailyVocabCount: 10 | 12 | 15 =
+    rawVocabCount === 10 || rawVocabCount === 15 ? rawVocabCount : 12;
+
+  const rawLevel = map.get("preferredLevel") as CefrLevel | undefined;
+  const preferredLevel: CefrLevel =
+    rawLevel && ["B1", "B1+", "B2", "B2+"].includes(rawLevel) ? rawLevel : "B2";
+
+  const rawCat = map.get("preferredCategory") as AppSettings["preferredCategory"] | undefined;
+  const preferredCategory: AppSettings["preferredCategory"] =
+    rawCat && ["mixed", "workplace", "tech", "daily"].includes(rawCat) ? rawCat : "mixed";
+
+  const defaultAiProvider: AppSettings["aiProvider"] =
+    !hasBrainEnv && !hasLiteEnv && envGeminiKey ? "gemini" : "openai_compatible";
+  const aiProvider =
+    (map.get("aiProvider") as AppSettings["aiProvider"]) || defaultAiProvider;
+  const hasEnvAiKey =
+    aiProvider === "gemini" ? Boolean(envGeminiKey) : Boolean(hasBrainEnv || hasLiteEnv);
 
   return {
-    aiProvider: (map.get("aiProvider") as AppSettings["aiProvider"]) || "openai_compatible",
+    aiProvider,
     apiUrl: map.get("apiUrl") || envApiUrl,
     apiKey: mask(rawApiKey),
     modelName: map.get("modelName") || envModel,
@@ -978,19 +1154,30 @@ export function getAppSettings(maskSecrets = true): AppSettings {
     ttsVoicePrimary: map.get("ttsVoicePrimary") || "en_female_anna_mars_bigtts",
     ttsVoiceSecondary: map.get("ttsVoiceSecondary") || "en_male_adam_mars_bigtts",
     defaultPlaybackRate: Number(map.get("defaultPlaybackRate") || "1.0"),
-    dailyGoalMinutes: Number(map.get("dailyGoalMinutes") || "18"),
+    dailyGoalMinutes: Number(map.get("dailyGoalMinutes") || "25"),
     quietModeDefault: map.get("quietModeDefault") === "true",
     autoGenerateDaily: map.get("autoGenerateDaily") === "true",
+    preferredLevel,
+    preferredCategory,
+    customInterests: map.get("customInterests") || "",
+    dailyVocabCount,
+    lastAutoGeneratedDate: map.get("lastAutoGeneratedDate") || "",
     passcodeEnabled: Boolean(passcode),
-    hasEnvAiKey: Boolean(envApiKey || envGeminiKey),
+    hasEnvAiKey,
     hasEnvTts,
     streakFreezesLeft: dash.streakFreezesLeft,
   };
 }
 
-// ── Daily 10 High-Frequency Words ─────────────────────
+// ── Daily High-Frequency Words ────────────────────────
 
-function vocabToState(v: VocabWord): DailyVocabWordState {
+export interface RichVocabInput extends VocabWord {
+  synonyms?: string[];
+  usageTip?: string;
+  wordFamily?: string;
+}
+
+function vocabToState(v: RichVocabInput): DailyVocabWordState {
   return {
     wordId: v.id,
     word: v.word,
@@ -1000,6 +1187,9 @@ function vocabToState(v: VocabWord): DailyVocabWordState {
     collocation: v.collocation,
     exampleEn: v.exampleEn,
     exampleZh: v.exampleZh,
+    synonyms: v.synonyms,
+    usageTip: v.usageTip,
+    wordFamily: v.wordFamily,
     readDone: false,
     spellDone: false,
     spellAttempts: 0,
@@ -1026,11 +1216,40 @@ export function getAllSeenVocabWords(): Set<string> {
   return seen;
 }
 
-export function pickNextTenFromBank(exclude = new Set<string>()): VocabWord[] {
+function shuffleCopy<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export function pickNextVocabFromBank(
+  exclude = new Set<string>(),
+  count = 12,
+  currentBatchWords = new Set<string>()
+): VocabWord[] {
+  const target = Math.max(5, Math.min(20, count));
   const fresh = HIGH_FREQ_VOCAB_BANK.filter((v) => !exclude.has(v.word.toLowerCase()));
-  if (fresh.length >= 10) return fresh.slice(0, 10);
-  const rest = HIGH_FREQ_VOCAB_BANK.filter((v) => exclude.has(v.word.toLowerCase()));
-  return [...fresh, ...rest].slice(0, 10);
+  if (fresh.length >= target) return fresh.slice(0, target);
+
+  // When all bank words have been seen before, rotate through words NOT in today's current batch first
+  const seenNotCurrent = shuffleCopy(
+    HIGH_FREQ_VOCAB_BANK.filter(
+      (v) =>
+        exclude.has(v.word.toLowerCase()) &&
+        !currentBatchWords.has(v.word.toLowerCase())
+    )
+  );
+  const seenCurrent = shuffleCopy(
+    HIGH_FREQ_VOCAB_BANK.filter((v) => currentBatchWords.has(v.word.toLowerCase()))
+  );
+  return [...fresh, ...seenNotCurrent, ...seenCurrent].slice(0, target);
+}
+
+export function pickNextTenFromBank(exclude = new Set<string>()): VocabWord[] {
+  return pickNextVocabFromBank(exclude, 10);
 }
 
 export function getOrCreateDailyVocab(dateStr = getLocalDateStr()): DailyVocabSession {
@@ -1049,8 +1268,9 @@ export function getOrCreateDailyVocab(dateStr = getLocalDateStr()): DailyVocabSe
     };
   }
 
+  const settings = getAppSettings(true);
   const seen = getAllSeenVocabWords();
-  const picked = pickNextTenFromBank(seen).map(vocabToState);
+  const picked = pickNextVocabFromBank(seen, settings.dailyVocabCount).map(vocabToState);
   const now = new Date().toISOString();
 
   db.prepare(`
@@ -1086,7 +1306,6 @@ export function updateDailyVocab(
       updated_at = excluded.updated_at
   `).run(dateStr, JSON.stringify(words), completedCount, done ? 1 : 0, now);
 
-  // Auto-save any misspelled words into FSRS so spaced repetition targets weak spots
   for (const w of words) {
     if (w.missed) {
       createSrsCard({
@@ -1094,10 +1313,10 @@ export function updateDailyVocab(
         back: `${w.pos} ${w.meaningZh}`,
         exampleEn: w.exampleEn,
         exampleZh: w.exampleZh,
-        note: `常见搭配：${w.collocation}（每日 10 词拼写错词自动收录）`,
+        note: `常见搭配：${w.collocation}（每日词汇拼写错词自动收录）`,
         cardType: "vocab",
         sourcePackId: `vocab-${dateStr}`,
-        sourcePackTitle: `每日 10 词 (${dateStr})`,
+        sourcePackTitle: `每日核心词 (${dateStr})`,
       });
     }
   }
@@ -1112,9 +1331,9 @@ export function updateDailyVocab(
 }
 
 export function replaceDailyVocabWords(
-  newWords: VocabWord[],
+  newWords: RichVocabInput[],
   dateStr = getLocalDateStr()
 ): DailyVocabSession {
-  const states = newWords.slice(0, 10).map(vocabToState);
+  const states = newWords.slice(0, 15).map(vocabToState);
   return updateDailyVocab(states, dateStr);
 }

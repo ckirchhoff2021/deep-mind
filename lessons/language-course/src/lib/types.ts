@@ -1,5 +1,11 @@
 export type PackCategory = "workplace" | "tech" | "daily" | "custom";
 export type CefrLevel = "B1" | "B1+" | "B2" | "B2+";
+export type RefreshableSection =
+  | "listening"
+  | "reading"
+  | "expressions"
+  | "speaking"
+  | "writing";
 
 export interface ListeningSpeaker {
   name: string;
@@ -33,6 +39,51 @@ export interface DictationBlank {
   hintZh: string;
 }
 
+export interface ConnectedSpeechNote {
+  pattern: string;
+  example: string;
+  tipZh: string;
+}
+
+export interface ReadingParagraph {
+  id: string;
+  en: string;
+  zh: string;
+}
+
+export interface ReadingVocabItem {
+  term: string;
+  phonetic: string;
+  meaningZh: string;
+  contextNote: string;
+}
+
+export interface ReadingGrammarBreakdown {
+  id: string;
+  sentence: string;
+  structureZh: string;
+  takeawayFormula: string;
+}
+
+export interface ReadingQuestion {
+  id: string;
+  type: "main_idea" | "detail" | "inference" | "vocab";
+  question: string;
+  options: string[];
+  answerIndex: number;
+  explanation: string;
+}
+
+export interface ReadingContent {
+  title: string;
+  genre: string;
+  estimatedMin: number;
+  paragraphs: ReadingParagraph[];
+  keyVocabulary: ReadingVocabItem[];
+  grammarBreakdowns: ReadingGrammarBreakdown[];
+  questions: ReadingQuestion[];
+}
+
 export interface KeyExpression {
   id: string;
   phrase: string;
@@ -43,6 +94,10 @@ export interface KeyExpression {
   exampleEn: string;
   exampleZh: string;
   shadowTarget?: boolean;
+  register?: "casual" | "workplace" | "formal" | "universal";
+  synonyms?: string[];
+  example2En?: string;
+  example2Zh?: string;
 }
 
 export interface ShadowPrompt {
@@ -50,6 +105,21 @@ export interface ShadowPrompt {
   text: string;
   focusNote: string;
   phoneticTip: string;
+}
+
+export interface MonologuePrepPoint {
+  label: string;
+  hintEn: string;
+  hintZh: string;
+}
+
+export interface SpeakingMonologueConfig {
+  promptTitle: string;
+  promptEn: string;
+  promptZh: string;
+  prepPoints: MonologuePrepPoint[];
+  targetSeconds: number;
+  sampleAnswer: string;
 }
 
 export interface RoleplayConfig {
@@ -64,6 +134,15 @@ export interface RoleplayConfig {
   fallbackReplies: string[];
 }
 
+export interface WritingWarmupSentence {
+  id: string;
+  chinglish: string;
+  meaningZh: string;
+  targetHint: string;
+  nativeAnswer: string;
+  explanationZh: string;
+}
+
 export interface WritingPromptConfig {
   promptTitle: string;
   promptEn: string;
@@ -73,6 +152,9 @@ export interface WritingPromptConfig {
   sampleGood: string;
   sampleNative: string;
   samplePro: string;
+  wordGoal?: string;
+  checklist?: string[];
+  warmupSentences?: WritingWarmupSentence[];
 }
 
 export interface PackContent {
@@ -82,11 +164,14 @@ export interface PackContent {
     lines: ListeningLine[];
     comprehensionQuestions: ComprehensionQuestion[];
     dictationBlanks: DictationBlank[];
+    connectedSpeechNotes?: ConnectedSpeechNote[];
   };
+  reading?: ReadingContent;
   expressions: KeyExpression[];
   speaking: {
     shadowPrompts: ShadowPrompt[];
     roleplay: RoleplayConfig;
+    monologue?: SpeakingMonologueConfig;
   };
   writing: WritingPromptConfig;
 }
@@ -102,6 +187,7 @@ export interface ThemePack {
   summary: string;
   contextNote: string;
   isSeed: boolean;
+  isCustomized?: boolean;
   sortOrder: number;
   content: PackContent;
   createdAt: string;
@@ -112,6 +198,13 @@ export interface ListeningState {
   answers: Record<string, number>;
   dictationInputs: Record<string, string>;
   dictationChecked: boolean;
+  score: number;
+}
+
+export interface ReadingState {
+  answers: Record<string, number>;
+  paragraphsRead: string[];
+  showTranslation: boolean;
   score: number;
 }
 
@@ -138,10 +231,19 @@ export interface SpeakingFeedback {
   }>;
 }
 
+export interface MonologueFeedback {
+  score: number;
+  summaryZh: string;
+  upgradedVersion: string;
+  tips: string[];
+}
+
 export interface SpeakingState {
   shadowCompleted: Record<string, { transcript: string; score: number }>;
   messages: RoleplayMessage[];
   feedback?: SpeakingFeedback;
+  monologueTranscript?: string;
+  monologueFeedback?: MonologueFeedback;
 }
 
 export interface WritingCritique {
@@ -150,6 +252,12 @@ export interface WritingCritique {
   correctedVersion: string;
   nativeVersion: string;
   proVersion: string;
+  dimensions?: {
+    grammar: number;
+    naturalness: number;
+    coherence: number;
+    vocabulary: number;
+  };
   highlights: Array<{
     original: string;
     issueZh: string;
@@ -166,6 +274,7 @@ export interface WritingCritique {
 
 export interface WritingState {
   draft: string;
+  warmupInputs?: Record<string, string>;
   critique?: WritingCritique;
 }
 
@@ -173,6 +282,7 @@ export interface DailyProgress {
   date: string;
   packId: string;
   listeningDone: boolean;
+  readingDone: boolean;
   expressionsDone: boolean;
   speakingDone: boolean;
   writingDone: boolean;
@@ -181,6 +291,7 @@ export interface DailyProgress {
   checkedIn: boolean;
   minutesSpent: number;
   listeningState: ListeningState;
+  readingState: ReadingState;
   speakingState: SpeakingState;
   writingState: WritingState;
   updatedAt: string;
@@ -218,6 +329,7 @@ export interface CheckinDay {
   quietMode: boolean;
   usedFreeze: boolean;
   listeningScore: number;
+  readingScore: number;
   speakingScore: number;
   writingScore: number;
   reviewCount: number;
@@ -236,11 +348,13 @@ export interface StudyHistoryItem {
   quietMode: boolean;
   minutesSpent: number;
   listeningDone: boolean;
+  readingDone: boolean;
   expressionsDone: boolean;
   speakingDone: boolean;
   writingDone: boolean;
   reviewDone: boolean;
   listeningState: ListeningState;
+  readingState: ReadingState;
   speakingState: SpeakingState;
   writingState: WritingState;
   updatedAt: string;
@@ -255,6 +369,9 @@ export interface DailyVocabWordState {
   collocation: string;
   exampleEn: string;
   exampleZh: string;
+  synonyms?: string[];
+  usageTip?: string;
+  wordFamily?: string;
   readDone: boolean;
   spellDone: boolean;
   spellAttempts: number;
@@ -283,6 +400,11 @@ export interface AppSettings {
   dailyGoalMinutes: number;
   quietModeDefault: boolean;
   autoGenerateDaily: boolean;
+  preferredLevel: CefrLevel;
+  preferredCategory: "mixed" | "workplace" | "tech" | "daily";
+  customInterests: string;
+  dailyVocabCount: 10 | 12 | 15;
+  lastAutoGeneratedDate: string;
   passcodeEnabled: boolean;
   hasEnvAiKey: boolean;
   hasEnvTts: boolean;

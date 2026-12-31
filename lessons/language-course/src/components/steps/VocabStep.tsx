@@ -18,14 +18,18 @@ import {
   createRecognizer,
   isSpeechRecognitionSupported,
   playSpeech,
+  stopAllAudio,
 } from "@/lib/audio-client";
 import type { DailyVocabSession, DailyVocabWordState } from "@/lib/types";
 
 interface Props {
   session: DailyVocabSession;
+  topicContext?: string;
   savedFronts: Set<string>;
   onUpdateSession: (words: DailyVocabWordState[]) => Promise<void>;
-  onRefreshBatch: () => Promise<void>;
+  onRefreshBatch: (opts?: {
+    useTopic?: boolean;
+  }) => Promise<{ ok: boolean; error?: string } | boolean | void>;
   onSaveCard: (card: {
     front: string;
     back: string;
@@ -38,13 +42,24 @@ interface Props {
 }
 
 function maskWordInSentence(sentence: string, word: string): string {
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`\\b${escaped}[a-z]*\\b`, "gi");
-  return sentence.replace(re, "______");
+  const clean = word.trim();
+  const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const exactRe = new RegExp(`\\b${escaped}[a-z]*\\b`, "gi");
+  if (exactRe.test(sentence)) {
+    return sentence.replace(exactRe, "______");
+  }
+  // Handle common inflections like clarify -> clarified, prioritize -> prioritizing
+  if (clean.length >= 5 && /[ey]$/i.test(clean)) {
+    const stemEscaped = clean.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stemRe = new RegExp(`\\b${stemEscaped}[a-z]*\\b`, "gi");
+    return sentence.replace(stemRe, "______");
+  }
+  return sentence;
 }
 
 export function VocabStep({
   session,
+  topicContext,
   savedFronts,
   onUpdateSession,
   onRefreshBatch,
@@ -53,29 +68,42 @@ export function VocabStep({
 }: Props) {
   const [mode, setMode] = useState<"read" | "spell">("read");
   const [words, setWords] = useState<DailyVocabWordState[]>(session.words);
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] = useState<null | "general" | "topic">(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
-  // Read & pronounce mic state
   const [speakingWordId, setSpeakingWordId] = useState<string | null>(null);
   const [spokenResult, setSpokenResult] = useState<Record<string, { text: string; ok: boolean }>>({});
   const [speechSupported, setSpeechSupported] = useState(false);
   const recRef = useRef<{ start: () => void; stop: () => void } | null>(null);
 
-  // Spell drill state
   const [spellIdx, setSpellIdx] = useState(0);
   const [spellInput, setSpellInput] = useState("");
   const [showHint, setShowHint] = useState(false);
   const [spellFeedback, setSpellFeedback] = useState<"idle" | "correct" | "wrong">("idle");
   const spellInputRef = useRef<HTMLInputElement | null>(null);
 
+  const batchKeyRef = useRef<string>(session.words.map((w) => w.wordId).join("|"));
+
   useEffect(() => {
     setSpeechSupported(isSpeechRecognitionSupported());
+    return () => {
+      recRef.current?.stop();
+      stopAllAudio();
+    };
   }, []);
 
   useEffect(() => {
     setWords(session.words);
-    const firstUndone = session.words.findIndex((w) => !w.spellDone);
-    setSpellIdx(firstUndone >= 0 ? firstUndone : 0);
+    const nextBatchKey = session.words.map((w) => w.wordId).join("|");
+    if (nextBatchKey !== batchKeyRef.current) {
+      batchKeyRef.current = nextBatchKey;
+      const firstUndone = session.words.findIndex((w) => !w.spellDone);
+      setSpellIdx(firstUndone >= 0 ? firstUndone : 0);
+      setSpellInput("");
+      setShowHint(false);
+      setSpellFeedback("idle");
+      setSpokenResult({});
+    }
   }, [session.words]);
 
   const currentSpellWord = words[spellIdx];
@@ -171,13 +199,31 @@ export function VocabStep({
     }
   };
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await onRefreshBatch();
-    setSpellInput("");
-    setShowHint(false);
-    setSpellFeedback("idle");
-    setRefreshing(false);
+  const handleRefresh = async (useTopic: boolean) => {
+    if (refreshing !== null) return;
+    setRefreshError(null);
+    setRefreshing(useTopic ? "topic" : "general");
+    try {
+      const result = await onRefreshBatch({ useTopic });
+      const failed =
+        result === false ||
+        (typeof result === "object" && result !== null && !result.ok);
+      if (failed) {
+        const msg =
+          typeof result === "object" && result !== null && result.error
+            ? result.error
+            : "刷新词汇失败，请稍后重试。";
+        setRefreshError(msg);
+      } else {
+        setSpellInput("");
+        setShowHint(false);
+        setSpellFeedback("idle");
+      }
+    } catch {
+      setRefreshError("刷新词汇失败，请检查网络连接后重试。");
+    } finally {
+      setRefreshing(null);
+    }
   };
 
   const hintPattern = (word: string) => {
@@ -189,30 +235,56 @@ export function VocabStep({
     <div className="space-y-6">
       {/* Header Card */}
       <div className="paper-card p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
               <Sparkles className="h-4 w-4" />
-              <span>Daily 10 High-Frequency Words · 每日 10 词读写拼练</span>
+              <span>Step 1 · Daily {words.length} Core Words · 每日核心词汇读写拼练</span>
             </div>
             <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-              精选职场与日常最高频实用词：先听读记搭配，再听音亲手拼写；拼错的词会自动送入 FSRS 复习库。
+              精选 {words.length} 个高频实用词（含搭配、同义替换与词族）：先听读记语境，再听音亲手拼写；错词自动收录到 FSRS。
             </p>
           </div>
 
-          <button
-            disabled={refreshing}
-            onClick={() => void handleRefresh()}
-            className="btn-secondary inline-flex shrink-0 items-center gap-1.5 self-start whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium sm:self-center"
-          >
-            {refreshing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {topicContext && (
+              <button
+                disabled={refreshing !== null}
+                onClick={() => void handleRefresh(true)}
+                className="btn-secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-medium"
+                title="结合今日主题场景由 AI 生成一组关联核心词"
+              >
+                {refreshing === "topic" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--amber)]" />
+                )}
+                {refreshing === "topic" ? "生成主题词..." : "按今日主题换词"}
+              </button>
             )}
-            {refreshing ? "AI 换词中..." : "AI 换一组新词"}
-          </button>
+            <button
+              disabled={refreshing !== null}
+              onClick={() => void handleRefresh(false)}
+              className="btn-secondary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium"
+            >
+              {refreshing === "general" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" />
+              )}
+              {refreshing === "general" ? "AI 换词中..." : "一键刷新词汇"}
+            </button>
+          </div>
         </div>
+
+        {refreshError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-lg bg-[var(--amber-soft)] px-3.5 py-2 text-xs text-[var(--amber)]"
+          >
+            {refreshError}
+          </p>
+        )}
 
         {/* 2-Phase Sub Tabs */}
         <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-[var(--bg-subtle)] p-1">
@@ -225,10 +297,10 @@ export function VocabStep({
             }`}
           >
             <div className="text-xs font-semibold sm:text-sm">
-              1. 认读与发音 ({readDoneCount}/{words.length})
+              1. 认读与词族扩展 ({readDoneCount}/{words.length})
             </div>
             <div className="hidden text-[11px] text-[var(--text-faint)] sm:block">
-              听音标、看高频搭配、开口读词
+              听音标、看搭配同义词、开口读词
             </div>
           </button>
           <button
@@ -337,8 +409,37 @@ export function VocabStep({
                     )}
 
                     <p className="mt-2.5 text-xs text-[var(--text-muted)]">
-                      高频搭配：<span className="font-editorial font-medium text-[var(--text-ink)]">{w.collocation}</span>
+                      高频搭配：
+                      <span className="font-editorial font-medium text-[var(--text-ink)]">
+                        {w.collocation}
+                      </span>
                     </p>
+
+                    {w.synonyms && w.synonyms.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] text-[var(--text-faint)]">
+                        <span>同义替换：</span>
+                        {w.synonyms.map((syn) => (
+                          <span
+                            key={syn}
+                            className="rounded-md bg-[var(--bg-subtle)] px-1.5 py-0.5 font-editorial text-[var(--text-muted)]"
+                          >
+                            {syn}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {w.wordFamily && (
+                      <p className="mt-1.5 text-[11px] text-[var(--text-faint)]">
+                        词族：{w.wordFamily}
+                      </p>
+                    )}
+
+                    {w.usageTip && (
+                      <p className="mt-1.5 text-[11px] text-[var(--amber)]">
+                        点拨：{w.usageTip}
+                      </p>
+                    )}
 
                     <div className="mt-2.5 rounded-xl bg-[var(--bg-subtle)]/80 p-3">
                       <div className="flex items-start justify-between gap-2">
@@ -369,7 +470,7 @@ export function VocabStep({
                           back: `${w.pos} ${w.meaningZh}`,
                           exampleEn: w.exampleEn,
                           exampleZh: w.exampleZh,
-                          note: `高频搭配：${w.collocation}`,
+                          note: `高频搭配：${w.collocation}${w.usageTip ? ` · ${w.usageTip}` : ""}`,
                           cardType: "vocab",
                         })
                       }
@@ -395,7 +496,7 @@ export function VocabStep({
               className="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-medium"
             >
               <Keyboard className="h-4 w-4" />
-              开始第 2 步：10 词听音拼写实战 →
+              开始第 2 步：{words.length} 词听音拼写实战 →
             </button>
           </div>
         </div>
@@ -404,7 +505,6 @@ export function VocabStep({
       {/* Mode 2: Listen & Spell Drill */}
       {mode === "spell" && currentSpellWord && (
         <div className="space-y-4">
-          {/* Progress Dots */}
           <div className="flex flex-wrap items-center gap-1.5">
             {words.map((w, idx) => (
               <button
@@ -435,10 +535,10 @@ export function VocabStep({
             <div className="paper-card p-8 text-center">
               <CheckCircle2 className="mx-auto h-10 w-10 text-[var(--accent)]" />
               <h3 className="font-editorial mt-3 text-2xl font-bold">
-                今日 10 个高频词读写拼练全部通关！
+                今日 {words.length} 个核心词读写拼练全部通关！
               </h3>
               <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-                拼写有卡顿的词已经自动收入 FSRS 间隔复习库，接下来继续今天的主题精听吧。
+                拼写有卡顿的词已自动收入 FSRS 间隔复习库，接下来继续今天的主题精听吧。
               </p>
               <button
                 onClick={onNextStep}
@@ -554,7 +654,7 @@ export function VocabStep({
               onClick={() => setMode("read")}
               className="btn-secondary rounded-xl px-4 py-2 text-sm"
             >
-              ← 返回 10 词总览
+              ← 返回词汇总览
             </button>
             <button
               onClick={onNextStep}
