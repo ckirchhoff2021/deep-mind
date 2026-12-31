@@ -1,4 +1,4 @@
-import { EnCornerApp } from "@/components/EnCornerApp";
+import { LanguageCourseApp } from "@/components/LanguageCourseApp";
 import {
   getAppSettings,
   getDashboardData,
@@ -25,7 +25,7 @@ export default function HomePage() {
   const settings = getAppSettings(true);
 
   return (
-    <EnCornerApp
+    <LanguageCourseApp
       initial={{
         packs,
         todayPack,

@@ -9,7 +9,7 @@ import "@fontsource/inter/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "en-corner · 每日英语沉浸角",
+  title: "language-course · 每日英语沉浸角",
   description:
     "专为职场与日常流利表达打造的每日英语闭环应用：精听三步法、地道表达、跟读与 AI 情景口语、微写作三层精批与 FSRS 科学间隔复习。",
   manifest: "/manifest.json",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "en-corner",
+    title: "language-course",
   },
 };
 

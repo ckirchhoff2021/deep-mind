@@ -22,11 +22,11 @@ import type {
 } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "en-corner.db");
+const DB_PATH = path.join(DATA_DIR, "language-course.db");
 
 declare global {
   // eslint-disable-next-line no-var
-  var __enCornerDb: DatabaseSync | undefined;
+  var __languageCourseDb: DatabaseSync | undefined;
 }
 
 export function getLocalDateStr(date = new Date()): string {
@@ -37,8 +37,8 @@ export function getLocalDateStr(date = new Date()): string {
 }
 
 export function getDb(): DatabaseSync {
-  if (globalThis.__enCornerDb) {
-    return globalThis.__enCornerDb;
+  if (globalThis.__languageCourseDb) {
+    return globalThis.__languageCourseDb;
   }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const db = new DatabaseSync(DB_PATH);
@@ -46,7 +46,7 @@ export function getDb(): DatabaseSync {
   db.exec("PRAGMA foreign_keys = ON;");
   initSchema(db);
   seedPacksIfNeeded(db);
-  globalThis.__enCornerDb = db;
+  globalThis.__languageCourseDb = db;
   return db;
 }
 

@@ -1,4 +1,4 @@
-# en-corner · 每日英语沉浸书房
+# language-course · 每日英语沉浸书房
 
 面向 B1–B2 职场与日常流利表达的每日 18 分钟英语闭环学习与打卡应用。
 
@@ -12,7 +12,7 @@
   5. **FSRS 科学间隔巩固**：遗忘曲线自动排期，完成当日打卡
 - **内置 10 套精选种子主题包 + 按需 AI 定制**：开箱即可开始，也支持随时输入任意真实需求即时生成新主题包
 - **专业沉淀型看板**：24 周 GitHub 风格打卡热力图、连续天数、每月 2 张保卡盾、听说读写四维均衡进度与周报
-- **轻量全栈架构**：Next.js App Router + TypeScript + Node 内置 `node:sqlite` 单文件数据库（`data/en-corner.db`）+ PWA 响应式双端支持
+- **轻量全栈架构**：Next.js App Router + TypeScript + Node 内置 `node:sqlite` 单文件数据库（`data/language-course.db`）+ PWA 响应式双端支持
 
 ## 快速启动
 

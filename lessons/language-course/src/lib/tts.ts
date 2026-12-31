@@ -59,7 +59,7 @@ export async function synthesizeSpeech(input: {
   const accessToken = process.env.TTS_ACCESS_TOKEN;
   const cluster = process.env.TTS_CLUSTER || "volcano_tts";
   const host = process.env.TTS_HOST || "openspeech.bytedance.com";
-  const uid = process.env.TTS_UID || "en-corner-user";
+  const uid = process.env.TTS_UID || "language-course-user";
 
   if (settings.ttsProvider === "volcano" && appid && accessToken && host) {
     try {

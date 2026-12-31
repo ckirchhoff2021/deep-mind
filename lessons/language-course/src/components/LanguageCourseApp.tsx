@@ -64,7 +64,7 @@ const CATEGORY_ZH: Record<ThemePack["category"], string> = {
   custom: "AI 今日定制",
 };
 
-export function EnCornerApp({ initial }: { initial: InitialData }) {
+export function LanguageCourseApp({ initial }: { initial: InitialData }) {
   const [nav, setNav] = useState<NavTab>("today");
   const [step, setStep] = useState<StudyStep>(1);
   const [dark, setDark] = useState(false);
@@ -88,14 +88,14 @@ export function EnCornerApp({ initial }: { initial: InitialData }) {
   const sessionStartRef = useRef<number>(Date.now());
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("en-corner-theme");
+    const savedTheme = localStorage.getItem("language-course-theme");
     const prefersDark =
       savedTheme === "dark" ||
       (!savedTheme && window.matchMedia("(prefers-color-scheme: dark)").matches);
     setDark(prefersDark);
     document.documentElement.classList.toggle("dark", prefersDark);
 
-    if (initial.settings.passcodeEnabled && sessionStorage.getItem("en-corner-unlocked") === "1") {
+    if (initial.settings.passcodeEnabled && sessionStorage.getItem("language-course-unlocked") === "1") {
       setUnlocked(true);
     }
   }, [initial.settings.passcodeEnabled]);
@@ -104,7 +104,7 @@ export function EnCornerApp({ initial }: { initial: InitialData }) {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("en-corner-theme", next ? "dark" : "light");
+    localStorage.setItem("language-course-theme", next ? "dark" : "light");
   };
 
   const showToast = useCallback((msg: string) => {
@@ -374,7 +374,7 @@ export function EnCornerApp({ initial }: { initial: InitialData }) {
       body: JSON.stringify({ passcode: passInput }),
     });
     if (res.ok) {
-      sessionStorage.setItem("en-corner-unlocked", "1");
+      sessionStorage.setItem("language-course-unlocked", "1");
       setUnlocked(true);
     } else {
       setPassError("口令不正确，请重试");
@@ -388,7 +388,7 @@ export function EnCornerApp({ initial }: { initial: InitialData }) {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
             <Lock className="h-5 w-5" />
           </div>
-          <h1 className="font-editorial mt-4 text-2xl font-bold">en-corner</h1>
+          <h1 className="font-editorial mt-4 text-2xl font-bold">language-course</h1>
           <p className="mt-1 text-xs text-[var(--text-muted)]">请输入个人访问口令进入英语书房</p>
           <input
             type="password"
@@ -450,7 +450,7 @@ export function EnCornerApp({ initial }: { initial: InitialData }) {
               en
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-editorial text-base font-bold tracking-tight">en-corner</span>
+              <span className="font-editorial text-base font-bold tracking-tight">language-course</span>
               <span className="hidden text-xs text-[var(--text-faint)] sm:inline">
                 每日英语闭环
               </span>
