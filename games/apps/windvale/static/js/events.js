@@ -9,13 +9,13 @@ import { gainXp, addUlt, grantRandomRelic, spawnDropChest } from './rpg.js';
 import { ring, pillar, sparks, fxUpdraftBurst } from './vfx.js';
 
 const CAMP_DEFS = [
-  { id: 'camp_meadow', name: '风语营地', x: -132, z: 124 },
+  { id: 'camp_meadow', name: '风语营地', x: -142, z: 118 },
   { id: 'camp_autumn', name: '绯枫驿站', x: -152, z: -108 },
   { id: 'camp_ember',  name: '赤岩望台', x: 168,  z: 118 },
 ];
 
 const COURSE_DEFS = [
-  { id: 'course_meadow', name: '青原乘风道', x: -112, z: 158, dx: 0.82, dz: -0.57, rings: 6, step: 22, time: 42 },
+  { id: 'course_meadow', name: '青原乘风道', x: -108, z: 136, dx: 0.82, dz: -0.57, rings: 6, step: 22, time: 42 },
   { id: 'course_lake',   name: '镜湖掠水道', x: 126,  z: -118, dx: 0.78, dz: -0.62, rings: 6, step: 23, time: 44 },
   { id: 'course_frost',  name: '雪域御风道', x: 88,   z: -242, dx: 0.65, dz: 0.76,  rings: 6, step: 22, time: 44 },
 ];
@@ -374,6 +374,7 @@ export function updateWorldEvents(G, dt) {
           }
           G.hud && G.hud.toast(`🕊 【${ch.course.name}】通关！${firstClear ? '获得 ✦10 光灵、稀有宝箱与遗物！' : '获得 ✦3 光灵！'}`, 4600);
           G.sfx && G.sfx('beacon');
+          G.autoSave && G.autoSave();
         }
       }
     } else if (ch.type === 'obelisk') {
@@ -397,6 +398,7 @@ export function updateWorldEvents(G, dt) {
           ring(G, ch.ob.pos, { color: 0xffd166, r0: 1.0, r1: 12, life: 0.75, y: 0.3 });
           G.hud && G.hud.toast(`🏆 【${ch.ob.name}】试炼通关！获得 ✦12 光灵、稀有宝箱与遗物！`, 4800);
           G.sfx && G.sfx('beacon');
+          G.autoSave && G.autoSave();
         }
       }
     }

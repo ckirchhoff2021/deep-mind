@@ -15,10 +15,23 @@ import {
 import { initCombat, updateCombat, playerAttackHits, aoeAttack, burst } from './combat.js';
 import {
   initQuests, updateQuests, drawMinimap, toggleMapExpand, handleMinimapClick,
-  cycleMapZoom, saveGame, loadGame, hasSave, clearSave,
+  cycleMapZoom, saveGame, loadGame, hasSave, clearSave, getSaveSummary,
 } from './quest.js';
 import { initWorldEvents, updateWorldEvents, getCurrentBounty, claimBounty } from './events.js';
-import { initBgm, updateBgm, toggleBgm, isBgmMuted } from './bgm.js';
+import { initBgm, updateBgm, toggleBgm, isBgmMuted, setBgmVolume } from './bgm.js';
+
+const SETTINGS_KEY = 'windvale_settings_v1';
+function loadSettings() {
+  const def = { sfxVol: 1.0, bgmVol: 0.7, mouseSens: 1.0, quality: 'med', reduceShake: false };
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) return { ...def, ...JSON.parse(raw) };
+  } catch { /* ignore */ }
+  return def;
+}
+function saveSettings(s) {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* ignore */ }
+}
 
 /* ---------- 全局状态 ---------- */
 const G = {
@@ -34,6 +47,7 @@ const G = {
   now: 0,
   hud: {},
   sfx: null,
+  settings: loadSettings(),
   combat: { aoeAttack, burst },
 };
 window.__WINDVALE__ = G; // 调试用
@@ -48,13 +62,15 @@ function ensureAudio() {
 }
 function tone(freq, dur, type = 'sine', vol = 0.16, slide = 0) {
   if (!audioCtx) return;
+  const sfxMul = G.settings ? G.settings.sfxVol : 1;
+  if (sfxMul <= 0.005) return;
   const t0 = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t0);
   if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
-  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.setValueAtTime(vol * sfxMul, t0);
   gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
   osc.connect(gain).connect(audioCtx.destination);
   osc.start(t0); osc.stop(t0 + dur + 0.02);
@@ -123,6 +139,7 @@ function setupHud() {
     timeIcon: $('timeIcon'),
     prompt: $('prompt'), channelWrap: $('channelWrap'), channelFill: $('channelFill'),
     toastEl: $('toast'), vignette: $('vignette'),
+    worldMarker: $('worldMarker'),
     minimap: $('minimap'),
     floatLayer: $('floatLayer'),
     _toastTimer: null, _biomeTimer: null, _vignetteT: 0, _lastCombo: 0,
@@ -351,6 +368,33 @@ function syncHud(dt) {
       const deg = (q.compass.relAngle * 180) / Math.PI - 90;
       h.compassArrow.style.transform = `rotate(${deg.toFixed(1)}deg)`;
       h.compassText.textContent = `${q.compass.name} · ${Math.round(q.compass.dist)}m`;
+    }
+    // 3D 屏幕边缘 / 目标方向指示标（视野内悬于目标上方，视野外贴边指示方向）
+    if (h.worldMarker && q.compass && !q.victory && G.state === 'play') {
+      const t = q.compass;
+      if (t.dist > 10) {
+        const v = new THREE.Vector3(t.x, t.y ?? 10, t.z).project(G.camera);
+        let sx = (v.x * 0.5 + 0.5) * innerWidth;
+        let sy = (-v.y * 0.5 + 0.5) * innerHeight;
+        const behind = v.z > 1;
+        if (behind) { sx = innerWidth - sx; sy = innerHeight - 62; }
+        const padX = 76, padY = 64;
+        const offScreen = behind || sx < padX || sx > innerWidth - padX || sy < padY || sy > innerHeight - padY;
+        sx = Math.max(padX, Math.min(innerWidth - padX, sx));
+        sy = Math.max(padY, Math.min(innerHeight - padY, sy));
+        h.worldMarker.style.display = 'block';
+        h.worldMarker.style.left = `${sx.toFixed(0)}px`;
+        h.worldMarker.style.top = `${sy.toFixed(0)}px`;
+        h.worldMarker.classList.toggle('sealed', !!t.sealed);
+        h.worldMarker.classList.toggle('edge', offScreen);
+        const icon = t.sealed ? '🔒' : '◆';
+        const dirArrow = offScreen ? (sx <= padX + 4 ? '◀ ' : (sx >= innerWidth - padX - 4 ? '▶ ' : (behind ? '▼ ' : '▲ '))) : '';
+        h.worldMarker.textContent = `${dirArrow}${icon} ${t.name} · ${Math.round(t.dist)}m`;
+      } else {
+        h.worldMarker.style.display = 'none';
+      }
+    } else if (h.worldMarker) {
+      h.worldMarker.style.display = 'none';
     }
     if (h.btnOpenTalents) {
       h.btnOpenTalents.classList.toggle('can-upgrade', canAffordAnyTalent(G));
@@ -654,13 +698,11 @@ function setupInput() {
   });
 
   const cv = G.renderer.domElement;
+  let lmbHoldTimer = null;
+  let lmbHoldActivated = false;
   cv.addEventListener('mousedown', (e) => {
     ensureAudio();
     if (G.state !== 'play') return;
-    if (e.button === 0) {
-      inp.attackPressed = true;
-      inp.attackHeld = true;
-    }
     if (e.button === 0 || e.button === 2) {
       inp.dragging = true;
       inp.dragBtn = e.button;
@@ -668,14 +710,35 @@ function setupInput() {
       inp.downY = inp.lastY = e.clientY;
       inp.downT = performance.now();
     }
+    if (e.button === 0) {
+      // 左键防拖动误触：延迟 165ms 仍未拖动才进入长按蓄力（游侠拉弓），轻点则在 mouseup 触发攻击
+      lmbHoldActivated = false;
+      clearTimeout(lmbHoldTimer);
+      lmbHoldTimer = setTimeout(() => {
+        if (inp.dragging && inp.dragBtn === 0 && G.state === 'play') {
+          lmbHoldActivated = true;
+          inp.attackHeld = true;
+          inp.attackPressed = true;
+        }
+      }, 165);
+    }
   });
   addEventListener('mouseup', (e) => {
-    if (e.button === 0) inp.attackHeld = false;
+    if (e.button === 0) {
+      clearTimeout(lmbHoldTimer);
+      inp.attackHeld = false;
+      if (inp.dragBtn === 0 && G.state === 'play' && !lmbHoldActivated) {
+        const moved = Math.hypot(e.clientX - inp.downX, e.clientY - inp.downY);
+        const dur = performance.now() - inp.downT;
+        if (moved < 8 && dur < 280) inp.attackPressed = true;
+      }
+      lmbHoldActivated = false;
+    }
     // 右键轻点（未拖动视角）才释放 K 技能，旋转视角不再误触技能！
     if (e.button === 2 && inp.dragBtn === 2 && G.state === 'play') {
       const moved = Math.hypot(e.clientX - inp.downX, e.clientY - inp.downY);
       const dur = performance.now() - inp.downT;
-      if (moved < 7 && dur < 260) useSkill(G, 'dash');
+      if (moved < 8 && dur < 260) useSkill(G, 'dash');
     }
     if (e.button === inp.dragBtn) {
       inp.dragging = false;
@@ -686,9 +749,14 @@ function setupInput() {
     if (!inp.dragging || G.state !== 'play') return;
     const dx = e.clientX - inp.lastX, dy = e.clientY - inp.lastY;
     inp.lastX = e.clientX; inp.lastY = e.clientY;
+    if (inp.dragBtn === 0 && !lmbHoldActivated) {
+      const moved = Math.hypot(e.clientX - inp.downX, e.clientY - inp.downY);
+      if (moved >= 8) clearTimeout(lmbHoldTimer); // 确认为拖动旋转视角，取消攻击判定
+    }
+    const sens = G.settings ? G.settings.mouseSens : 1.0;
     const c = G.camera3;
-    c.yaw -= dx * 0.0052;
-    c.pitch = Math.max(0.06, Math.min(1.25, c.pitch + dy * 0.004));
+    c.yaw -= dx * 0.0052 * sens;
+    c.pitch = Math.max(0.06, Math.min(1.25, c.pitch + dy * 0.004 * sens));
   });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('wheel', (e) => {
@@ -749,9 +817,20 @@ async function boot() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.98;
   document.getElementById('glCanvas').appendChild(renderer.domElement);
   G.renderer = renderer;
+
+  const applySettings = () => {
+    const s = G.settings;
+    const pr = s.quality === 'low' ? 1.0 : (s.quality === 'high' ? Math.min(devicePixelRatio, 2.0) : Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(pr);
+    renderer.shadowMap.enabled = s.quality !== 'low';
+    setBgmVolume(s.bgmVol);
+    saveSettings(s);
+  };
+  applySettings();
+  G.autoSave = () => saveGame(G, true);
 
   G.scene = new THREE.Scene();
   G.camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 3200);
@@ -839,7 +918,66 @@ async function boot() {
     renderCampShop();
   };
 
-  document.getElementById('btnStart').onclick = () => { ensureAudio(); startGame(false, selectedClass); };
+  document.getElementById('btnStart').onclick = () => {
+    ensureAudio();
+    if (hasSave()) {
+      const info = getSaveSummary();
+      const box = document.getElementById('confirmSaveInfo');
+      if (box && info) {
+        box.innerHTML = `检测到已有冒险进度：<b>Lv.${info.level}</b> · 已唤醒 <b>${info.shrines}/5</b> 座圣殿 · ✦ ${info.motes} 光灵<br>最近保存：${info.savedAt}<br><span style="color:#fda4af">开始新冒险将覆盖此存档，确定继续吗？</span>`;
+      }
+      showScreen('confirmNewScreen');
+      return;
+    }
+    startGame(false, selectedClass);
+  };
+  document.getElementById('btnConfirmOverwrite').onclick = () => { ensureAudio(); startGame(false, selectedClass); };
+  document.getElementById('btnCancelOverwrite').onclick = () => showScreen('titleScreen');
+
+  /* 游戏设置面板同步与交互 */
+  const syncSettingsUI = () => {
+    const s = G.settings;
+    document.getElementById('optSfxVol').value = Math.round(s.sfxVol * 100);
+    document.getElementById('lblSfxVol').textContent = `${Math.round(s.sfxVol * 100)}%`;
+    document.getElementById('optBgmVol').value = Math.round(s.bgmVol * 100);
+    document.getElementById('lblBgmVol').textContent = `${Math.round(s.bgmVol * 100)}%`;
+    document.getElementById('optSens').value = Math.round(s.mouseSens * 100);
+    document.getElementById('lblSens').textContent = `${s.mouseSens.toFixed(1)}×`;
+    for (const b of document.querySelectorAll('#optQualityGroup .seg-btn')) b.classList.toggle('active', b.dataset.q === s.quality);
+    for (const b of document.querySelectorAll('#optShakeGroup .seg-btn')) b.classList.toggle('active', (b.dataset.s === '1') === !!s.reduceShake);
+  };
+  syncSettingsUI();
+  document.getElementById('optSfxVol').oninput = (e) => {
+    G.settings.sfxVol = Number(e.target.value) / 100;
+    document.getElementById('lblSfxVol').textContent = `${e.target.value}%`;
+    applySettings();
+  };
+  document.getElementById('optBgmVol').oninput = (e) => {
+    G.settings.bgmVol = Number(e.target.value) / 100;
+    document.getElementById('lblBgmVol').textContent = `${e.target.value}%`;
+    applySettings();
+  };
+  document.getElementById('optSens').oninput = (e) => {
+    G.settings.mouseSens = Number(e.target.value) / 100;
+    document.getElementById('lblSens').textContent = `${G.settings.mouseSens.toFixed(1)}×`;
+    applySettings();
+  };
+  for (const b of document.querySelectorAll('#optQualityGroup .seg-btn')) {
+    b.onclick = () => { G.settings.quality = b.dataset.q; syncSettingsUI(); applySettings(); };
+  }
+  for (const b of document.querySelectorAll('#optShakeGroup .seg-btn')) {
+    b.onclick = () => { G.settings.reduceShake = b.dataset.s === '1'; syncSettingsUI(); applySettings(); };
+  }
+  document.getElementById('btnOpenSettings').onclick = () => { syncSettingsUI(); toggleModal('settingsScreen'); };
+  document.getElementById('btnPauseSettings').onclick = () => { syncSettingsUI(); toggleModal('settingsScreen'); };
+  document.getElementById('btnCloseSettings').onclick = () => toggleModal('settingsScreen');
+  document.getElementById('btnDoneSettings').onclick = () => toggleModal('settingsScreen');
+
+  // 页面退出或切入后台时自动保存进度
+  addEventListener('beforeunload', () => { if (G.state === 'play' || G.state === 'pause' || G.state === 'modal') saveGame(G, false); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && (G.state === 'play' || G.state === 'pause' || G.state === 'modal')) saveGame(G, true);
+  });
   const btnContinue = document.getElementById('btnContinue');
   if (hasSave()) {
     btnContinue.style.display = 'inline-block';

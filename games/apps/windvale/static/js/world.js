@@ -14,8 +14,8 @@ export const BIOMES = {
   meadow: {
     id: 'meadow', name: '风语青原', en: 'WINDWHISPER MEADOW',
     sub: '微风拂过青草与野花，冒险从这里启程',
-    grass1: 0x7ec850, grass2: 0x4e8c3a, rock: 0x8d8d93,
-    mapLow: [112, 182, 82], mapMid: [78, 134, 62],
+    grass1: 0x62ab56, grass2: 0x3f783b, rock: 0x878b94,
+    mapLow: [98, 166, 86], mapMid: [66, 120, 62],
     fogTint: 0xcfeaff, particle: 0xfff3a8, accent: '#8affc1',
   },
   lake: {

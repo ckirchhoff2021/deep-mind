@@ -271,6 +271,7 @@ export function updateCombat(G, dt) {
       e.novaCd -= dt;
       e.slamCd = (e.slamCd ?? 6.5) - dt;
       e.pillarCd = (e.pillarCd ?? 8.0) - dt;
+      e.sigCd = (e.sigCd ?? 4.5) - dt;
       // 世界首领 50% 血量触发狂暴二阶段！
       if (!e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
         e.enraged = true;
@@ -339,8 +340,24 @@ export function updateCombat(G, dt) {
           }
           break;
         }
-        // 世界首领 3 大技能轮换：震地重砸 / 元素天罚连环柱 / 环状弹幕
+        // 世界首领：优先释放各自独特的招牌机制，再轮换通用首领技
         if (e.boss) {
+          if (e.sigCd <= 0 && dist < 26) {
+            e.state = 'skill'; e.t = 0; e.fired = false;
+            if (e.variant === 'frost') {
+              e.skillKind = 'bossFrostCage';
+              ring(G, epos, { color: 0x67e8f9, r0: 1.0, r1: 6.5, life: 0.6, y: 0.3 });
+            } else if (e.variant === 'shadow') {
+              e.skillKind = 'bossShadowBlink';
+              e.skillTarget = null;
+              ring(G, epos, { color: 0xc084fc, r0: 3.5, r1: 0.4, life: 0.45, y: 1.0 });
+            } else {
+              e.skillKind = 'bossInfernoWave';
+              e.waveLeft = e.enraged ? 3 : 2;
+              ring(G, epos, { color: 0xff6b2b, r0: 1.2, r1: 8.5, life: 0.7, y: 0.25 });
+            }
+            break;
+          }
           if (e.slamCd <= 0 && dist < 13.5) {
             e.state = 'bossSlam'; e.t = 0; e.fired = false;
             const col = e.variant === 'frost' ? 0x67e8f9 : (e.variant === 'shadow' ? 0xc084fc : 0xff3d3d);
@@ -480,6 +497,88 @@ export function updateCombat(G, dt) {
             unflash(e);
           }
           if (e.t >= 1.25) { e.state = 'recover'; e.t = 0; unflash(e); }
+        } else if (e.skillKind === 'bossFrostCage') {
+          // ❄ 霜潮巨兽招牌：极寒冰牢阵（玩家周围环形 5 冰爆圈 + 3 枚扇形冰锥）
+          if (!e.fired) flashEnemy(e, Math.min(1, e.t / 0.65), 0x67e8f9);
+          if (e.parts.armR) { e.parts.armR.rotation.x = -2.4; e.parts.armL.rotation.x = -2.4; }
+          if (e.t >= 0.65 && !e.fired) {
+            e.fired = true;
+            e.sigCd = e.enraged ? 6.0 : 8.5;
+            const ringN = e.enraged ? 6 : 5;
+            const baseA = Math.random() * Math.PI * 2;
+            for (let k = 0; k < ringN; k++) {
+              const a = baseA + (k / ringN) * Math.PI * 2;
+              const hp = ppos.clone().add(new THREE.Vector3(Math.cos(a) * 5.2, 0, Math.sin(a) * 5.2));
+              spawnEnemyHazard(G, hp, { rad: 3.1, delay: 1.15, dmg: Math.round(e.dmg * 1.15), color: 0x38bdf8 });
+            }
+            for (const ang of [-0.22, 0, 0.22]) {
+              spawnEnemyBolt(G, e, ppos, { yawOffset: ang, color: 0x67e8f9, speed: 20, dmgMul: 0.95 });
+            }
+            G.hud.floatText(epos.clone().setY(epos.y + 4.2), '❄ 极寒冰牢阵!', '#67e8f9');
+            unflash(e);
+          }
+          if (e.t >= 1.05) { e.state = 'recover'; e.t = 0; unflash(e); }
+        } else if (e.skillKind === 'bossShadowBlink') {
+          // 🌑 暗影领主招牌：暗影折跃斩（隐遁闪现至玩家身后 + 0.65s 预警 + 暗影横扫）
+          if (e.t < 0.42) {
+            flashEnemy(e, e.t / 0.42, 0xc084fc);
+          } else if (!e.skillTarget) {
+            e.skillTarget = true;
+            sparks(G, epos.clone().setY(epos.y + 1.8), { color: 0xc084fc, n: 22, speed: 9, up: 6 });
+            const backX = ppos.x - Math.sin(G.player.yaw) * 4.8;
+            const backZ = ppos.z - Math.cos(G.player.yaw) * 4.8;
+            const by = Math.max(terrainHeight(backX, backZ), WATER_LEVEL - 0.2);
+            epos.set(backX, by, backZ);
+            ring(G, epos, { color: 0xe879f9, r0: 0.8, r1: 8.2, life: 0.65, y: 0.25, opacity: 0.95 });
+            G.hud.floatText(epos.clone().setY(epos.y + 4.2), '🌑 暗影折跃斩!', '#e879f9');
+            G.sfx && G.sfx('dash');
+          } else if (e.t < 1.07) {
+            flashEnemy(e, (e.t - 0.42) / 0.65, 0xf43f5e);
+            if (e.parts.armR) { e.parts.armR.rotation.x = -2.6; e.parts.armL.rotation.x = -1.2; }
+          } else if (!e.fired) {
+            e.fired = true;
+            e.sigCd = e.enraged ? 5.6 : 8.0;
+            const rad = e.enraged ? 8.8 : 7.6;
+            ring(G, epos, { color: 0xc084fc, r0: 0.6, r1: rad + 0.6, life: 0.48, y: 1.1, opacity: 0.96 });
+            sparks(G, epos.clone().setY(epos.y + 1.6), { color: 0xf43f5e, n: 30, speed: 13, up: 7 });
+            G.camera3.shake = Math.max(G.camera3.shake, 0.55);
+            G.sfx && G.sfx('slam');
+            if (Math.hypot(ppos.x - epos.x, ppos.z - epos.z) < rad) {
+              hurtPlayer(G, Math.round(e.dmg * 1.3), epos);
+            }
+            unflash(e);
+          }
+          if (e.t >= 1.35) { e.state = 'recover'; e.t = 0; unflash(e); }
+        } else if (e.skillKind === 'bossInfernoWave') {
+          // 🌋 炎魔暴君招牌：熔岩连环裂地波（连续 2~3 道可跳跃躲避的火焰震荡环 + 追踪火陨）
+          if (e.t < 0.7) {
+            flashEnemy(e, e.t / 0.7, 0xff5a1f);
+            if (e.parts.armR) { e.parts.armR.rotation.x = -2.8; e.parts.armL.rotation.x = -2.8; }
+          } else {
+            const waveIdx = Math.floor((e.t - 0.7) / 0.45);
+            const firedCount = e.firedCount || 0;
+            if (waveIdx >= firedCount && firedCount < (e.waveLeft || 2)) {
+              e.firedCount = firedCount + 1;
+              const rad = 7.5 + firedCount * 3.8;
+              ring(G, epos, { color: 0xff6b2b, r0: rad - 3.0, r1: rad + 1.0, life: 0.52, y: 0.25, opacity: 0.96 });
+              cracks(G, epos, { color: 0xff9f1c, n: 10, len: rad });
+              G.camera3.shake = Math.max(G.camera3.shake, 0.5);
+              G.sfx && G.sfx('slam');
+              if (firedCount === 0) G.hud.floatText(epos.clone().setY(epos.y + 4.2), '🌋 熔岩连环裂地!', '#ff9f1c');
+              const hDist = Math.hypot(ppos.x - epos.x, ppos.z - epos.z);
+              if (hDist < rad && ppos.y - epos.y < 1.95) {
+                hurtPlayer(G, Math.round(e.dmg * 1.15), epos);
+              }
+              if (firedCount === (e.waveLeft || 2) - 1) {
+                spawnEnemyHazard(G, ppos.clone(), { rad: 4.2, delay: 1.05, dmg: Math.round(e.dmg * 1.3), color: 0xff4500 });
+              }
+            }
+            if (e.t >= 0.7 + (e.waveLeft || 2) * 0.45 + 0.3) {
+              e.sigCd = e.enraged ? 6.2 : 8.8;
+              e.firedCount = 0;
+              e.state = 'recover'; e.t = 0; unflash(e);
+            }
+          }
         } else if (e.skillKind === 'bossPillars') {
           // 世界首领：连续在玩家走位路径召唤 3 处元素天罚火/冰/影柱
           const col = e.variant === 'frost' ? 0x67e8f9 : (e.variant === 'shadow' ? 0xc084fc : 0xff5a1f);

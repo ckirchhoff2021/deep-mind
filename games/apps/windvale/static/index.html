@@ -274,6 +274,7 @@
     top: 50%; right: auto; left: 50%; transform: translate(-50%, -50%);
     padding: 13px; z-index: 35; box-shadow: 0 24px 70px rgba(0,0,0,0.75);
     border-color: rgba(255, 209, 102, 0.45);
+    max-width: calc(100vw - 24px); max-height: calc(100vh - 24px);
   }
   #mapHead {
     display: flex; align-items: center; justify-content: space-between;
@@ -570,7 +571,35 @@
     from { opacity: 1; margin-top: 0; transform: translate(-50%, -50%) scale(1.08); }
     to { opacity: 0; margin-top: -50px; transform: translate(-50%, -50%) scale(0.95); }
   }
-  #version { position: fixed; bottom: 8px; right: 12px; z-index: 20; font-size: 11px; color: rgba(255,255,255,0.3); letter-spacing: 1px; }
+  #version { position: fixed; bottom: 8px; right: 12px; z-index: 20; font-size: 11px; color: rgba(255,255,255,0.34); letter-spacing: 1px; }
+  /* 3D 屏幕边缘 / 目标方向指示标 */
+  #worldMarker {
+    position: fixed; z-index: 19; pointer-events: none; display: none;
+    transform: translate(-50%, -50%);
+    padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    background: rgba(8, 15, 28, 0.78); border: 1px solid rgba(126, 249, 255, 0.55);
+    color: #e6f9ff; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    text-shadow: 0 1px 2px #000;
+  }
+  #worldMarker.sealed { border-color: rgba(251, 113, 133, 0.72); color: #ffe4e6; }
+  #worldMarker.edge { border-color: rgba(255, 209, 102, 0.72); color: #fff3c4; }
+  .desktop-note {
+    margin-top: 10px; font-size: 11.5px; color: #8fb4ca; letter-spacing: 1px;
+    padding: 4px 12px; border-radius: 99px; background: rgba(126,249,255,0.08);
+    border: 1px solid rgba(126,249,255,0.2);
+  }
+  .set-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 14px;
+    padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); margin-bottom: 8px; font-size: 13px;
+  }
+  .set-row input[type="range"] { width: 170px; accent-color: var(--gold); cursor: pointer; }
+  .seg-btns { display: flex; gap: 6px; }
+  .seg-btn {
+    padding: 4px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: #a8c5d8;
+  }
+  .seg-btn.active { background: rgba(255,209,102,0.24); border-color: var(--gold); color: #fff3c4; }
 </style>
 </head>
 <body data-state="loading">
@@ -639,17 +668,22 @@
 
   <!-- 左下：任务、罗盘、悬赏与风之书入口 -->
   <div id="questPanel" class="panel">
-    <div id="questText">唤醒圣殿 0 / 5</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+      <div id="questText">唤醒圣殿 0 / 5</div>
+      <span id="saveTimeLbl" style="font-size:10px;color:#8fb4ca"></span>
+    </div>
     <div id="compassRow"><span id="compassArrow">➤</span><span id="compassText">定位圣殿中…</span></div>
     <div id="bountyLine" style="margin-top:5px;font-size:11.5px;color:#ffd8a8">📜 悬赏：清理原野史莱姆 0/5</div>
     <div id="questSub">
       <span class="q-stats"><span id="moteCount">✦ 0</span><span id="scoreText">◈ 0</span></span>
       <span style="display:flex;gap:5px">
         <span class="hud-mini-btn" id="btnOpenTalents">📖 风之书 [U]</span>
+        <span class="hud-mini-btn" id="btnOpenSettings" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);color:#e2eff8" title="游戏设置">⚙</span>
         <span class="hud-mini-btn" id="btnOpenHelp" style="background:rgba(126,249,255,0.12);border-color:rgba(126,249,255,0.35);color:#cdeeff">? [H]</span>
       </span>
     </div>
   </div>
+  <div id="worldMarker">◆ 晨风圣殿 · 44m</div>
 
   <!-- 右上：群系小地图 -->
   <div id="mapPanel" class="panel">
@@ -731,9 +765,22 @@
     <span class="btn secondary" id="btnContinue" style="display:none">继续旅程</span>
   </div>
   <div class="controls-hint">
-    <b>WASD</b> 移动 · <b>鼠标拖动</b> 视角 · <b>空格</b> 跳/滑翔 · <b>Shift</b> 冲刺 · <b>B</b> 召唤风灵坐骑<br>
-    <b>左键 / J</b> 攻击（游侠长按蓄力）· <b>1/2/3/Tab</b> 切职业触发连携技 · <b>Q/K/V/T</b> 技能 · <b>R</b> 终极奥义 · <b>G</b> 喝药水<br>
+    <b>WASD</b> 移动 · <b>鼠标拖动</b> 旋转视角（不误触攻击）· <b>空格</b> 跳/滑翔 · <b>Shift</b> 冲刺 · <b>B</b> 风灵坐骑<br>
+    <b>左键轻点 / J</b> 攻击（游侠长按蓄力）· <b>1/2/3/Tab</b> 切职业连携技 · <b>Q/K/V/T</b> 技能 · <b>R</b> 终极奥义 · <b>G</b> 药水<br>
     <b>E</b> 圣殿/宝箱/商人/挑战 · <b>U</b> 风之书（祝福/遗物/图鉴）· <b>M</b> 地图传送 · <b>N</b> 动态音乐 · <b>L</b> 提灯 · <b>F</b> 存档
+  </div>
+  <div class="desktop-note">🖥 桌面端键盘 + 鼠标专属体验 · 关键进度自动保存</div>
+</div>
+
+<!-- 覆盖旧存档确认弹窗 -->
+<div id="confirmNewScreen" class="screen">
+  <div class="modal-box" style="width:min(440px,92vw);text-align:center">
+    <div class="modal-title" style="font-size:20px;margin-bottom:10px">⚠ 覆盖已有冒险存档？</div>
+    <div id="confirmSaveInfo" style="font-size:13px;color:#b8d4e6;line-height:1.8;margin-bottom:18px"></div>
+    <div>
+      <span class="btn" id="btnConfirmOverwrite" style="padding:9px 26px;font-size:14px;border-color:#fb7185;color:#ffe4e6">确认覆盖并开始</span>
+      <span class="btn secondary" id="btnCancelOverwrite" style="padding:9px 26px;font-size:14px">返回</span>
+    </div>
   </div>
 </div>
 
@@ -757,8 +804,49 @@
   </div>
   <div>
     <span class="btn" id="btnResume">继续</span>
-    <span class="btn secondary" id="btnPauseTalents">✦ 风灵祝福</span>
+    <span class="btn secondary" id="btnPauseTalents">📖 风之书</span>
+    <span class="btn secondary" id="btnPauseSettings">⚙ 游戏设置</span>
     <span class="btn secondary" id="btnPauseSave">保存冒险</span>
+  </div>
+</div>
+
+<!-- 游戏设置弹窗 -->
+<div id="settingsScreen" class="screen">
+  <div class="modal-box" style="width:min(520px,92vw)">
+    <div class="modal-head">
+      <div class="modal-title">⚙ 游戏设置</div>
+      <span class="mbtn" id="btnCloseSettings">返回 [Esc]</span>
+    </div>
+    <div class="set-row">
+      <span>🔊 音效音量 <b id="lblSfxVol" style="color:#ffd166">100%</b></span>
+      <input type="range" id="optSfxVol" min="0" max="100" value="100">
+    </div>
+    <div class="set-row">
+      <span>🎵 背景音乐音量 <b id="lblBgmVol" style="color:#ffd166">70%</b></span>
+      <input type="range" id="optBgmVol" min="0" max="100" value="70">
+    </div>
+    <div class="set-row">
+      <span>🖱 鼠标镜头灵敏度 <b id="lblSens" style="color:#ffd166">1.0×</b></span>
+      <input type="range" id="optSens" min="50" max="200" value="100">
+    </div>
+    <div class="set-row">
+      <span>✨ 画质档位</span>
+      <div class="seg-btns" id="optQualityGroup">
+        <span class="seg-btn" data-q="low">流畅</span>
+        <span class="seg-btn active" data-q="med">标准</span>
+        <span class="seg-btn" data-q="high">精致</span>
+      </div>
+    </div>
+    <div class="set-row">
+      <span>🎥 减少战斗镜头晃动</span>
+      <div class="seg-btns" id="optShakeGroup">
+        <span class="seg-btn active" data-s="0">默认</span>
+        <span class="seg-btn" data-s="1">减弱</span>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:14px">
+      <span class="btn" id="btnDoneSettings" style="padding:9px 36px;font-size:14px">保存并返回</span>
+    </div>
   </div>
 </div>
 

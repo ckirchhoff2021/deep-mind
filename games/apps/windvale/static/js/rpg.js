@@ -339,6 +339,7 @@ export function initRpg(G) {
     potionCd: 0,
     phoenixCd: 0,
     introCd: 0,
+    classSwitchCd: 0,
     vanguardT: 0,
     codex: {
       biomes: [],
@@ -350,8 +351,10 @@ export function initRpg(G) {
   bind(G);
 
   const rand = rng(20240607);
+  // 0 号开局引导宝箱：置于出生点 (-165, 145) 通往晨风圣殿 (-124, 160) 沿途
+  addChest(G, 0, -148, 151, false);
   let guard = 0;
-  while (R.chests.length < 26 && guard++ < 9000) {
+  while (R.chests.length < 27 && guard++ < 9000) {
     const x = (rand() - 0.5) * (WORLD_SIZE - 120);
     const z = (rand() - 0.5) * (WORLD_SIZE - 120);
     const h = terrainHeight(x, z);
@@ -421,6 +424,10 @@ export function setClass(G, classId, silent = false, healFull = false) {
   const cls = CLASSES[classId] || CLASSES.swordsman;
   const R = G.rpg, P = G.player;
   const prevClass = R.classId;
+  if (!silent && !healFull && prevClass !== cls.id && (R.classSwitchCd || 0) > 0) {
+    return;
+  }
+  if (!silent && !healFull && prevClass !== cls.id) R.classSwitchCd = 1.0;
   const oldMaxHp = Math.max(1, P.maxHp || 100);
   const hpRatio = Math.min(1, Math.max(0, P.hp / oldMaxHp));
   const oldMaxSt = Math.max(1, P.maxStamina || 100);
@@ -732,6 +739,7 @@ function onLevelUp(G) {
   for (let i = WEAPONS.length - 1; i > t; i--) if (R.level >= WEAPONS[i].lv) { t = i; break; }
   if (t > R.tier) { R.tier = t; equipWeapon(G, t, true); msg += `\n获得武器：${weaponNameFor(R.weaponMode, t)}`; }
   G.hud.toast(msg, 4200);
+  G.autoSave && G.autoSave();
 }
 
 /* ---------- 装备 ---------- */
@@ -790,6 +798,7 @@ export function updateRpg(G, dt) {
   if (R.potionCd > 0) R.potionCd = Math.max(0, R.potionCd - dt);
   if (R.phoenixCd > 0) R.phoenixCd = Math.max(0, R.phoenixCd - dt);
   if (R.introCd > 0) R.introCd = Math.max(0, R.introCd - dt);
+  if (R.classSwitchCd > 0) R.classSwitchCd = Math.max(0, R.classSwitchCd - dt);
   if (R.vanguardT > 0) R.vanguardT = Math.max(0, R.vanguardT - dt);
 
   // 武器光晕脉动 + 高阶武器尖端火花
@@ -871,6 +880,7 @@ function openChest(G, c) {
     lines.push(`★ 武器：${weaponNameFor(R.weaponMode, want)}`);
   }
   G.hud.toast(`${c.rare ? '稀有' : ''}宝箱：${lines.join(' · ')}`, 4600);
+  G.autoSave && G.autoSave();
 }
 
 /* ---------- 存档 ---------- */

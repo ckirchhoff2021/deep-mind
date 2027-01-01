@@ -262,8 +262,9 @@ export function updateCamera(G, dt) {
   G.camera.position.copy(c.pos);
   if (c.shake > 0) {
     c.shake -= dt;
-    G.camera.position.x += (Math.random() - 0.5) * c.shake * 1.4;
-    G.camera.position.y += (Math.random() - 0.5) * c.shake * 1.4;
+    const shMul = G.settings?.reduceShake ? 0.15 : 1.0;
+    G.camera.position.x += (Math.random() - 0.5) * c.shake * 1.4 * shMul;
+    G.camera.position.y += (Math.random() - 0.5) * c.shake * 1.4 * shMul;
   }
   const p = G.player.group.position;
   G.camera.lookAt(p.x, p.y + 1.5, p.z);

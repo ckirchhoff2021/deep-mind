@@ -27,9 +27,18 @@ const BOSS_MELODY = [0, 3, 2, 4, 0, 5, 3, 2, 1, 3, 4, 5, 3, 2, 1, 0];
 let _getCtx = null;
 let _master = null;
 let _muted = false;
+let _volume = 0.22;
 let _mode = 'day';
 let _step = 0;
 let _accum = 0;
+
+export function setBgmVolume(v) {
+  _volume = Math.max(0, Math.min(0.6, Number(v) * 0.32));
+  if (_master && _getCtx && !_muted) {
+    const ctx = _getCtx();
+    if (ctx) _master.gain.setTargetAtTime(_volume, ctx.currentTime, 0.08);
+  }
+}
 
 export function initBgm(getCtx) {
   _getCtx = getCtx;
@@ -46,7 +55,7 @@ export function toggleBgm(G) {
   try { localStorage.setItem('windvale_bgm_muted', _muted ? '1' : '0'); } catch { /* ignore */ }
   if (_master && _getCtx) {
     const ctx = _getCtx();
-    if (ctx) _master.gain.setTargetAtTime(_muted ? 0 : 0.22, ctx.currentTime, 0.12);
+    if (ctx) _master.gain.setTargetAtTime(_muted ? 0 : _volume, ctx.currentTime, 0.12);
   }
   const btn = document.getElementById('btnToggleBgm');
   if (btn) btn.textContent = _muted ? '🔇' : '🎵';
@@ -56,7 +65,7 @@ export function toggleBgm(G) {
 function ensureMaster(ctx) {
   if (_master) return _master;
   _master = ctx.createGain();
-  _master.gain.value = _muted ? 0 : 0.22;
+  _master.gain.value = _muted ? 0 : _volume;
   _master.connect(ctx.destination);
   return _master;
 }
@@ -96,8 +105,8 @@ export function updateBgm(G, dt) {
   if (G.state !== 'play' && G.state !== 'title') return;
 
   const dest = ensureMaster(ctx);
-  if (_master.gain.value < 0.01 && !_muted) {
-    _master.gain.setTargetAtTime(0.22, ctx.currentTime, 0.2);
+  if (_master.gain.value < 0.005 && !_muted && _volume > 0) {
+    _master.gain.setTargetAtTime(_volume, ctx.currentTime, 0.2);
   }
 
   const inBoss = !!(G.activeBoss && G.activeBoss.group.visible && G.activeBoss.deadT < 0)
