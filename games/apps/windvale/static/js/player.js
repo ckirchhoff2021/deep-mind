@@ -2,11 +2,11 @@
  * 第三人称角色控制：移动/跳跃/滑翔/冲刺/剑术/技能 + 环绕相机 + 防卡死。
  */
 import * as THREE from 'three';
-import { buildHero } from './assets.js';
+import { buildHero, buildWindStag } from './assets.js';
 import { terrainHeight, terrainSlope, WATER_LEVEL } from './world.js';
 import { damageEnemy, firePlayerProjectile, spawnFrostTrap, spawnArrowRain, spawnMeteorBlackhole, spawnCelestialVolley, triggerSupernova } from './combat.js';
-import { WEAPON_SKILLS } from './rpg.js';
-import { fxSwing, fxWhirl, fxDashStart, fxDashTrail, fxDashEnd, fxHeal, fxSlamStart, fxSlamLand, fxPerfectDodge, fxBladeTempest, fxUpdraftBurst, fxSnipeRing, fxArcaneCast, fxBlinkBeam, ring, pillar, sparks } from './vfx.js';
+import { WEAPON_SKILLS, hasRelic, addUlt } from './rpg.js';
+import { fxSwing, fxWhirl, fxDashStart, fxDashTrail, fxDashEnd, fxHeal, fxSlamStart, fxSlamLand, fxPerfectDodge, fxBladeTempest, fxUpdraftBurst, fxSnipeRing, fxArcaneCast, fxBlinkBeam, fxMountSummon, fxIntroBurst, ring, pillar, sparks, cracks, hitstop } from './vfx.js';
 
 const GRAVITY = 30;
 const WALK = 8.2, SPRINT = 13.5;
@@ -23,10 +23,17 @@ export const SKILLS = {
 };
 
 export function initPlayer(G) {
-  const { group, parts } = buildHero();
+  const { group: heroModel, parts } = buildHero();
+  const group = new THREE.Group();
+  group.add(heroModel);
   const spawn = findSpawn();
   group.position.set(spawn.x, terrainHeight(spawn.x, spawn.z), spawn.z);
   G.scene.add(group);
+
+  // 风灵鹿坐骑（挂于角色根节点下，骑乘时显形并抬升 heroModel 至鹿背）
+  const mount = buildWindStag();
+  mount.group.visible = false;
+  group.add(mount.group);
 
   // 脚底接触阴影（软圆斑），让角色在任何光照角度下都有"贴地感"
   const cv = document.createElement('canvas');
@@ -48,10 +55,10 @@ export function initPlayer(G) {
   G.scene.add(blob);
 
   const wings = buildWings();
-  group.add(wings.group);
+  heroModel.add(wings.group);
 
   const lantern = buildLantern();
-  group.add(lantern.group);
+  heroModel.add(lantern.group);
 
   // 星辰护盾球（法师 V：双层反向旋转星穹能量球 + 3 颗公转星辰卫星）
   const shieldMesh = new THREE.Group();
@@ -82,7 +89,7 @@ export function initPlayer(G) {
   shieldMesh.userData = { sOuter, sInner, sOrbit };
   shieldMesh.position.y = 1.08;
   shieldMesh.visible = false;
-  group.add(shieldMesh);
+  heroModel.add(shieldMesh);
 
   // 游侠 V 猎鹰疾步 / 剑士 V 疾风剑势 双层符文风环
   const hawkRing = new THREE.Group();
@@ -100,7 +107,7 @@ export function initPlayer(G) {
   hawkRing.userData = { hOuter, hInner, hOuterMat, hInnerMat };
   hawkRing.position.y = 0.14;
   hawkRing.visible = false;
-  group.add(hawkRing);
+  heroModel.add(hawkRing);
 
   G.player = {
     blob, wings, wingK: 0,
@@ -109,7 +116,8 @@ export function initPlayer(G) {
     hawkRing, hawkT: 0, burstQ: 0, burstTick: 0, combo: 0, comboT: 0,
     bowDrawT: -1, bowPending: null,
     bowCharging: false, bowCharge: 0, bowReleaseQueued: false, bowChargeFullPlayed: false,
-    group, parts,
+    group, heroModel, parts,
+    mount, mounted: false, mountPhase: 0,
     vel: new THREE.Vector3(),
     yaw: 0,
     onGround: true,
@@ -263,17 +271,14 @@ export function updateCamera(G, dt) {
 
 export function swapHeroModel(G, classId) {
   const P = G.player;
-  const old = P.group;
-  const pos = old.position.clone();
-  const rotY = old.rotation.y;
-  const { group, parts } = buildHero(classId);
-  group.position.copy(pos);
-  group.rotation.y = rotY;
+  const old = P.heroModel;
+  const { group: heroModel, parts } = buildHero(classId);
+  heroModel.position.copy(old.position);
   // 迁移挂件：翅膀、提灯、星辰护盾、猎鹰风环
-  group.add(P.wings.group, P.lantern.group, P.shieldMesh, P.hawkRing);
-  G.scene.remove(old);
-  G.scene.add(group);
-  P.group = group;
+  heroModel.add(P.wings.group, P.lantern.group, P.shieldMesh, P.hawkRing);
+  P.group.remove(old);
+  P.group.add(heroModel);
+  P.heroModel = heroModel;
   P.parts = parts;
   P.bowDrawT = -1;
   P.bowPending = null;
@@ -287,6 +292,83 @@ export function swapHeroModel(G, classId) {
   P.tempestLeft = 0;
   P.spinT = 0;
   P.slamming = false;
+}
+
+/* ---------- 风灵鹿坐骑（B 键召唤/解除） ---------- */
+export function dismount(G, silent = false) {
+  const P = G.player;
+  if (!P || !P.mounted) return;
+  P.mounted = false;
+  if (P.mount) P.mount.group.visible = false;
+  if (P.heroModel) P.heroModel.position.set(0, 0, 0);
+  if (!silent) fxMountSummon(G, P.group.position);
+}
+
+export function toggleMount(G) {
+  const P = G.player;
+  if (!P || P.dead || G.state !== 'play') return;
+  if (P.mounted) {
+    dismount(G);
+    G.sfx && G.sfx('dash');
+    return;
+  }
+  if (P.slamming || P.spinT > 0 || P.dashT > 0) return;
+  P.mounted = true;
+  P.gliding = false;
+  P.bowCharging = false;
+  P.mount.group.visible = true;
+  P.heroModel.position.set(0, 1.06, -0.08);
+  fxMountSummon(G, P.group.position);
+  G.hud && G.hud.floatText(P.group.position.clone().setY(P.group.position.y + 2.6), '🦌 召唤风灵鹿 · 疾驰!', '#5ef2a8');
+  G.sfx && G.sfx('updraft');
+}
+
+/* ---------- 切职业入场连携技（共享 6s CD，佩戴奥术涌泉减至 4s） ---------- */
+export function triggerIntroSkill(G, classId) {
+  const P = G.player, R = G.rpg;
+  if (!P || !R || P.dead) return false;
+  dismount(G, true);
+  R.introCd = hasRelic(G, 'arcanespring') ? 4.0 : 6.0;
+  if (hasRelic(G, 'vanguard')) R.vanguardT = 5.0;
+  P.hurtCd = Math.max(P.hurtCd, 0.55);
+  const pos = P.group.position;
+
+  if (classId === 'ranger') {
+    // 游侠入场连携：扇形齐射 5 支穿透冰霜箭 + 后跃拉距
+    const camFwd = new THREE.Vector3(-Math.sin(G.camera3.yaw), 0, -Math.cos(G.camera3.yaw)).normalize();
+    for (const ang of [-0.28, -0.14, 0, 0.14, 0.28]) {
+      firePlayerProjectile(G, {
+        kind: 'arrow', yawOffset: ang, dmgMul: 1.05, pierce: true, shatter: true,
+        colorOverride: 0x67e8f9, freezeT: 2.8, poiseDmg: 24,
+      });
+    }
+    P.vel.x = -camFwd.x * 11;
+    P.vel.z = -camFwd.z * 11;
+    P.vel.y = Math.max(P.vel.y, 5.5);
+    P.onGround = false;
+    fxIntroBurst(G, pos, 0x5ef2a8);
+    G.hud && G.hud.floatText(pos.clone().setY(pos.y + 2.5), '🏹 连携入场 · 疾风冰矢!', '#5ef2a8');
+    G.sfx && G.sfx('bow');
+  } else if (classId === 'mage') {
+    // 法师入场连携：星穹引力星爆，聚怪并直接获得 2 层奥术充能
+    R.arcaneStacks = Math.min(3, (R.arcaneStacks || 0) + 2);
+    const n = G.combat.aoeAttack(G, pos, 10.5, 86, { kind: 'skill', pull: true, poiseDmg: 60, shatter: true });
+    const camFwd = new THREE.Vector3(-Math.sin(G.camera3.yaw), 0, -Math.cos(G.camera3.yaw)).normalize();
+    fxArcaneCast(G, pos, camFwd, true);
+    fxIntroBurst(G, pos, 0xc084fc);
+    G.hud && G.hud.floatText(pos.clone().setY(pos.y + 2.5), `✦ 连携入场 · 星穹引力 ×${n}`, '#e9d5ff');
+    G.sfx && G.sfx('bolt');
+  } else {
+    // 剑士入场连携：纯近战断岳重斩（零远程波，高削韧必暴！）
+    const n = G.combat.aoeAttack(G, pos, 7.6, 92, { kind: 'sword', guaranteedCrit: true, poiseDmg: 68 });
+    fxIntroBurst(G, pos, 0xffd166);
+    cracks(G, pos, { color: 0xffd166, n: 10, len: 7.2 });
+    hitstop(G, 0.055);
+    G.camera3.shake = Math.max(G.camera3.shake, 0.45);
+    G.hud && G.hud.floatText(pos.clone().setY(pos.y + 2.5), `⚔ 连携入场 · 断岳斩 ×${n}`, '#ffd166');
+    G.sfx && G.sfx('slam');
+  }
+  return true;
 }
 
 function setSkillCd(G, key, baseSec) {
@@ -329,6 +411,7 @@ export function useUltimate(G) {
     G.hud && G.hud.toast(`奥义能量未满（当前 ${Math.floor(R.ult)}%）— 战斗与收集光灵可充能`, 1600);
     return;
   }
+  dismount(G, true);
   R.ult = 0;
   const mode = R.weaponMode || 'sword';
   const pos = P.group.position;
@@ -357,7 +440,21 @@ export function useSkill(G, kind) {
   if (P.dead || G.state !== 'play') return;
   if (kind === 'ult') { useUltimate(G); return; }
   if (P.cds[kind] > 0) return;
+  dismount(G, true);
   const pos = P.group.position;
+  // 引力星核遗物：释放 Q 或 T 时产生聚怪脉冲
+  if ((kind === 'whirl' || kind === 'slam') && hasRelic(G, 'gravity')) {
+    ring(G, pos, { color: 0xc084fc, r0: 8.5, r1: 0.6, life: 0.35, y: 0.6, opacity: 0.75 });
+    for (const e of G.enemies) {
+      if (!e.group.visible || e.deadT >= 0 || e.boss) continue;
+      const dx = pos.x - e.group.position.x, dz = pos.z - e.group.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 9.5 && d > 1.8) {
+        e.group.position.x += (dx / d) * Math.min(3.5, d - 1.6);
+        e.group.position.z += (dz / d) * Math.min(3.5, d - 1.6);
+      }
+    }
+  }
   const mode = R?.weaponMode || 'sword';
   const names = WEAPON_SKILLS[mode] || WEAPON_SKILLS.sword;
 
@@ -537,12 +634,13 @@ export function updatePlayer(G, dt) {
     dir.copy(fwd).multiplyScalar(mz).add(right.multiplyScalar(mx)).normalize();
   }
 
-  /* ---- 冲刺与体力 ---- */
+  /* ---- 冲刺与体力（骑乘风灵鹿时移速 ×1.72 且疾驰不消耗耐力） ---- */
   const stamMul = G.rpg?.staminaMul ? G.rpg.staminaMul() : 1;
   const wantSprint = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight');
-  const sprinting = wantSprint && moving && P.stamina > 1 && P.onGround;
-  if (sprinting) P.stamina = Math.max(0, P.stamina - 16 * stamMul * dt);
-  const speed = (sprinting ? SPRINT : WALK) * (G.rpg?.speedMul || 1) * (P.hawkT > 0 ? 1.32 : 1) * (G.rpg?.bladeFuryT > 0 ? 1.15 : 1);
+  const sprinting = wantSprint && moving && (P.mounted || P.stamina > 1) && P.onGround;
+  if (sprinting && !P.mounted) P.stamina = Math.max(0, P.stamina - 16 * stamMul * dt);
+  const mountMul = P.mounted ? 1.72 : 1;
+  const speed = (sprinting ? SPRINT : WALK) * (G.rpg?.speedMul || 1) * (P.hawkT > 0 ? 1.32 : 1) * (G.rpg?.bladeFuryT > 0 ? 1.15 : 1) * mountMul;
 
   /* ---- 水平速度 ---- */
   const accel = P.onGround ? 46 : 20;
@@ -576,10 +674,10 @@ export function updatePlayer(G, dt) {
     }
   }
 
-  /* ---- 陡坡滑行：坡度超限则消除上坡分量 ---- */
+  /* ---- 陡坡滑行：坡度超限则消除上坡分量（骑乘爬坡更强） ---- */
   if (P.onGround && P.dashT <= 0) {
     const sl = terrainSlope(P.group.position.x, P.group.position.z);
-    if (sl > MAX_SLOPE) {
+    if (sl > (P.mounted ? 1.38 : MAX_SLOPE)) {
       const e = 1.5, px = P.group.position.x, pz = P.group.position.z;
       const gx = terrainHeight(px + e, pz) - terrainHeight(px - e, pz);
       const gz = terrainHeight(px, pz + e) - terrainHeight(px, pz - e);
@@ -592,7 +690,7 @@ export function updatePlayer(G, dt) {
 
   /* ---- 跳跃 / 滑翔 / 裂空坠 ---- */
   if (input.jumpPressed && P.onGround) {
-    P.vel.y = JUMP_V;
+    P.vel.y = P.mounted ? JUMP_V * 1.18 : JUMP_V;
     P.onGround = false;
     G.sfx && G.sfx('jump');
   }
@@ -601,10 +699,17 @@ export function updatePlayer(G, dt) {
     P.vel.y -= GRAVITY * dt;
     if (P.slamming && P.vel.y < 0) P.vel.y -= 42 * dt; // 坠击加速下落
     else if (input.keys.has('Space') && P.vel.y < 0 && P.stamina > 0.5) {
+      if (P.mounted) dismount(G, true);
       P.vel.y = Math.max(P.vel.y, -GLIDE_FALL);
       P.gliding = true;
-      P.stamina = Math.max(0, P.stamina - 9 * stamMul * dt);
+      const glideRelic = hasRelic(G, 'windplume') ? 0.6 : 1;
+      P.stamina = Math.max(0, P.stamina - 9 * stamMul * glideRelic * dt);
     }
+  }
+  // 御风之羽遗物：滑翔或骑乘期间持续回复生命与奥义能量
+  if ((P.gliding || P.mounted) && hasRelic(G, 'windplume')) {
+    P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.04 * dt);
+    addUlt(G, 4 * dt);
   }
 
   /* ---- 上升气流风场：踏入即腾空御风滑翔 ---- */
@@ -713,6 +818,7 @@ export function updatePlayer(G, dt) {
   if (P.comboT > 0) P.comboT -= dt; else P.combo = 0;
   const mode = G.rpg?.weaponMode || 'sword';
   const wantAttack = input.attackPressed || input.keys.has('KeyJ') || input.attackHeld;
+  if (wantAttack && P.mounted) dismount(G, true);
 
   if (mode === 'bow') {
     // 游侠拉弓：按下立即拉弦，按住持续蓄力，松手（或轻点满最小拉弦动画后）射出！
@@ -907,6 +1013,27 @@ export function updatePlayer(G, dt) {
     }
   }
 
+  // 风灵鹿坐骑奔跑动画与青风蹄痕
+  if (P.mounted && P.mount) {
+    const mp = P.mount.parts;
+    const gallop = moving ? (sprinting ? 15 : 11) : 2.2;
+    P.mountPhase += dt * gallop;
+    const amp = moving ? (sprinting ? 0.92 : 0.68) : 0.05;
+    if (mp.legFL) {
+      mp.legFL.rotation.x = Math.sin(P.mountPhase) * amp;
+      mp.legFR.rotation.x = Math.sin(P.mountPhase + 0.6) * amp;
+      mp.legBL.rotation.x = -Math.sin(P.mountPhase + 0.3) * amp;
+      mp.legBR.rotation.x = -Math.sin(P.mountPhase + 0.9) * amp;
+    }
+    if (mp.neck) mp.neck.rotation.x = Math.sin(P.mountPhase) * (moving ? 0.14 : 0.04);
+    if (mp.core) mp.core.rotation.y += dt * 3.2;
+    if (mp.tail) mp.tail.rotation.y = Math.sin(P.mountPhase * 0.8) * 0.35;
+    if (mp.aura) mp.aura.rotation.y += dt * 2.5;
+    if (moving && P.onGround && Math.random() < (sprinting ? 0.65 : 0.35)) {
+      sparks(G, pos.clone().setY(pos.y + 0.25), { color: 0x7ef9ff, n: 1, speed: 2.2, up: 1.5, life: 0.38, gravity: 2, size: 0.9 });
+    }
+  }
+
   animateHero(G, dt, moving, sprinting);
 }
 
@@ -941,6 +1068,16 @@ function animateHero(G, dt, moving, sprinting) {
       chargeRing.scale.setScalar(1.65 - pull * 0.78);
     }
   };
+
+  if (P.mounted) {
+    // 骑乘风灵鹿坐姿：双腿自然前伸夹鞍，双手轻握鹿缰
+    armR.rotation.x = -0.85; armR.rotation.z = 0.2;
+    armL.rotation.x = -0.85; armL.rotation.z = -0.2;
+    if (legR) { legR.rotation.x = -0.95; legL.rotation.x = -0.95; }
+    if (P.parts.cape) P.parts.cape.rotation.x = (moving ? 0.85 : 0.28) + Math.sin(performance.now() * 0.01) * 0.1;
+    if (P.parts.runeRing) P.parts.runeRing.rotation.z += dt * 1.8;
+    return;
+  }
 
   if (P.spinT > 0) {
     armR.rotation.x = -1.6; armR.rotation.z = 1.2;
@@ -1011,9 +1148,24 @@ function animateHero(G, dt, moving, sprinting) {
 }
 
 export function hurtPlayer(G, dmg, fromPos) {
-  const P = G.player;
+  const P = G.player, R = G.rpg;
   if (P.dead || P.hurtCd > 0) return;
+  if (P.mounted) dismount(G, true);
   if (P.shieldT > 0) dmg = Math.max(1, Math.round(dmg * 0.4)); // 星辰护盾减伤 60%
+  // 不死鸟羽遗物：免疫一次致命伤并爆发火焰回血
+  if (P.hp - dmg <= 0 && R && hasRelic(G, 'phoenix') && (R.phoenixCd || 0) <= 0) {
+    R.phoenixCd = 90;
+    P.hp = Math.max(1, Math.round(P.maxHp * 0.45));
+    P.hurtCd = 1.8;
+    const pos = P.group.position;
+    ring(G, pos, { color: 0xff6b2b, r0: 0.6, r1: 9.5, life: 0.7, y: 0.4, opacity: 0.98 });
+    pillar(G, pos, { color: 0xffd166, radius: 2.2, height: 22, life: 0.8, opacity: 0.8 });
+    sparks(G, pos.clone().setY(pos.y + 1.2), { color: 0xff9f1c, n: 40, speed: 12, up: 10 });
+    G.combat && G.combat.aoeAttack(G, pos, 8.5, 75, { kind: 'skill', poiseDmg: 45 });
+    G.hud && G.hud.floatText(pos.clone().setY(pos.y + 2.6), '🔥 不死鸟羽触发 · 浴火重生!', '#ff9f1c');
+    G.sfx && G.sfx('beacon');
+    return;
+  }
   P.hurtCd = 0.55;
   P.regenDelay = 6;
   P.hp -= dmg;
@@ -1032,6 +1184,7 @@ export function hurtPlayer(G, dmg, fromPos) {
 
 export function respawn(G) {
   const P = G.player;
+  dismount(G, true);
   const rp = P.respawnPoint;
   P.group.position.set(rp.x, terrainHeight(rp.x, rp.z) + 0.2, rp.z);
   P.vel.set(0, 0, 0);

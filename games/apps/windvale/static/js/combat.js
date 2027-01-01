@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { buildSlime, buildGolem, buildWolf, buildBat, buildMage, buildBoss } from './assets.js';
 import { terrainHeight, findLandSpot, WATER_LEVEL } from './world.js';
 import { hurtPlayer } from './player.js';
-import { addCombo, addUlt } from './rpg.js';
-import { ring, pillar, sparks, cracks, debris, hitstop, fxCrit, fxShatter, fxSupernova, fxBossEnrage, fxSnipeRing, fxIceCage, fxCelestialBurst } from './vfx.js';
+import { addCombo, addUlt, hasRelic } from './rpg.js';
+import { ring, pillar, sparks, cracks, debris, hitstop, fxCrit, fxShatter, fxSupernova, fxBossEnrage, fxSnipeRing, fxIceCage, fxCelestialBurst, fxStaggerBreak, fxChainLightning } from './vfx.js';
 
 const ENEMY_DEFS = {
   slime:    { hp: 72,  dmg: 13, speed: 5.0, detect: 18, range: 2.2,  scale: 1.0,  score: 45 },
@@ -62,8 +62,10 @@ export function spawnEnemy(G, type, x, z, opts = {}) {
   built.group.position.set(x, y, z);
   G.scene.add(built.group);
 
-  // 血条
-  const bar = makeHpBar();
+  // 血条（精英/守卫/首领附加下方白色韧性破防条）
+  const hasPoise = !!(boss || guardian || elite);
+  const maxPoise = boss ? (260 + level * 14) : (guardian ? 180 : (elite ? 115 : 0));
+  const bar = makeHpBar(hasPoise);
   const barY = { slime: 1.7, wolf: 1.55, bat: 1.15, mage: 2.5, golem: 2.55, boss: 3.35 };
   bar.group.position.y = barY[kind] || 2.35;   // 父级已缩放 sc，这里用局部高度
   if (boss) bar.fill.material.color.setHex(0xc084fc);
@@ -79,6 +81,7 @@ export function spawnEnemy(G, type, x, z, opts = {}) {
     home: new THREE.Vector3(x, y, z),
     waypoint: new THREE.Vector3(x, y, z),
     hp: def.hp * hpMul, maxHp: def.hp * hpMul,
+    poise: maxPoise, maxPoise, staggerT: 0,
     baseScale: sc, level, elite,
     xp: Math.round(def.score * 0.45 * (1 + 0.18 * (level - 1)) * (elite ? 3 : 1) * (boss ? 1.6 : 1)),
     dmg: Math.round(def.dmg * dmgMul), speed: def.speed, detect: def.detect, range: def.range,
@@ -101,7 +104,7 @@ export function spawnEnemy(G, type, x, z, opts = {}) {
   return e;
 }
 
-function makeHpBar() {
+function makeHpBar(hasPoise = false) {
   const bg = new THREE.Mesh(
     new THREE.PlaneGeometry(1.3, 0.16),
     new THREE.MeshBasicMaterial({
@@ -120,7 +123,29 @@ function makeHpBar() {
   const group = new THREE.Group();
   group.add(bg, fill);
   bg.renderOrder = 90; fill.renderOrder = 91;
-  return { group, fill };
+  let poiseFill = null;
+  if (hasPoise) {
+    const pBg = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.3, 0.08),
+      new THREE.MeshBasicMaterial({
+        color: 0x0b0f18, transparent: true, opacity: 0.8,
+        depthTest: false, depthWrite: false, fog: false, toneMapped: false,
+      })
+    );
+    pBg.position.set(0, -0.13, 0);
+    pBg.renderOrder = 90;
+    poiseFill = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.24, 0.05),
+      new THREE.MeshBasicMaterial({
+        color: 0xf8fafc, transparent: true, opacity: 0.96,
+        depthTest: false, depthWrite: false, fog: false, toneMapped: false,
+      })
+    );
+    poiseFill.position.set(0, -0.13, 0.01);
+    poiseFill.renderOrder = 91;
+    group.add(pBg, poiseFill);
+  }
+  return { group, fill, poiseFill };
 }
 
 export function initCombat(G) {
@@ -211,6 +236,8 @@ export function updateCombat(G, dt) {
         e.group.scale.setScalar(e.baseScale);
         e.group.position.copy(e.home);
         e.hp = e.maxHp;
+        e.poise = e.maxPoise;
+        e.staggerT = 0;
         e.state = 'patrol';
         e.slowT = 0;
         e.hitFlashT = 0;
@@ -260,6 +287,22 @@ export function updateCombat(G, dt) {
     const spdMul = e.slowT > 0 ? 0.35 : 1;
 
     switch (e.state) {
+      case 'staggered': {
+        // 破防眩晕状态（3.5 秒停止攻击，全身金光脉动，承受 1.6× ~ 2.0× 易伤）
+        e.staggerT -= dt;
+        const pulse = 0.45 + 0.35 * Math.sin(e.t * 14);
+        flashEnemy(e, pulse, 0xffd166);
+        if (Math.random() < 0.25) {
+          sparks(G, epos.clone().setY(epos.y + (e.boss ? 3.2 : 1.9)), { color: 0xffe98a, n: 1, speed: 2.2, up: 1.5, life: 0.3, gravity: 2 });
+        }
+        if (e.staggerT <= 0) {
+          e.staggerT = 0;
+          e.poise = e.maxPoise;
+          e.state = 'chase';
+          unflash(e);
+        }
+        break;
+      }
       case 'patrol': {
         if (e.aggro || dist < e.detect) { e.state = 'chase'; break; }
         const toWp = e.waypoint.clone().sub(epos).setY(0);
@@ -600,6 +643,12 @@ export function updateCombat(G, dt) {
       e.bar.group.scale.setScalar(1 / Math.max(0.01, e.group.scale.x));
       e.bar.fill.scale.x = Math.max(0.001, e.hp / e.maxHp);
       e.bar.fill.position.x = -(1 - e.hp / e.maxHp) * 0.62;
+      if (e.bar.poiseFill && e.maxPoise > 0) {
+        const pr = e.staggerT > 0 ? (e.staggerT / 3.5) : (e.poise / e.maxPoise);
+        e.bar.poiseFill.scale.x = Math.max(0.001, pr);
+        e.bar.poiseFill.position.x = -(1 - pr) * 0.62;
+        e.bar.poiseFill.material.color.setHex(e.staggerT > 0 ? 0xffd166 : 0xf1f5f9);
+      }
     }
   }
 
@@ -777,7 +826,7 @@ function updateAimVisuals(G, dt) {
   }
 }
 
-export function firePlayerProjectile(G, { kind = 'arrow', yawOffset = 0, dmgMul = 1, pierce = false, homing = false, colorOverride = null, charged = false, shatter = false, ultGain = null } = {}) {
+export function firePlayerProjectile(G, { kind = 'arrow', yawOffset = 0, dmgMul = 1, pierce = false, homing = false, colorOverride = null, charged = false, shatter = false, ultGain = null, freezeT = 0, poiseDmg = null } = {}) {
   const P = G.player;
   const aim = getAimTarget(G);
   const start = aim.start;
@@ -843,7 +892,7 @@ export function firePlayerProjectile(G, { kind = 'arrow', yawOffset = 0, dmgMul 
     mesh: g, vel: dir.clone().multiplyScalar(speed), dir: dir.clone(), speed,
     kind, dmg, color, life: 1.6, gravity: kind === 'arrow' ? (pierce || charged ? 0.35 : 1.2) : 0,
     pierce: pierce || charged, homing, charged, shatter: shatter || pierce || charged || kind === 'bolt',
-    ultGain,
+    ultGain, freezeT, poiseDmg: poiseDmg ?? (charged ? 32 : (pierce ? 22 : 14)),
     hitSet: (pierce || charged) ? new Set() : null,
   });
 }
@@ -895,10 +944,13 @@ function updatePlayerShots(G, dt) {
         const airBonus = (s.kind === 'arrow' && e.kind === 'bat') ? 1.35 : 1;
         const dmg = Math.round(s.dmg * airBonus);
         const hawkCrit = s.kind === 'arrow' && G.player.hawkT > 0 && (e.kind === 'bat' || e.group.position.distanceTo(G.player.group.position) > 16);
+        if (s.freezeT > 0) e.slowT = Math.max(e.slowT || 0, s.freezeT);
+        else if (hasRelic(G, 'frostcore')) e.slowT = Math.max(e.slowT || 0, 2.2);
         damageEnemy(G, e, dmg, s.dir, {
           guaranteedCrit: s.charged || hawkCrit,
           shatter: s.shatter,
           ultGain: s.ultGain ?? (s.charged ? 8 : 4),
+          poiseDmg: s.poiseDmg,
         });
         if (airBonus > 1) G.hud.floatText(e.group.position.clone().add(new THREE.Vector3(0, 1.8, 0)), '破空!', '#7ef9ff');
         sparks(G, s.mesh.position.clone(), { color: s.color, n: s.charged ? 14 : 8, speed: 5, up: 3, life: 0.4 });
@@ -1326,10 +1378,12 @@ export function playerAttackHits(G, heavy = false) {
     const ang = d > 0.01 ? to.normalize().angleTo(fwd) : 0;
     if (ang > ARC) continue;
     const base = (34 + Math.floor(Math.random() * 8)) * (heavy ? 1.38 : 1) * (riposte ? 1.45 : 1);
+    if (hasRelic(G, 'frostcore')) e.slowT = Math.max(e.slowT || 0, 2.2);
     damageEnemy(G, e, R ? R.dmg(base, 'sword') : Math.round(base), fwd, {
       guaranteedCrit: riposte,
       critBonus: heavy ? 0.15 : 0,
       ultGain: heavy ? 8 : 5,
+      poiseDmg: riposte ? 56 : (heavy ? 34 : 16),
     });
     if (heavy || riposte) {
       sparks(G, e.group.position.clone().add(new THREE.Vector3(0, 1.1, 0)), { color: 0xffd166, n: 12, speed: 8, up: 5, life: 0.45 });
@@ -1367,10 +1421,42 @@ export function damageEnemy(G, e, dmg, dir, opts = {}) {
     fxShatter(G, e.group.position);
     G.sfx && G.sfx('shatter');
   }
+  // 破防眩晕易伤（×1.6，佩戴碎盾战锤再 +25% 达 ×2.0！）
+  if (e.staggerT > 0) {
+    finalDmg = Math.round(finalDmg * (hasRelic(G, 'breaker') ? 2.0 : 1.6));
+  }
 
   e.hp -= finalDmg;
   if (e.state === 'patrol') e.state = 'chase';
   e.aggro = true;
+  // 精英 / 守卫 / 首领 韧性条削减与破防判定
+  if (e.maxPoise > 0 && e.staggerT <= 0 && e.hp > 0) {
+    const pMul = hasRelic(G, 'breaker') ? 1.55 : 1;
+    const pDmg = (opts.poiseDmg ?? 15) * (isCrit ? 1.25 : 1) * pMul;
+    e.poise = Math.max(0, e.poise - pDmg);
+    if (e.poise <= 0) {
+      e.state = 'staggered';
+      e.staggerT = 3.5;
+      e.t = 0;
+      e.fired = true;
+      fxStaggerBreak(G, e.group.position, e.boss ? 1.4 : 1);
+      G.hud.floatText(e.group.position.clone().add(new THREE.Vector3(0, e.boss ? 3.5 : 2.3, 0)), '💥 破防! 易伤 ×1.6', '#ffd166');
+      G.sfx && G.sfx('shatter');
+    }
+  }
+  // 雷霆印记遗物：暴击触发连锁闪电弹射周围最多 3 名敌人
+  if (isCrit && !opts._chain && hasRelic(G, 'thunder')) {
+    let jumps = 0;
+    for (const other of G.enemies) {
+      if (other === e || !other.group.visible || other.deadT >= 0) continue;
+      if (other.group.position.distanceTo(e.group.position) < 11) {
+        fxChainLightning(G, e.group.position, other.group.position);
+        const chainDmg = Math.max(12, Math.round(finalDmg * 0.65));
+        damageEnemy(G, other, chainDmg, dir, { _chain: true, ultGain: 1, poiseDmg: 14 });
+        if (++jumps >= 3) break;
+      }
+    }
+  }
   // 营地同伴联动：惊动周围 11m 内的怪物一起迎战
   for (const ally of G.enemies) {
     if (ally !== e && ally.group.visible && ally.deadT < 0 && !ally.aggro && !ally.guardian) {
@@ -1406,6 +1492,14 @@ export function damageEnemy(G, e, dmg, dir, opts = {}) {
     e.deadT = 0;
     e.bar.group.visible = false;
     addUlt(G, e.boss ? 45 : (e.elite ? 18 : 8));
+    // 嗜血獠牙遗物：击杀回血 12% 并立即重置 K 位移技能冷却
+    if (hasRelic(G, 'bloodfang') && G.player && !G.player.dead) {
+      const P = G.player;
+      const heal = Math.max(12, Math.round(P.maxHp * 0.12));
+      P.hp = Math.min(P.maxHp, P.hp + heal);
+      P.cds.dash = 0;
+      G.hud.floatText(P.group.position.clone().setY(P.group.position.y + 2.1), `🩸 +${heal} · K重置`, '#fb7185');
+    }
     G.quest && G.quest.onEnemyKilled(e);
     spawnBurst(G, e.group.position.clone().add(new THREE.Vector3(0, 1, 0)), 0x8affc1, 14);
     G.sfx && G.sfx('kill');
@@ -1428,7 +1522,7 @@ export function aoeAttack(G, origin, radius, dmg, opts = {}) {
       e.group.position.z -= (dz / dist) * Math.min(2.0, dist - 1.4);
     }
     if (opts.freezeT) e.slowT = Math.max(e.slowT || 0, opts.freezeT);
-    damageEnemy(G, e, G.rpg ? G.rpg.dmg(dmg, kind) : dmg, dir, opts);
+    damageEnemy(G, e, G.rpg ? G.rpg.dmg(dmg, kind) : dmg, dir, { poiseDmg: 34, ...opts });
     n++;
   }
   return n;

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { buildShrine, buildBeacon, buildMote } from './assets.js';
 import { terrainHeight, findLandSpot, terrainSlope, getBiomeAt, WORLD_SIZE, WATER_LEVEL } from './world.js';
 import { spawnEnemy } from './combat.js';
-import { gainXp, addUlt, spawnDropChest, serializeRpg, restoreRpg } from './rpg.js';
+import { gainXp, addUlt, spawnDropChest, serializeRpg, restoreRpg, hasRelic, grantRandomRelic, recordBiome, recordKillCodex } from './rpg.js';
+import { onEventEnemyKilled, serializeEvents, restoreEvents } from './events.js';
 import { fxTeleport } from './vfx.js';
 
 const SAVE_KEY = 'windvale_save_v1';
@@ -192,6 +193,30 @@ export function handleMinimapClick(G, clientX, clientY) {
       return;
     }
   }
+  // 检测是否点击了篝火营地：一键御风传送至营地补给！
+  if (G.worldEvents?.camps) {
+    for (const c of G.worldEvents.camps) {
+      const [cx2, cy2] = toMap(c.x, c.z);
+      if (Math.hypot(mx - cx2, my - cy2) < 20) {
+        const rp = findLandSpot(c.x + 3.5, c.z + 3.5);
+        const ry = terrainHeight(rp.x, rp.z) + 0.25;
+        fxTeleport(G, P.clone());
+        P.set(rp.x, ry, rp.z);
+        G.player.vel.set(0, 0, 0);
+        G.player.slamming = false;
+        G.player.dashT = 0;
+        G.player.spinT = 0;
+        G.player.onGround = false;
+        q.channelTarget = null;
+        G.hud.setChannel(null);
+        fxTeleport(G, P.clone());
+        toggleMapExpand(G, false);
+        G.sfx && G.sfx('activate');
+        G.hud.toast(`🔥 御风传送至「${c.name}」`, 2600);
+        return;
+      }
+    }
+  }
   toggleMapExpand(G, false);
 }
 
@@ -240,6 +265,61 @@ export function drawMinimap(G) {
       ctx.strokeStyle = 'rgba(126, 249, 255, 0.78)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
+    }
+  }
+
+  // 篝火营地（暖橙火苗点，大地图可点击传送）、滑翔赛道起点（青绿双环）、战斗石碑（玫红三角）
+  if (G.worldEvents) {
+    for (const c of G.worldEvents.camps) {
+      const [x, y] = toMap(c.x, c.z);
+      if (x < -12 || x > S + 12 || y < -12 || y > S + 12) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.4 * k, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff922b';
+      ctx.fill();
+      ctx.strokeStyle = '#fff3bf';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      if (q.mapExpanded) {
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = '#ffd8a8';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🔥 ${c.name} [传送]`, x, y - 9);
+      }
+    }
+    for (const c of G.worldEvents.courses) {
+      const [x, y] = toMap(c.x, c.z);
+      if (x < -10 || x > S + 10 || y < -10 || y > S + 10) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.6 * k, 0, Math.PI * 2);
+      ctx.strokeStyle = c.completed ? '#ffd166' : '#5ef2a8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (q.mapExpanded) {
+        ctx.font = '10.5px sans-serif';
+        ctx.fillStyle = c.completed ? '#ffe9b0' : '#8affc1';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🕊 ${c.name}${c.completed ? ' ✓' : ''}`, x, y - 8);
+      }
+    }
+    for (const ob of G.worldEvents.obelisks) {
+      const [x, y] = toMap(ob.x, ob.z);
+      if (x < -10 || x > S + 10 || y < -10 || y > S + 10) continue;
+      const r = 4.2 * k;
+      ctx.beginPath();
+      ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r * 0.8); ctx.lineTo(x - r, y + r * 0.8);
+      ctx.closePath();
+      ctx.fillStyle = ob.completed ? '#ffd166' : '#f43f5e';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      if (q.mapExpanded) {
+        ctx.font = '10.5px sans-serif';
+        ctx.fillStyle = ob.completed ? '#ffe9b0' : '#fda4af';
+        ctx.textAlign = 'center';
+        ctx.fillText(`⚔ ${ob.name}${ob.completed ? ' ✓' : ''}`, x, y - 8);
+      }
     }
   }
 
@@ -410,8 +490,9 @@ export function updateQuests(G, dt) {
   }
   G.hud.setPrompt(nearest && !q.channelTarget ? `按 E 唤醒 ${nearest.name}` : null);
 
-  /* 群系探索提示（跨入新生态区域时弹出横幅） */
+  /* 群系探索提示（跨入新生态区域时弹出横幅并记录探索图鉴） */
   const biome = getBiomeAt(ppos.x, ppos.z);
+  recordBiome(G, biome.id);
   if (biome.id !== q.currentBiomeId) {
     const first = q.currentBiomeId == null;
     q.currentBiomeId = biome.id;
@@ -513,26 +594,35 @@ export function onEnemyKilled(G, e) {
   const q = G.quest;
   q.kills++;
   q.score += e.score;
+  recordKillCodex(G, e);
+  onEventEnemyKilled(G, e);
   if (G.rpg) {
-    gainXp(G, e.xp || 10, e.group.position.clone().setY(e.group.position.y + 2.4));
+    const xpMul = hasRelic(G, 'goldcompass') ? 1.3 : 1;
+    gainXp(G, Math.round((e.xp || 10) * xpMul), e.group.position.clone().setY(e.group.position.y + 2.4));
     if (e.boss) {
       q.bossKills = (q.bossKills || 0) + 1;
       q.moteCount += 12;
       spawnDropChest(G, e.group.position);
-      G.hud.toast(`☠ 首领「${e.name}」已被击败！获得光灵 ×12 并掉落稀有宝箱！`, 4800);
+      grantRandomRelic(G, `击败首领「${e.name}」`);
+      G.hud.toast(`☠ 首领「${e.name}」已被击败！获得光灵 ×12、遗物与稀有宝箱！`, 4800);
       G.sfx && G.sfx('beacon');
     } else if (e.elite) {
       spawnDropChest(G, e.group.position);
       G.hud.toast('精英怪掉落了一个稀有宝箱！', 2600);
     }
   }
-  // 掉落光灵
-  if (Math.random() < 0.65) {
-    const { group } = buildMote();
-    const p = e.group.position;
-    group.position.set(p.x, terrainHeight(p.x, p.z) + 1.3, p.z);
-    G.scene.add(group);
-    q.motes.push({ group, base: group.position.y, phase: Math.random() * 6, taken: false });
+  // 掉落光灵（佩戴黄金罗盘掉落率 95% 且 30% 双倍）
+  const compass = hasRelic(G, 'goldcompass');
+  if (Math.random() < (compass ? 0.95 : 0.65)) {
+    const count = (compass && Math.random() < 0.3) ? 2 : 1;
+    for (let k = 0; k < count; k++) {
+      const { group } = buildMote();
+      const p = e.group.position;
+      const ox = k ? 0.9 : 0, oz = k ? -0.7 : 0;
+      group.position.set(p.x + ox, terrainHeight(p.x + ox, p.z + oz) + 1.3, p.z + oz);
+      G.scene.add(group);
+      q.motes.push({ group, base: group.position.y, phase: Math.random() * 6, taken: false });
+    }
   }
 }
 
@@ -551,6 +641,7 @@ export function saveGame(G) {
     pos: { x: G.player.group.position.x, z: G.player.group.position.z },
     beacon: q.beacon.lit,
     rpg: G.rpg ? serializeRpg(G) : null,
+    events: serializeEvents(G),
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch { /* 忽略 */ }
 }
@@ -563,6 +654,7 @@ export function loadGame(G) {
     if (!data || !Array.isArray(data.shrines)) return false;
     const q = G.quest;
     if (G.rpg && data.rpg) restoreRpg(G, data.rpg);
+    if (data.events) restoreEvents(G, data.events);
     for (const s of q.shrines) {
       if (data.shrines.includes(s.id)) {
         s.activated = true;

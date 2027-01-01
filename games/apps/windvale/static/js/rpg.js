@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { terrainHeight, terrainSlope, WATER_LEVEL, WORLD_SIZE } from './world.js';
 import { mat } from './assets.js';
-import { swapHeroModel } from './player.js';
-import { ring, pillar, sparks, hitstop } from './vfx.js';
+import { swapHeroModel, triggerIntroSkill } from './player.js';
+import { ring, pillar, sparks, hitstop, fxHeal } from './vfx.js';
 
 export const MAX_LEVEL = 20;
 export const xpNeed = (lv) => Math.round(45 * Math.pow(lv, 1.55));
@@ -25,6 +25,41 @@ export const TALENTS = [
   { id: 'ult',     name: '奥义共鸣', icon: '⚡', max: 5, desc: '奥义充能效率 +22% / 级' },
 ];
 export const talentCost = (lv) => 4 + lv * 4;
+
+/* 遗物 / 符文词条系统（10 件特色遗物，最多同时装备 3 件） */
+export const MAX_EQUIP_RELICS = 3;
+export const RELICS = [
+  { id: 'thunder',      name: '雷霆印记', icon: '⚡', rarity: '史诗', color: '#7ef9ff', desc: '暴击时触发连锁闪电，弹射周围最多 3 名敌人造成 65% 雷伤并削减韧性' },
+  { id: 'frostcore',    name: '极寒星核', icon: '❄', rarity: '稀有', color: '#67e8f9', desc: '普攻与箭矢命中附带 2.2 秒寒霜减速，可轻松触发碎冰 +45% 爆发' },
+  { id: 'bloodfang',    name: '嗜血獠牙', icon: '🩸', rarity: '史诗', color: '#fb7185', desc: '击败敌人立即回复 12% 最大生命，并重置 K 位移技能冷却' },
+  { id: 'windplume',    name: '御风之羽', icon: '🪶', rarity: '稀有', color: '#5ef2a8', desc: '滑翔与骑乘期间每秒恢复 4% 生命与 4% 奥义能量，滑翔耐力消耗 -40%' },
+  { id: 'gravity',      name: '引力星核', icon: '🌀', rarity: '史诗', color: '#c084fc', desc: '释放 Q 或 T 技能时产生引力脉冲，吸附周围 9m 内敌人' },
+  { id: 'breaker',      name: '碎盾战锤', icon: '🔨', rarity: '史诗', color: '#fbbf24', desc: '对精英/首领韧性条削减 +55%，破防眩晕期间对其伤害再 +25%' },
+  { id: 'arcanespring', name: '奥术涌泉', icon: '🔮', rarity: '稀有', color: '#a78bfa', desc: '全技能冷却缩减 18%，切职业入场连携技冷却缩短 2 秒' },
+  { id: 'goldcompass',  name: '黄金罗盘', icon: '🧭', rarity: '稀有', color: '#fde047', desc: '击杀经验 +30%，光灵掉落率提升至 95% 且有 30% 概率双倍掉落' },
+  { id: 'phoenix',      name: '不死鸟羽', icon: '🔥', rarity: '传说', color: '#fb923c', desc: '致命伤免疫一次并回复 45% 生命 + 震退周围敌人（90 秒冷却）' },
+  { id: 'vanguard',     name: '先锋徽章', icon: '⚔', rarity: '传说', color: '#f472b6', desc: '触发切职业入场连携技后，获得 5 秒攻击 +25%、暴击率 +20% 增幅' },
+];
+
+/* 怪物图鉴目录（5 普通 + 3 首领） */
+export const CODEX_MONSTERS = [
+  { id: 'slime',   name: '原野史莱姆', icon: '🟢', tag: '普通', tip: '蓄力压扁后会发动抛物线酸液跳砸，注意离开绿圈落点。' },
+  { id: 'wolf',    name: '风影狼',     icon: '🐺', tag: '普通', tip: '低伏闪红后高速直线扑咬，利用侧向冲刺或剑士 K 完美闪避反击。' },
+  { id: 'bat',     name: '暗影蝠',     icon: '🦇', tag: '飞行', tip: '高空悬浮齐射暗影弹；游侠弓箭对飞行单位造成 +35% 破空伤害！' },
+  { id: 'mage',    name: '焰灵法师',   icon: '🔥', tag: '远程', tip: '会在脚下生成延迟喷发的烈焰火柱，保持移动并用瞬移/突进近身压制。' },
+  { id: 'golem',   name: '晶石魔像',   icon: '🗿', tag: '重甲', tip: '双臂举高蓄力发动地震重砸，可起跳躲避地面冲击波，集中削韧破防。' },
+  { id: 'frost',   name: '霜潮巨兽',   icon: '❄', tag: '首领 Lv.8',  tip: '镇守霜脊雪域。半血狂暴释放寒冰天罚柱与 12 发环状冰弹，优先破防输出！' },
+  { id: 'shadow',  name: '暗影领主',   icon: '🌑', tag: '首领 Lv.12', tip: '镇守绯枫幽林深处。高机动震地与暗影连环柱，善用切职业连携打断节奏。' },
+  { id: 'inferno', name: '炎魔暴君',   icon: '🌋', tag: '首领 Lv.16', tip: '镇守赤岩烬土。狂暴阶段火焰震地范围达 12 米，破防期爆发 1.6× 伤害。' },
+];
+
+/* 探索度里程碑奖励 */
+export const EXPLORATION_MILESTONES = [
+  { pct: 25,  title: '风之行者', desc: '光灵 ×12 · 生命药水 ×2', motes: 12, potions: 2, relic: false },
+  { pct: 50,  title: '六境旅人', desc: '光灵 ×20 · 随机未拥有遗物 ×1', motes: 20, potions: 1, relic: true },
+  { pct: 75,  title: '星穹巡礼', desc: '光灵 ×30 · 随机未拥有遗物 ×1 · 药水 ×3', motes: 30, potions: 3, relic: true },
+  { pct: 100, title: '云野传奇', desc: '永久全伤害 +15% · 光灵 ×50 · 全遗物补完', motes: 50, potions: 5, relic: true, dmgBonus: true },
+];
 
 /* 职业定义（3 职业） */
 export const CLASSES = {
@@ -297,6 +332,19 @@ export function initRpg(G) {
     arcaneStacks: 0,                   // 法师奥术充能（0~3，满层超载）
     perfectDodgeT: 0,                  // 剑士完美闪避强化窗口
     bladeFuryT: 0,                     // 剑士疾风剑势 Buff
+    // 遗物 / 药水 / 连携 / 探索图鉴
+    ownedRelics: [],
+    equippedRelics: [],
+    potions: 2,
+    potionCd: 0,
+    phoenixCd: 0,
+    introCd: 0,
+    vanguardT: 0,
+    codex: {
+      biomes: [],
+      kills: {},
+      claimedMilestones: [],
+    },
   };
   G.rpg = R;
   bind(G);
@@ -368,10 +416,11 @@ export function syncSkillBar(G) {
   }
 }
 
-/** 切换职业：热替换独立职业 3D 建模、属性、默认武器与技能组 */
+/** 切换职业：热替换独立职业 3D 建模、属性、默认武器与技能组；战斗中切换可触发入场连携技 */
 export function setClass(G, classId, silent = false, healFull = false) {
   const cls = CLASSES[classId] || CLASSES.swordsman;
   const R = G.rpg, P = G.player;
+  const prevClass = R.classId;
   const oldMaxHp = Math.max(1, P.maxHp || 100);
   const hpRatio = Math.min(1, Math.max(0, P.hp / oldMaxHp));
   const oldMaxSt = Math.max(1, P.maxStamina || 100);
@@ -387,7 +436,12 @@ export function setClass(G, classId, silent = false, healFull = false) {
   if (!healFull && !P.dead) P.hp = Math.max(1, Math.min(P.maxHp, Math.round(P.maxHp * hpRatio)));
   equipWeapon(G, R.tier, false);
   syncSkillBar(G);
-  if (!silent && G.hud) G.hud.toast(`职业：${cls.icon} ${cls.name}（${cls.desc}）`, 3200);
+  // 实战中切到不同职业且入场连携技就绪时自动发动！
+  let triggeredIntro = false;
+  if (!silent && !healFull && prevClass !== cls.id && G.state === 'play' && !P.dead && (R.introCd || 0) <= 0) {
+    triggeredIntro = triggerIntroSkill(G, cls.id);
+  }
+  if (!silent && !triggeredIntro && G.hud) G.hud.toast(`职业：${cls.icon} ${cls.name}（${cls.desc}）`, 3200);
 }
 
 export function setWeaponMode(G, mode, silent = false) {
@@ -430,13 +484,133 @@ export function spawnDropChest(G, pos) {
   sparks(G, c.pos.clone().setY(c.pos.y + 1), { color: 0xe0c0ff, n: 16, speed: 4, up: 6 });
 }
 
+/* ---------- 遗物 / 药水 / 图鉴辅助函数 ---------- */
+export function hasRelic(G, id) {
+  return !!(G.rpg && G.rpg.equippedRelics && G.rpg.equippedRelics.includes(id));
+}
+
+export function grantRandomRelic(G, sourceLabel = '') {
+  const R = G.rpg;
+  if (!R) return null;
+  const unowned = RELICS.filter((r) => !R.ownedRelics.includes(r.id));
+  if (!unowned.length) return null;
+  const pick = unowned[Math.floor(Math.random() * unowned.length)];
+  R.ownedRelics.push(pick.id);
+  let autoEquipped = false;
+  if (R.equippedRelics.length < MAX_EQUIP_RELICS) {
+    R.equippedRelics.push(pick.id);
+    autoEquipped = true;
+    recalc(G, false);
+  }
+  const msg = `${sourceLabel ? sourceLabel + '获得' : '获得'}遗物【${pick.icon} ${pick.name}】${autoEquipped ? '（已自动装备！）' : '（按 U 装备）'}`;
+  G.hud && G.hud.toast(msg, 4600);
+  G.sfx && G.sfx('upgrade');
+  return pick;
+}
+
+export function toggleEquipRelic(G, id) {
+  const R = G.rpg;
+  if (!R || !R.ownedRelics.includes(id)) return false;
+  const idx = R.equippedRelics.indexOf(id);
+  if (idx >= 0) {
+    R.equippedRelics.splice(idx, 1);
+  } else {
+    if (R.equippedRelics.length >= MAX_EQUIP_RELICS) {
+      G.hud && G.hud.toast(`最多同时装备 ${MAX_EQUIP_RELICS} 件遗物，请先卸下一件`, 2000);
+      return false;
+    }
+    R.equippedRelics.push(id);
+  }
+  recalc(G, false);
+  G.sfx && G.sfx('collect');
+  return true;
+}
+
+export function usePotion(G) {
+  const R = G.rpg, P = G.player;
+  if (!R || !P || P.dead || G.state !== 'play') return false;
+  if ((R.potionCd || 0) > 0) return false;
+  if ((R.potions || 0) <= 0) {
+    G.hud && G.hud.toast('生命药水已用尽！前往篝火营地向流浪商人购买', 2200);
+    return false;
+  }
+  if (P.hp >= P.maxHp - 1) {
+    G.hud && G.hud.toast('生命已满，无需饮用药水', 1400);
+    return false;
+  }
+  R.potions--;
+  R.potionCd = 4.0;
+  const heal = Math.round(P.maxHp * 0.45);
+  P.hp = Math.min(P.maxHp, P.hp + heal);
+  fxHeal(G, P.group.position);
+  G.hud && G.hud.floatText(P.group.position.clone().setY(P.group.position.y + 2.3), `🧪 药水 +${heal} ❤`, '#5ef2a8');
+  G.sfx && G.sfx('heal');
+  return true;
+}
+
+export function recordBiome(G, biomeId) {
+  const c = G.rpg?.codex;
+  if (!c || !biomeId) return;
+  if (!c.biomes.includes(biomeId)) c.biomes.push(biomeId);
+}
+
+export function recordKillCodex(G, e) {
+  const c = G.rpg?.codex;
+  if (!c || !e) return;
+  const key = e.boss ? (e.variant || 'inferno') : e.kind;
+  c.kills[key] = (c.kills[key] || 0) + 1;
+}
+
+export function calcExploration(G) {
+  const R = G.rpg, q = G.quest, ev = G.worldEvents;
+  if (!R || !q) return { pct: 0, biomes: 0, shrines: 0, chests: 0, chestsTotal: 26, challenges: 0, challengesTotal: 6, monsters: 0, relics: 0 };
+  const biomes = Math.min(7, R.codex?.biomes?.length || 0);
+  const shrines = q.shrines.filter((s) => s.activated).length;
+  const worldChests = R.chests.filter((c) => c.id >= 0);
+  const chests = worldChests.filter((c) => c.opened).length;
+  const chestsTotal = Math.max(1, worldChests.length);
+  const doneCourses = ev ? ev.courses.filter((c) => c.completed).length : 0;
+  const doneObelisks = ev ? ev.obelisks.filter((o) => o.completed).length : 0;
+  const challenges = doneCourses + doneObelisks;
+  const challengesTotal = (ev ? ev.courses.length + ev.obelisks.length : 6) || 6;
+  const monsters = CODEX_MONSTERS.filter((m) => (R.codex?.kills?.[m.id] || 0) > 0).length;
+  const relics = R.ownedRelics?.length || 0;
+
+  const pct = Math.min(100, Math.round(
+    (biomes / 7) * 20
+    + (shrines / Math.max(1, q.shrines.length)) * 20
+    + (chests / chestsTotal) * 20
+    + (challenges / challengesTotal) * 20
+    + ((monsters / CODEX_MONSTERS.length) * 10 + (relics / RELICS.length) * 10)
+  ));
+  return { pct, biomes, shrines, shrinesTotal: q.shrines.length, chests, chestsTotal, challenges, challengesTotal, monsters, relics };
+}
+
+export function claimMilestone(G, pct) {
+  const R = G.rpg, q = G.quest;
+  if (!R || !q) return false;
+  const def = EXPLORATION_MILESTONES.find((m) => m.pct === pct);
+  if (!def) return false;
+  if (R.codex.claimedMilestones.includes(pct)) return false;
+  if (calcExploration(G).pct < pct) return false;
+  R.codex.claimedMilestones.push(pct);
+  q.moteCount += def.motes;
+  R.potions = Math.min(9, (R.potions || 0) + (def.potions || 0));
+  if (def.relic) grantRandomRelic(G, `里程碑「${def.title}」`);
+  recalc(G, false);
+  G.sfx && G.sfx('beacon');
+  G.hud && G.hud.toast(`🏆 领取探索里程碑【${def.title}】：${def.desc}`, 4200);
+  return true;
+}
+
 /* ---------- 属性、天赋与连击/奥义 ---------- */
 function recalc(G, healFull) {
   const R = G.rpg, P = G.player;
   const w = WEAPONS[R.tier];
   const cls = CLASSES[R.classId] || CLASSES.swordsman;
   const T = R.talents || {};
-  R.atk = atkFor(R.level) * (1 + (T.atk || 0) * 0.10);
+  const legendMul = R.codex?.claimedMilestones?.includes(100) ? 1.15 : 1;
+  R.atk = atkFor(R.level) * (1 + (T.atk || 0) * 0.10) * legendMul;
   R.weaponBonus = w.bonus;
   R.speedMul = cls.speedMul * (1 + (T.agility || 0) * 0.06);
   R.regenMul = 1 + (T.hp || 0) * 0.15;
@@ -447,19 +621,25 @@ function recalc(G, healFull) {
 }
 function bind(G) {
   G.rpg.recalc = recalc;
-  G.rpg.cdMul = () => Math.max(0.55, 1 - (G.rpg.talents?.haste || 0) * 0.08);
-  G.rpg.staminaMul = () => Math.max(0.35, 1 - (G.rpg.talents?.agility || 0) * 0.12);
+  G.rpg.cdMul = () => {
+    const base = 1 - (G.rpg.talents?.haste || 0) * 0.08;
+    const relic = hasRelic(G, 'arcanespring') ? 0.82 : 1;
+    return Math.max(0.45, base * relic);
+  };
+  G.rpg.staminaMul = () => Math.max(0.3, 1 - (G.rpg.talents?.agility || 0) * 0.12);
   G.rpg.dmg = (base, kind = 'sword') => {
     const cls = CLASSES[G.rpg.classId] || CLASSES.swordsman;
     const mul = kind === 'bow' ? cls.bowMul : (kind === 'skill' ? cls.skillMul : cls.swordMul);
-    return Math.round((base + G.rpg.weaponBonus) * G.rpg.atk * mul);
+    const vanguardMul = (G.rpg.vanguardT || 0) > 0 ? 1.25 : 1;
+    return Math.round((base + G.rpg.weaponBonus) * G.rpg.atk * mul * vanguardMul);
   };
   G.rpg.rollCrit = (bonusChance = 0, guaranteed = false) => {
     const R = G.rpg;
     const T = R.talents || {};
     const comboCrit = Math.min(0.25, (R.combo || 0) * 0.01);
     const furyCrit = R.bladeFuryT > 0 ? 0.15 : 0;
-    const chance = Math.min(0.95, 0.10 + (T.crit || 0) * 0.06 + comboCrit + furyCrit + bonusChance);
+    const vanguardCrit = (R.vanguardT || 0) > 0 ? 0.20 : 0;
+    const chance = Math.min(0.95, 0.10 + (T.crit || 0) * 0.06 + comboCrit + furyCrit + vanguardCrit + bonusChance);
     const isCrit = guaranteed || Math.random() < chance;
     const mult = isCrit ? (1.65 + (T.crit || 0) * 0.15) : 1;
     return { isCrit, mult };
@@ -600,13 +780,17 @@ export function updateRpg(G, dt) {
   const ppos = P.group.position;
   const tt = performance.now() * 0.001;
 
-  // 连击与战斗 Buff 倒计时
+  // 连击与战斗 Buff / 冷却倒计时
   if (R.comboT > 0) {
     R.comboT -= dt;
     if (R.comboT <= 0) R.combo = 0;
   }
   if (R.perfectDodgeT > 0) R.perfectDodgeT = Math.max(0, R.perfectDodgeT - dt);
   if (R.bladeFuryT > 0) R.bladeFuryT = Math.max(0, R.bladeFuryT - dt);
+  if (R.potionCd > 0) R.potionCd = Math.max(0, R.potionCd - dt);
+  if (R.phoenixCd > 0) R.phoenixCd = Math.max(0, R.phoenixCd - dt);
+  if (R.introCd > 0) R.introCd = Math.max(0, R.introCd - dt);
+  if (R.vanguardT > 0) R.vanguardT = Math.max(0, R.vanguardT - dt);
 
   // 武器光晕脉动 + 高阶武器尖端火花
   const w = R.weapon;
@@ -670,10 +854,14 @@ function openChest(G, c) {
   lines.push(`经验 +${xp}`);
 
   const roll = Math.random();
-  if (roll < (c.rare ? 0.45 : 0.4)) {
-    const heal = Math.round(P.maxHp * 0.6);
-    P.hp = Math.min(P.maxHp, P.hp + heal);
-    lines.push(`生命药剂 +${heal}`);
+  if (roll < (c.rare ? 0.55 : 0.42)) {
+    R.potions = Math.min(9, (R.potions || 0) + 1);
+    lines.push('生命药水 ×1');
+  }
+  // 遗物：稀有箱 80% 概率掉落未拥有遗物（普通箱 20%）
+  if (Math.random() < (c.rare ? 0.8 : 0.2)) {
+    const rel = grantRandomRelic(G, c.rare ? '稀有宝箱' : '宝箱');
+    if (rel) lines.push(`❖ 遗物：${rel.name}`);
   }
   // 武器：稀有箱高概率给下一阶（需不超过 等级阶+1）
   const maxByLv = WEAPONS.reduce((m, w, i) => (lv + 3 >= w.lv ? i : m), 0);
@@ -693,6 +881,14 @@ export function serializeRpg(G) {
     level: R.level, xp: R.xp, tier: R.tier,
     talents: { ...(R.talents || {}) },
     ult: Math.round(R.ult || 0),
+    potions: R.potions | 0,
+    ownedRelics: [...(R.ownedRelics || [])],
+    equippedRelics: [...(R.equippedRelics || [])],
+    codex: {
+      biomes: [...(R.codex?.biomes || [])],
+      kills: { ...(R.codex?.kills || {}) },
+      claimedMilestones: [...(R.codex?.claimedMilestones || [])],
+    },
     opened: R.chests.filter((c) => c.opened && c.id >= 0).map((c) => c.id),
   };
 }
@@ -708,6 +904,17 @@ export function restoreRpg(G, d) {
     }
   }
   R.ult = Math.min(100, Math.max(0, d.ult | 0));
+  R.potions = Math.min(9, Math.max(0, d.potions ?? 2));
+  R.ownedRelics = Array.isArray(d.ownedRelics) ? d.ownedRelics.filter((id) => RELICS.some((r) => r.id === id)) : [];
+  R.equippedRelics = Array.isArray(d.equippedRelics)
+    ? d.equippedRelics.filter((id) => R.ownedRelics.includes(id)).slice(0, MAX_EQUIP_RELICS) : [];
+  if (d.codex && typeof d.codex === 'object') {
+    R.codex = {
+      biomes: Array.isArray(d.codex.biomes) ? [...d.codex.biomes] : [],
+      kills: d.codex.kills && typeof d.codex.kills === 'object' ? { ...d.codex.kills } : {},
+      claimedMilestones: Array.isArray(d.codex.claimedMilestones) ? [...d.codex.claimedMilestones] : [],
+    };
+  }
   for (const c of R.chests) {
     if (d.opened && d.opened.includes(c.id)) {
       c.opened = true; c.openT = 1;

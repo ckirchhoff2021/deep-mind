@@ -149,6 +149,12 @@
   .cpill.active { color: #fff; border-color: var(--teal); background: rgba(126, 249, 255, 0.18); }
   .cpill[data-c="ranger"].active { border-color: var(--emerald); background: rgba(94, 242, 168, 0.18); }
   .cpill[data-c="mage"].active { border-color: var(--violet); background: rgba(192, 132, 252, 0.22); }
+  #introStatus {
+    margin-top: 6px; font-size: 10.5px; color: #ffd166; text-align: center;
+    padding: 2px 6px; border-radius: 6px; background: rgba(255, 209, 102, 0.10);
+    border: 1px solid rgba(255, 209, 102, 0.26); letter-spacing: 0.4px;
+  }
+  #introStatus.cd { color: #8fb4ca; background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08); }
 
   /* 顶部区域发现横幅 */
   #biomeBanner {
@@ -176,6 +182,21 @@
     background: rgba(255, 60, 90, 0.3); border: 1px solid rgba(255, 110, 130, 0.7); color: #ffe4e6;
     animation: pulse 0.9s infinite;
   }
+  #bossStaggerTag {
+    display: none; font-size: 10px; padding: 1px 7px; border-radius: 99px;
+    background: rgba(255, 209, 102, 0.28); border: 1px solid #ffd166; color: #fff3c4;
+    animation: pulse 0.7s infinite;
+  }
+  #bossPoiseBar { margin-top: 5px; height: 5px; }
+  #bossPoiseFill { background: linear-gradient(90deg, #e2e8f0, #ffffff); width: 100%; }
+  #bossBar.staggered #bossPoiseFill { background: linear-gradient(90deg, #f59e0b, #fde047); }
+  #challengeBanner {
+    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    min-width: 320px; padding: 8px 18px; display: none; text-align: center;
+    border-color: rgba(94, 242, 168, 0.55);
+  }
+  #challengeTitle { font-size: 13.5px; font-weight: 800; color: #8affc1; letter-spacing: 1px; margin-bottom: 5px; }
+  #challengeFill { background: linear-gradient(90deg, #34d399, #ffd166); width: 100%; }
   #bossFill { background: linear-gradient(90deg, #be123c, #f43f5e, #c084fc); width: 100%; }
   #bossBar[data-variant="frost"] #bossFill { background: linear-gradient(90deg, #0284c7, #38bdf8, #a5f3fc); }
   #bossBar[data-variant="shadow"] #bossFill { background: linear-gradient(90deg, #6b21a8, #a855f7, #f43f5e); }
@@ -386,6 +407,20 @@
     animation: ultReady 1.2s infinite;
   }
   .skill.ult-slot.ready .sicon { filter: drop-shadow(0 0 8px #ffd166); }
+  .skill.util-slot {
+    width: 54px; height: 54px; border-color: rgba(94, 242, 168, 0.42);
+  }
+  .skill.util-slot .sicon { font-size: 18px; }
+  .skill.util-slot .sname { font-size: 9px; }
+  .skill.util-slot.active-mount {
+    border-color: #5ef2a8; box-shadow: 0 0 18px rgba(94, 242, 168, 0.55);
+    background: linear-gradient(180deg, rgba(22, 78, 66, 0.9), rgba(10, 26, 30, 0.95));
+  }
+  #potionNum {
+    position: absolute; top: -7px; right: -5px; z-index: 4;
+    padding: 1px 5px; border-radius: 6px; font-size: 10px; font-weight: 800;
+    background: #14362a; border: 1px solid rgba(94, 242, 168, 0.65); color: #a7f3d0;
+  }
   @keyframes ultReady {
     0%, 100% { box-shadow: 0 0 12px rgba(255, 209, 102, 0.55); transform: translateY(0); }
     50% { box-shadow: 0 0 28px rgba(255, 209, 102, 0.95); transform: translateY(-2px); }
@@ -412,12 +447,67 @@
   .stat-mini .sbar { flex: 1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
   .stat-mini .sbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--gold)); border-radius: 99px; }
 
-  /* 风灵祝福天赋工坊模态框 */
+  /* 风之书三合一弹窗（祝福 / 遗物 / 图鉴）与篝火商铺 */
   .modal-box {
-    width: min(640px, 92vw); padding: 22px 24px; border-radius: 16px;
+    width: min(740px, 94vw); max-height: 86vh; overflow-y: auto;
+    padding: 20px 24px; border-radius: 16px;
     background: linear-gradient(160deg, rgba(16, 26, 44, 0.96), rgba(9, 14, 24, 0.98));
     border: 1px solid var(--border); box-shadow: 0 24px 70px rgba(0,0,0,0.75);
     text-align: left;
+  }
+  .modal-tabs { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+  .mtab {
+    padding: 6px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #a8c5d8;
+    transition: all 0.14s;
+  }
+  .mtab:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .mtab.active { background: rgba(255, 209, 102, 0.22); border-color: var(--gold); color: #fff2c4; }
+  .relic-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .relic-slot {
+    padding: 9px 10px; border-radius: 10px; border: 1px dashed rgba(255, 209, 102, 0.42);
+    background: rgba(255, 209, 102, 0.06); min-height: 54px; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  }
+  .relic-slot.filled { border-style: solid; background: rgba(126, 249, 255, 0.1); border-color: rgba(126, 249, 255, 0.55); }
+  .relic-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .relic-card {
+    padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: all 0.14s;
+  }
+  .relic-card:hover:not(.locked) { border-color: var(--teal); background: rgba(126,249,255,0.08); }
+  .relic-card.equipped { border-color: var(--gold); background: rgba(255, 209, 102, 0.12); }
+  .relic-card.locked { opacity: 0.48; cursor: default; }
+  .codex-summary {
+    padding: 12px 14px; border-radius: 11px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1); margin-bottom: 12px;
+  }
+  .milestone-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .ms-card {
+    padding: 8px; border-radius: 9px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1); text-align: center; font-size: 11px;
+  }
+  .ms-card.ready { border-color: var(--gold); background: rgba(255,209,102,0.15); }
+  .ms-card.claimed { border-color: var(--emerald); opacity: 0.72; }
+  .biome-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .bchip {
+    padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #7f98ac;
+  }
+  .bchip.found { color: #e8f8ff; border-color: rgba(126,249,255,0.5); background: rgba(126,249,255,0.14); }
+  .codex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .codex-card {
+    padding: 9px 11px; border-radius: 9px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09); font-size: 11.5px;
+  }
+  .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .shop-col {
+    padding: 13px 14px; border-radius: 12px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 10px;
+  }
+  .shop-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 9px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
   }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
   .modal-title { font-size: 22px; font-weight: 800; letter-spacing: 3px; color: #ffe9b0; }
@@ -519,18 +609,27 @@
         <span class="cpill" data-c="ranger">2 游侠</span>
         <span class="cpill" data-c="mage">3 法师</span>
       </div>
+      <div id="introStatus">⚡ 切职业可触发入场连携技</div>
     </div>
     <div id="buffStrip"></div>
   </div>
 
-  <!-- 顶部中央：世界首领血条 & 生态区域探索横幅 -->
+  <!-- 顶部中央：世界首领血条（含韧性破防条）、限时挑战条 & 生态区域探索横幅 -->
   <div id="bossBar" class="panel">
     <div id="bossName">
       <span id="bossTitle">☠ 世界首领</span>
-      <span id="bossPhaseTag">⚡ 狂暴二阶段</span>
-      <span id="bossHpText"></span>
+      <span style="display:flex;gap:5px;align-items:center">
+        <span id="bossStaggerTag">💥 破防 · 伤害×1.6</span>
+        <span id="bossPhaseTag">⚡ 狂暴二阶段</span>
+        <span id="bossHpText"></span>
+      </span>
     </div>
     <div class="bar"><div id="bossFill" class="bar-fill"></div></div>
+    <div class="bar thin" id="bossPoiseBar"><div id="bossPoiseFill" class="bar-fill"></div></div>
+  </div>
+  <div id="challengeBanner" class="panel">
+    <div id="challengeTitle">🕊 限时挑战</div>
+    <div class="bar thin"><div id="challengeFill" class="bar-fill"></div></div>
   </div>
   <div id="biomeBanner">
     <div id="biomeTitle">风语青原</div>
@@ -538,14 +637,15 @@
     <div id="biomeSub">微风拂过青草与野花</div>
   </div>
 
-  <!-- 左下：任务、罗盘与风灵祝福入口 -->
+  <!-- 左下：任务、罗盘、悬赏与风之书入口 -->
   <div id="questPanel" class="panel">
     <div id="questText">唤醒圣殿 0 / 5</div>
     <div id="compassRow"><span id="compassArrow">➤</span><span id="compassText">定位圣殿中…</span></div>
+    <div id="bountyLine" style="margin-top:5px;font-size:11.5px;color:#ffd8a8">📜 悬赏：清理原野史莱姆 0/5</div>
     <div id="questSub">
       <span class="q-stats"><span id="moteCount">✦ 0</span><span id="scoreText">◈ 0</span></span>
       <span style="display:flex;gap:5px">
-        <span class="hud-mini-btn" id="btnOpenTalents">✦ 祝福 [U]</span>
+        <span class="hud-mini-btn" id="btnOpenTalents">📖 风之书 [U]</span>
         <span class="hud-mini-btn" id="btnOpenHelp" style="background:rgba(126,249,255,0.12);border-color:rgba(126,249,255,0.35);color:#cdeeff">? [H]</span>
       </span>
     </div>
@@ -560,9 +660,12 @@
     <canvas id="minimap" width="176" height="176" title="点击或按 M 放大地图"></canvas>
     <div id="mapTools">
       <span><span class="mbtn" id="btnZoomOut">-</span> <span id="mapZoomLbl">1×</span> <span class="mbtn" id="btnZoomIn">+</span></span>
-      <span class="mbtn" id="btnMapExpand">M 放大</span>
+      <span style="display:flex;gap:4px">
+        <span class="mbtn" id="btnToggleBgm" title="背景音乐开关 [N]">🎵</span>
+        <span class="mbtn" id="btnMapExpand">M 放大</span>
+      </span>
     </div>
-    <div id="mapLegend">○ 圣殿（金色已醒可点击传送）· ◌ 上升风场<br>◆ 首领 · ■ 宝箱 · ▲ 自己（淡蓝为视角）</div>
+    <div id="mapLegend">○ 圣殿 · 🔥 篝火营地（均可点击传送）· ◌ 上升风场<br>🕊 滑翔风环 · ⚔ 战斗石碑 · ◆ 首领 · ■ 宝箱 · ▲ 自己</div>
   </div>
 
   <!-- 右侧中部：连击计数 -->
@@ -578,8 +681,10 @@
   <div id="prompt"></div>
   <div id="channelWrap"><div id="channelFill"></div></div>
 
-  <!-- 底部中央：5 槽位技能栏（含 R 终极奥义） -->
+  <!-- 底部中央：药水/坐骑辅助槽 + 5 槽位技能栏（含 R 终极奥义） -->
   <div id="skillBar" data-mode="sword">
+    <div class="skill util-slot" id="slot_potion" data-tip="生命药水 [G] — 立即回复 45% 最大生命（可在篝火营地购买）"><span class="keycap">G</span><span id="potionNum">×2</span><div class="skill-inner"><div class="cd" id="cd_potion"></div><span class="cd-txt" id="cdt_potion"></span><span class="sicon">🧪</span><span class="sname">生命药水</span></div></div>
+    <div class="skill util-slot" id="slot_mount" data-tip="风灵鹿坐骑 [B] — 召唤发光风灵鹿，移速 +72% 且不耗冲刺体力（战斗/滑翔自动下马）"><span class="keycap">B</span><div class="skill-inner"><span class="sicon">🦌</span><span class="sname">风灵坐骑</span></div></div>
     <div class="skill" id="slot_whirl" data-skill="whirl"><span class="keycap">Q</span><div class="skill-inner"><div class="cd" id="cd_whirl"></div><span class="cd-txt" id="cdt_whirl"></span><span class="sicon" id="sicon_whirl">🌀</span><span class="sname" id="sname_whirl">旋风斩</span></div></div>
     <div class="skill" id="slot_dash" data-skill="dash"><span class="keycap">K</span><div class="skill-inner"><div class="cd" id="cd_dash"></div><span class="cd-txt" id="cdt_dash"></span><span class="sicon" id="sicon_dash">💨</span><span class="sname" id="sname_dash">疾风突进</span></div></div>
     <div class="skill" id="slot_heal" data-skill="heal"><span class="keycap">V</span><div class="skill-inner"><div class="cd" id="cd_heal"></div><span class="cd-txt" id="cdt_heal"></span><span class="sicon" id="sicon_heal">🍃</span><span class="sname" id="sname_heal">风之祝福</span></div></div>
@@ -589,7 +694,7 @@
   <div id="toast"></div>
 </div>
 <div id="floatLayer"></div>
-<div id="version">WINDVALE v2.0 · Boost Edition</div>
+<div id="version">WINDVALE v3.0 · Relics & World Edition</div>
 
 <!-- 加载屏 -->
 <div id="loadingScreen"><div class="loading-text">云野纪 · WINDVALE<br>正在唤醒六境风之谷 …</div></div>
@@ -626,9 +731,9 @@
     <span class="btn secondary" id="btnContinue" style="display:none">继续旅程</span>
   </div>
   <div class="controls-hint">
-    <b>WASD</b> 移动 · <b>鼠标拖动</b> 视角 · <b>空格</b> 跳/滑翔（踏入青色风场腾空）· <b>Shift</b> 冲刺<br>
-    <b>左键 / J</b> 攻击（游侠可长按蓄力）· <b>1/2/3/Tab</b> 随时切职业 · <b>Q/K/V/T</b> 技能 · <b>R</b> 终极奥义<br>
-    <b>E</b> 圣殿与宝箱 · <b>U</b> 光灵祝福升级 · <b>M</b> 地图与圣殿传送 · <b>L</b> 提灯 · <b>F</b> 存档
+    <b>WASD</b> 移动 · <b>鼠标拖动</b> 视角 · <b>空格</b> 跳/滑翔 · <b>Shift</b> 冲刺 · <b>B</b> 召唤风灵坐骑<br>
+    <b>左键 / J</b> 攻击（游侠长按蓄力）· <b>1/2/3/Tab</b> 切职业触发连携技 · <b>Q/K/V/T</b> 技能 · <b>R</b> 终极奥义 · <b>G</b> 喝药水<br>
+    <b>E</b> 圣殿/宝箱/商人/挑战 · <b>U</b> 风之书（祝福/遗物/图鉴）· <b>M</b> 地图传送 · <b>N</b> 动态音乐 · <b>L</b> 提灯 · <b>F</b> 存档
   </div>
 </div>
 
@@ -657,16 +762,76 @@
   </div>
 </div>
 
-<!-- 风灵祝福（光灵天赋升级工坊） -->
+<!-- 风之书：三合一工坊（风灵祝福 / 遗物配置 / 探索图鉴） -->
 <div id="talentScreen" class="screen">
   <div class="modal-box">
     <div class="modal-head">
-      <div class="modal-title">✦ 风灵祝福 · 能力强化</div>
+      <div class="modal-title">📖 风之书 · 冒险工坊</div>
       <div class="modal-motes" id="talentMotes">✦ 0 光灵</div>
     </div>
-    <div class="talent-grid" id="talentGrid"></div>
+    <div class="modal-tabs" id="bookTabs">
+      <span class="mtab active" data-tab="talents">✦ 风灵祝福</span>
+      <span class="mtab" data-tab="relics" id="tabRelics">❖ 遗物配置 (0/3)</span>
+      <span class="mtab" data-tab="codex" id="tabCodex">🗺 探索图鉴 (0%)</span>
+    </div>
+    <div id="bookPaneTalents"><div class="talent-grid" id="talentGrid"></div></div>
+    <div id="bookPaneRelics" style="display:none">
+      <div style="font-size:12px;color:#9fc2d8;margin-bottom:8px">最多同时装备 3 件遗物（点击已装备槽卸下，点击下方已解锁遗物装配）：</div>
+      <div class="relic-slots" id="relicSlots"></div>
+      <div class="relic-grid" id="relicGrid"></div>
+    </div>
+    <div id="bookPaneCodex" style="display:none">
+      <div class="codex-summary" id="codexSummary"></div>
+      <div style="font-size:12.5px;font-weight:700;color:#ffe9b0;margin-bottom:6px">六境群系探索</div>
+      <div class="biome-chips" id="codexBiomes"></div>
+      <div style="font-size:12.5px;font-weight:700;color:#ffe9b0;margin-bottom:6px">魔物与首领图鉴</div>
+      <div class="codex-grid" id="codexMonsters"></div>
+    </div>
     <div style="text-align:center;margin-top:16px">
       <span class="btn" id="btnCloseTalents" style="padding:9px 36px;font-size:14px">返回冒险 [U/Esc]</span>
+    </div>
+  </div>
+</div>
+
+<!-- 篝火营地：流浪商人商铺 & 悬赏任务 -->
+<div id="campScreen" class="screen">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title" id="campShopTitle">🔥 篝火营地 · 流浪商人</div>
+      <div class="modal-motes" id="campMotes">✦ 0 光灵</div>
+    </div>
+    <div class="shop-grid">
+      <div class="shop-col">
+        <div style="font-size:14px;font-weight:800;color:#ffe9b0">🎒 旅途补给</div>
+        <div class="shop-item">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#a7f3d0">🧪 生命药水 <span id="shopPotionOwn" style="font-size:11px;color:#8fb4ca"></span></div>
+            <div style="font-size:11px;color:#9fc2d8">按 G 饮用，瞬回 45% 最大生命</div>
+          </div>
+          <button class="tbtn" id="btnBuyPotion">购买 ✦4</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#e9d5ff">❖ 秘境遗物匣</div>
+            <div style="font-size:11px;color:#9fc2d8">随机开启 1 件尚未拥有的强力遗物</div>
+          </div>
+          <button class="tbtn" id="btnBuyRelic">开启 ✦14</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#ffd8a8">🔥 篝火休憩</div>
+            <div style="font-size:11px;color:#9fc2d8">立刻回满生命、体力与部分奥义能量</div>
+          </div>
+          <button class="tbtn" id="btnCampRest">免费休憩</button>
+        </div>
+      </div>
+      <div class="shop-col">
+        <div style="font-size:14px;font-weight:800;color:#ffe9b0">📜 悬赏委托</div>
+        <div id="campBountyBox" style="font-size:12.5px;line-height:1.8;color:#cde4f2"></div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:16px">
+      <span class="btn" id="btnCloseCamp" style="padding:9px 36px;font-size:14px">离开营地 [Esc]</span>
     </div>
   </div>
 </div>
@@ -678,16 +843,16 @@
       <div class="modal-title">风之谷冒险指南</div>
       <span class="mbtn" id="btnCloseHelp">关闭 [H/Esc]</span>
     </div>
-    <div style="font-size:13px;line-height:2;color:#cde4f2">
-      <b>✦ 职业进阶连招：</b><br>
-      • <b>风行剑士（纯近战）</b>：在敌人红光蓄力瞬间按 <b>K</b> 触发【完美闪避】，回满体力且下击必暴；高空滑翔时按 <b>T</b> 直接触发【高空裂空坠】获得巨额增伤。<br>
-      • <b>苍穹游侠（蓄力长弓）</b>：<b>长按左键/J</b> 蓄满金色穿云矢（穿透+必暴）；先用 <b>K</b> 冰霜陷阱减速，再用 <b>Q</b> 或满蓄力箭触发 <b>+45% 碎冰</b>！<br>
-      • <b>星穹法师（奥术超载）</b>：普攻叠满 <b>3 层奥术充能</b>，再放 <b>Q</b>（7 枚追踪弹）或 <b>T</b>（超载陨星）大幅增伤！<br>
-      • <b>终极奥义（R）</b>：战斗、连击、拾取光灵与开箱充能至 100%，按 <b>R</b> 释放职业觉醒技！<br><br>
-      <b>✦ 世界探索技巧：</b><br>
-      • 全图分布 <b>6 大生态群系</b>、<b>14 处上升风场</b>（踏入即腾空，按住空格滑翔跨越山谷）。<br>
-      • 按 <b>M</b> 展开大地图，<b>点击已唤醒的金色圣殿</b> 即可一键御风传送！<br>
-      • 收集 <b>✦ 光灵</b> 后按 <b>U</b> 打开【风灵祝福】永久强化攻击、冷却、暴击与御风能力。
+    <div style="font-size:13px;line-height:1.95;color:#cde4f2">
+      <b>✦ 进阶战斗机制：</b><br>
+      • <b>切职业入场连携（1/2/3/Tab）</b>：每 6 秒切职业自动发动入场连携技（剑士纯近战断岳斩 / 游侠 5 连冰矢 / 法师聚怪星爆）！<br>
+      • <b>精英 / 首领韧性破防条</b>：血条下方白色韧性条清零即触发 <b>3.5 秒破防眩晕</b>，期间承受 <b>1.6× ~ 2.0×</b> 巨额易伤！<br>
+      • <b>遗物词条构筑（U 键）</b>：击败首领、开稀有宝箱、通关滑翔/石碑挑战或在营地购买遗物匣，最多装配 <b>3 件遗物</b>（雷霆连锁闪电、极寒减速、嗜血重置 K 等）。<br><br>
+      <b>✦ 世界探索与便捷功能：</b><br>
+      • <b>风灵鹿坐骑（B）</b>：随时召唤发光风灵鹿，移速 +72% 且不耗冲刺体力；战斗或滑翔自动下马。<br>
+      • <b>篝火营地（🔥）</b>：靠近火堆自动回血，找商人买 <b>生命药水（G）</b>、抽遗物并领 <b>悬赏奖励</b>；大地图可直接点击营地传送！<br>
+      • <b>探索挑战</b>：全图分布 <b>3 条空中风环滑翔赛道（🕊）</b>与 <b>3 处限时战斗挑战碑（⚔）</b>，通关必掉稀有宝箱与遗物。<br>
+      • <b>动态配乐（N）</b>：随昼夜与首领战自动切换合成编曲；打开 <b>U 键探索图鉴</b> 查看世界探索度并领取里程碑大奖！
     </div>
   </div>
 </div>

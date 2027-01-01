@@ -493,3 +493,58 @@ export function fxBossEnrage(G, pos, color = 0xff4d6d) {
   sparks(G, pos.clone().setY(pos.y + 2.0), { color, n: 40, speed: 14, up: 10, life: 0.85 });
   G.camera3.shake = Math.max(G.camera3.shake, 0.8);
 }
+
+/** 精英 / 首领韧性破防爆发特效 */
+export function fxStaggerBreak(G, pos, scale = 1) {
+  const base = pos.clone();
+  ring(G, base, { color: 0xffffff, r0: 0.6, r1: 7.5 * scale, life: 0.5, y: 1.2, opacity: 0.98 });
+  ring(G, base, { color: 0xffd166, r0: 0.4, r1: 9.2 * scale, life: 0.65, y: 0.3, opacity: 0.92 });
+  pillar(G, base, { color: 0xffe98a, radius: 1.8 * scale, height: 18, life: 0.55, opacity: 0.72 });
+  sparks(G, base.clone().setY(base.y + 1.5), { color: 0xffe98a, n: 34, speed: 13, up: 9, life: 0.75, size: 1.25 });
+  hitstop(G, 0.08);
+  G.camera3.shake = Math.max(G.camera3.shake, 0.65);
+}
+
+/** 雷霆印记遗物：两目标之间的锯齿连锁闪电 */
+export function fxChainLightning(G, fromPos, toPos) {
+  const a = fromPos.clone().add(new THREE.Vector3(0, 1.2, 0));
+  const b = toPos.clone().add(new THREE.Vector3(0, 1.2, 0));
+  const segs = 5;
+  let prev = a;
+  for (let i = 1; i <= segs; i++) {
+    const t = i / segs;
+    const pt = a.clone().lerp(b, t);
+    if (i < segs) {
+      pt.x += (Math.random() - 0.5) * 1.1;
+      pt.y += (Math.random() - 0.5) * 0.9;
+      pt.z += (Math.random() - 0.5) * 1.1;
+    }
+    const diff = new THREE.Vector3().subVectors(pt, prev);
+    const len = Math.max(0.15, diff.length());
+    const mid = prev.clone().addScaledVector(diff, 0.5);
+    const bolt = new THREE.Mesh(GEO.unitCore, addMat(0x7ef9ff, 0.98));
+    bolt.position.copy(mid);
+    bolt.lookAt(pt);
+    bolt.scale.set(1.5, 1.5, len);
+    push(G, bolt, 0.24, (f, k) => {
+      bolt.material.opacity = 0.98 * (1 - k);
+    });
+    prev = pt;
+  }
+  sparks(G, b, { color: 0x7ef9ff, n: 10, speed: 7, up: 4, life: 0.35 });
+}
+
+/** 召唤 / 解除风灵坐骑光环 */
+export function fxMountSummon(G, pos) {
+  ring(G, pos, { color: 0x5ef2a8, r0: 0.5, r1: 4.5, life: 0.55, y: 0.2, opacity: 0.92 });
+  ring(G, pos, { color: 0x7ef9ff, r0: 0.3, r1: 3.4, life: 0.42, y: 1.0, opacity: 0.85 });
+  sparks(G, pos.clone().setY(pos.y + 1.0), { color: 0x7ef9ff, n: 22, speed: 6, up: 7, life: 0.6 });
+}
+
+/** 切职业入场连携技光爆 */
+export function fxIntroBurst(G, pos, color = 0xffd166) {
+  ring(G, pos, { color, r0: 0.6, r1: 8.5, life: 0.55, y: 0.25, opacity: 0.95 });
+  ring(G, pos, { color: 0xffffff, r0: 0.3, r1: 5.0, life: 0.38, y: 1.1, opacity: 0.9 });
+  pillar(G, pos, { color, radius: 1.6, height: 15, life: 0.48, opacity: 0.65 });
+  sparks(G, pos.clone().setY(pos.y + 1.2), { color, n: 28, speed: 11, up: 8, life: 0.65 });
+}

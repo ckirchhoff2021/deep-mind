@@ -671,6 +671,199 @@ export function buildMote() {
   return { group: g, parts: { core, halo } };
 }
 
+/* ---------- 风灵鹿坐骑（B 键召唤，青碧雪白身躯 + 发光鎏金双角 + 四足奔跑动画） ---------- */
+export function buildWindStag() {
+  const g = new THREE.Group();
+  const coat = mat(0xdff7f5, { roughness: 0.65, emissive: 0x1a5f6b, emissiveIntensity: 0.18 });
+  const teal = mat(0x38bdf8, { emissive: 0x22d3ee, emissiveIntensity: 0.85, roughness: 0.35 });
+  const gold = mat(0xffd166, { metalness: 0.7, roughness: 0.25, emissive: 0xd99b26, emissiveIntensity: 0.7 });
+  const saddleM = mat(0x2a405c, { roughness: 0.7 });
+  const hoofM = mat(0x1f2d3d, { roughness: 0.5 });
+
+  // 修长躯干 + 发光风脊纹 + 鞍座
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.62, 1.72), coat);
+  body.position.set(0, 1.18, 0); g.add(body);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.56, 0.64), coat);
+  chest.position.set(0, 1.24, 0.56); g.add(chest);
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 1.5), teal);
+  ridge.position.set(0, 1.51, -0.05); g.add(ridge);
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.12, 0.68), saddleM);
+  saddle.position.set(0, 1.52, -0.06); g.add(saddle);
+  const saddleTrim = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.72), gold);
+  saddleTrim.position.set(0, 1.5, -0.06); g.add(saddleTrim);
+
+  // 优雅抬起的长颈 + 鹿首 + 发光眸 + 树枝状鎏金鹿角
+  const neck = new THREE.Group();
+  neck.position.set(0, 1.42, 0.76);
+  const neckMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.78, 0.4), coat);
+  neckMesh.position.set(0, 0.34, 0.12); neckMesh.rotation.x = 0.28; neck.add(neckMesh);
+  const mane = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.68, 0.18), teal);
+  mane.position.set(0, 0.36, -0.05); mane.rotation.x = 0.28; neck.add(mane);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.58), coat);
+  head.position.set(0, 0.74, 0.34); neck.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.3), coat);
+  snout.position.set(0, 0.67, 0.66); neck.add(snout);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.09), teal);
+    eye.position.set(s * 0.19, 0.78, 0.42); neck.add(eye);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 4), coat);
+    ear.position.set(s * 0.2, 0.94, 0.14); ear.rotation.z = -s * 0.6; neck.add(ear);
+    // 分叉鎏金鹿角
+    const horn1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.68, 5), gold);
+    horn1.position.set(s * 0.18, 1.15, 0.14); horn1.rotation.z = -s * 0.42; horn1.rotation.x = -0.2; neck.add(horn1);
+    const horn2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.032, 0.42, 5), gold);
+    horn2.position.set(s * 0.36, 1.38, 0.22); horn2.rotation.z = -s * 0.15; horn2.rotation.x = 0.35; neck.add(horn2);
+    const horn3 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.028, 0.32, 5), gold);
+    horn3.position.set(s * 0.26, 1.46, 0.02); horn3.rotation.z = -s * 0.55; neck.add(horn3);
+  }
+  g.add(neck);
+
+  // 胸前悬浮风晶核 + 发光尾巴
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), teal);
+  core.position.set(0, 1.24, 0.98); g.add(core);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 5), teal);
+  tail.position.set(0, 1.28, -1.04); tail.rotation.x = -1.05; g.add(tail);
+
+  // 四条修长鹿腿（带关节锚点）
+  const mkLeg = (x, z) => {
+    const lg = new THREE.Group();
+    lg.position.set(x, 0.95, z);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.5, 0.2), coat);
+    upper.position.y = -0.24; lg.add(upper);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.14), coat);
+    lower.position.y = -0.68; lg.add(lower);
+    const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, 0.18), hoofM);
+    hoof.position.y = -0.9; lg.add(hoof);
+    const fetlock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), teal);
+    fetlock.position.y = -0.8; lg.add(fetlock);
+    return lg;
+  };
+  const legFL = mkLeg(-0.28, 0.62), legFR = mkLeg(0.28, 0.62);
+  const legBL = mkLeg(-0.28, -0.62), legBR = mkLeg(0.28, -0.62);
+  g.add(legFL, legFR, legBL, legBR);
+
+  // 脚下风环光晕
+  const aura = new THREE.Mesh(
+    new THREE.RingGeometry(0.85, 1.15, 28).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      color: 0x5ef2a8, transparent: true, opacity: 0.45,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    })
+  );
+  aura.position.y = 0.08;
+  g.add(aura);
+
+  g.traverse((o) => { if (o.isMesh && o !== aura) o.castShadow = true; });
+  return { group: g, parts: { neck, core, tail, aura, legFL, legFR, legBL, legBR } };
+}
+
+/* ---------- 篝火营地 + 流浪商人 NPC ---------- */
+export function buildCampfireHub() {
+  const g = new THREE.Group();
+  const stoneM = mat(0x7c808a, { roughness: 0.96 });
+  const woodM = mat(0x6b4226, { roughness: 0.92 });
+  const tentM = mat(0xd99b52, { roughness: 0.85 });
+  const tentTrim = mat(0x9e2a2b, { roughness: 0.85 });
+
+  // 石头火坑环
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), stoneM);
+    s.scale.set(1.1, 0.65, 1.0);
+    s.position.set(Math.cos(a) * 1.05, 0.16, Math.sin(a) * 1.05);
+    g.add(s);
+  }
+  // 交叉柴火原木
+  for (let i = 0; i < 3; i++) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.5, 6), woodM);
+    log.position.y = 0.2;
+    log.rotation.z = Math.PI / 2 - 0.18;
+    log.rotation.y = (i / 3) * Math.PI;
+    g.add(log);
+  }
+  // 多层动态火焰锥 + 温暖火光 PointLight
+  const flameOuter = new THREE.Mesh(
+    new THREE.ConeGeometry(0.55, 1.35, 6),
+    new THREE.MeshBasicMaterial({ color: 0xff6b2b, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  flameOuter.position.y = 0.78;
+  const flameInner = new THREE.Mesh(
+    new THREE.ConeGeometry(0.32, 0.92, 5),
+    new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  flameInner.position.y = 0.64;
+  const light = new THREE.PointLight(0xffa94d, 14, 28, 1.4);
+  light.position.set(0, 1.8, 0);
+  g.add(flameOuter, flameInner, light);
+
+  // 营地休憩范围暖环
+  const healRing = new THREE.Mesh(
+    new THREE.RingGeometry(5.9, 6.25, 40).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  );
+  healRing.position.y = 0.1;
+  g.add(healRing);
+
+  // 尖顶小帐篷（在火堆后侧）
+  const tent = new THREE.Group();
+  tent.position.set(-3.2, 0, -2.6);
+  tent.rotation.y = 0.65;
+  const canvas = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.5, 4), tentM);
+  canvas.position.y = 1.25; canvas.rotation.y = Math.PI / 4; tent.add(canvas);
+  const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.9, 5), woodM);
+  trim.position.y = 1.45; tent.add(trim);
+  const pennant = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, 0.04), tentTrim);
+  pennant.position.set(0.35, 2.75, 0); tent.add(pennant);
+  g.add(tent);
+
+  // 流浪商人 NPC（火堆旁，戴草帽背大货箱，头顶金菱标）
+  const npc = new THREE.Group();
+  npc.position.set(2.3, 0, -0.8);
+  npc.rotation.y = -0.5;
+  const cloak = mat(0x2a6f6b, { roughness: 0.85 });
+  const skin = mat(0xf0c29e, { roughness: 0.85 });
+  const hatM = mat(0xd4a359, { roughness: 0.9 });
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.44, 1.25, 6), cloak);
+  torso.position.y = 0.65; npc.add(torso);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), skin);
+  head.position.y = 1.46; npc.add(head);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.28, 8), hatM);
+  hat.position.y = 1.72; npc.add(hat);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.36), woodM);
+  pack.position.set(0, 0.95, -0.35); npc.add(pack);
+  const marker = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.22, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffd166, fog: false })
+  );
+  marker.position.y = 2.45; npc.add(marker);
+  g.add(npc);
+
+  g.traverse((o) => { if (o.isMesh && o !== flameOuter && o !== flameInner && o !== healRing && o !== marker) o.castShadow = true; });
+  return { group: g, parts: { flameOuter, flameInner, light, healRing, marker, npc } };
+}
+
+/* ---------- 限时战斗挑战石碑 ---------- */
+export function buildObelisk() {
+  const g = new THREE.Group();
+  const dark = mat(0x2a2438, { roughness: 0.72, metalness: 0.25 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.85, 0.6, 6), dark);
+  base.position.y = 0.3; g.add(base);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.92, 4.2, 4), dark);
+  shaft.position.y = 2.5; g.add(shaft);
+  const crystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.58, 0),
+    new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.8, flatShading: true })
+  );
+  crystal.position.y = 5.35; g.add(crystal);
+  const ringMesh = new THREE.Mesh(
+    new THREE.RingGeometry(1.9, 2.25, 28).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  );
+  ringMesh.position.y = 0.14; g.add(ringMesh);
+  g.traverse((o) => { if (o.isMesh && o !== ringMesh) o.castShadow = true; });
+  return { group: g, parts: { crystal, ringMesh } };
+}
+
 function findParts(root, names) {
   const parts = {};
   for (const n of names) parts[n] = root.getObjectByName(n) || null;

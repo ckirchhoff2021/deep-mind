@@ -3,18 +3,22 @@
  */
 import * as THREE from 'three';
 import { preloadGLB } from './assets.js';
-import { initWorld, updateWorld, getBiomeAt } from './world.js';
-import { initPlayer, updatePlayer, updateCamera, respawn, useSkill, toggleLantern, SKILLS } from './player.js';
+import { initWorld, updateWorld, getBiomeAt, BIOMES } from './world.js';
+import { initPlayer, updatePlayer, updateCamera, respawn, useSkill, toggleLantern, toggleMount, SKILLS } from './player.js';
 import { updateVfx } from './vfx.js';
 import {
   initRpg, updateRpg, xpNeed, weaponName, setClass, CLASSES, MAX_LEVEL,
   WEAPON_RARITY_COLORS, TALENTS, talentCost, upgradeTalent, canAffordAnyTalent,
+  RELICS, MAX_EQUIP_RELICS, CODEX_MONSTERS, EXPLORATION_MILESTONES,
+  toggleEquipRelic, usePotion, calcExploration, claimMilestone, grantRandomRelic, addUlt,
 } from './rpg.js';
 import { initCombat, updateCombat, playerAttackHits, aoeAttack, burst } from './combat.js';
 import {
   initQuests, updateQuests, drawMinimap, toggleMapExpand, handleMinimapClick,
   cycleMapZoom, saveGame, loadGame, hasSave, clearSave,
 } from './quest.js';
+import { initWorldEvents, updateWorldEvents, getCurrentBounty, claimBounty } from './events.js';
+import { initBgm, updateBgm, toggleBgm, isBgmMuted } from './bgm.js';
 
 /* ---------- 全局状态 ---------- */
 const G = {
@@ -101,18 +105,20 @@ function setupHud() {
   G.hud = {
     hpFill: $('hpFill'), hpTrail: $('hpTrail'), stFill: $('stFill'), xpFill: $('xpFill'),
     lvlNum: $('lvlNum'), weaponNameEl: $('weaponName'), hpText: $('hpText'),
-    classCrest: $('classCrest'), classNameLbl: $('classNameLbl'),
+    classCrest: $('classCrest'), classNameLbl: $('classNameLbl'), introStatus: $('introStatus'),
     bossBar: $('bossBar'), bossTitle: $('bossTitle'), bossPhaseTag: $('bossPhaseTag'),
-    bossHpText: $('bossHpText'), bossFill: $('bossFill'),
+    bossStaggerTag: $('bossStaggerTag'), bossHpText: $('bossHpText'), bossFill: $('bossFill'), bossPoiseFill: $('bossPoiseFill'),
+    challengeBanner: $('challengeBanner'), challengeTitle: $('challengeTitle'), challengeFill: $('challengeFill'),
     biomeBanner: $('biomeBanner'), biomeTitle: $('biomeTitle'), biomeEn: $('biomeEn'), biomeSub: $('biomeSub'),
     mapBiomeLbl: $('mapBiomeLbl'), mapCoordLbl: $('mapCoordLbl'),
     crosshair: $('crosshair'), aimTag: $('aimTag'),
     bowChargeWrap: $('bowChargeWrap'), bowChargeFill: $('bowChargeFill'),
     comboBox: $('comboBox'), comboNum: $('comboNum'), comboLbl: $('comboLbl'),
     buffStrip: $('buffStrip'),
-    questText: $('questText'), moteCount: $('moteCount'), scoreText: $('scoreText'),
+    questText: $('questText'), moteCount: $('moteCount'), scoreText: $('scoreText'), bountyLine: $('bountyLine'),
     compassArrow: $('compassArrow'), compassText: $('compassText'),
     btnOpenTalents: $('btnOpenTalents'),
+    potionNum: $('potionNum'), cdPotion: $('cd_potion'), cdtPotion: $('cdt_potion'), slotMount: $('slot_mount'),
     ultSlot: $('slot_ult'), ultFill: $('ultFill'), ultPct: $('ultPct'),
     timeIcon: $('timeIcon'),
     prompt: $('prompt'), channelWrap: $('channelWrap'), channelFill: $('channelFill'),
@@ -187,10 +193,23 @@ function syncHud(dt) {
     h.weaponNameEl.style.color = WEAPON_RARITY_COLORS[R.tier] || '#ffe9b0';
     h.hpText.textContent = `${Math.ceil(P.hp)} / ${P.maxHp}`;
 
-    // 同步状态卡上的快捷职业胶囊高亮
+    // 同步状态卡上的快捷职业胶囊高亮 + 入场连携状态
     for (const pill of document.querySelectorAll('#hudClassPills .cpill')) {
       pill.classList.toggle('active', pill.dataset.c === R.classId);
     }
+    if (h.introStatus) {
+      const cd = R.introCd || 0;
+      h.introStatus.classList.toggle('cd', cd > 0.05);
+      h.introStatus.textContent = cd > 0.05 ? `入场连携冷却 ${cd.toFixed(1)}s` : '⚡ 切职业可触发入场连携技';
+    }
+    // 生命药水与风灵坐骑辅助槽
+    if (h.potionNum) h.potionNum.textContent = `×${R.potions | 0}`;
+    if (h.cdPotion && h.cdtPotion) {
+      const pcd = R.potionCd || 0;
+      h.cdPotion.style.height = `${Math.min(100, (pcd / 4.0) * 100)}%`;
+      h.cdtPotion.textContent = pcd > 0.05 ? pcd.toFixed(1) : '';
+    }
+    if (h.slotMount) h.slotMount.classList.toggle('active-mount', !!P.mounted);
 
     const ranged = R.weaponMode === 'bow' || R.weaponMode === 'staff';
     if (h.crosshair) {
@@ -241,6 +260,9 @@ function syncHud(dt) {
     // 活跃 Buff 胶囊条
     if (h.buffStrip) {
       const chips = [];
+      if (G.worldEvents?.nearCamp) chips.push(`<div class="buff-chip gold">🔥 ${G.worldEvents.nearCamp.name} · 温暖回血中</div>`);
+      if (P.mounted) chips.push(`<div class="buff-chip emerald">🦌 风灵鹿疾驰 · 移速 +72%</div>`);
+      if (R.vanguardT > 0) chips.push(`<div class="buff-chip gold">⚔ 先锋连携 · 攻+25% 暴+20% ${R.vanguardT.toFixed(1)}s</div>`);
       if (R.perfectDodgeT > 0) chips.push(`<div class="buff-chip gold">⚡ 完美闪避 · 下击必暴 ${R.perfectDodgeT.toFixed(1)}s</div>`);
       if (R.bladeFuryT > 0) chips.push(`<div class="buff-chip">🍃 疾风剑势 ${R.bladeFuryT.toFixed(1)}s</div>`);
       if (P.hawkT > 0) chips.push(`<div class="buff-chip emerald">🦅 猎鹰疾步 ${P.hawkT.toFixed(1)}s</div>`);
@@ -257,18 +279,51 @@ function syncHud(dt) {
     }
   }
 
-  // 世界首领血条 HUD
+  // 世界首领血条 + 韧性破防条 HUD
   if (h.bossBar) {
     const b = G.activeBoss;
     if (b && b.group.visible && b.deadT < 0) {
       h.bossBar.style.display = 'block';
       h.bossBar.dataset.variant = b.variant || 'inferno';
+      h.bossBar.classList.toggle('staggered', b.staggerT > 0);
       h.bossTitle.textContent = `☠ ${b.name} · Lv.${b.level}`;
       if (h.bossPhaseTag) h.bossPhaseTag.style.display = b.enraged ? 'inline-block' : 'none';
+      if (h.bossStaggerTag) h.bossStaggerTag.style.display = b.staggerT > 0 ? 'inline-block' : 'none';
       h.bossHpText.textContent = `${Math.ceil(b.hp)} / ${Math.ceil(b.maxHp)}`;
       h.bossFill.style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
+      if (h.bossPoiseFill && b.maxPoise > 0) {
+        const pr = b.staggerT > 0 ? (b.staggerT / 3.5) : (b.poise / b.maxPoise);
+        h.bossPoiseFill.style.width = `${Math.max(0, Math.min(100, pr * 100))}%`;
+      }
     } else {
       h.bossBar.style.display = 'none';
+    }
+  }
+
+  // 限时探索挑战条（空中风环滑翔 / 战斗挑战碑）
+  if (h.challengeBanner) {
+    const ch = G.worldEvents?.activeChallenge;
+    if (ch) {
+      h.challengeBanner.style.display = 'block';
+      if (ch.type === 'course') {
+        h.challengeTitle.textContent = `🕊 ${ch.course.name} · 风环 ${ch.nextIdx}/${ch.rings.length} · ${ch.timeLeft.toFixed(1)}s`;
+      } else {
+        h.challengeTitle.textContent = `⚔ ${ch.ob.name} · 第 ${ch.wave}/2 波 (剩 ${ch.alive ?? 0} 敌) · ${ch.timeLeft.toFixed(1)}s`;
+      }
+      h.challengeFill.style.width = `${Math.max(0, (ch.timeLeft / ch.maxTime) * 100)}%`;
+    } else {
+      h.challengeBanner.style.display = 'none';
+    }
+  }
+
+  // 悬赏任务行
+  if (h.bountyLine && G.worldEvents) {
+    const b = getCurrentBounty(G);
+    if (b) {
+      h.bountyLine.textContent = b.ready
+        ? `📜 悬赏【${b.title}】已达成！去篝火营地找商人领奖`
+        : `📜 悬赏：${b.title} (${b.progress}/${b.target})`;
+      h.bountyLine.style.color = b.ready ? '#5ef2a8' : '#ffd8a8';
     }
   }
 
@@ -325,12 +380,38 @@ function syncClassCards(cid) {
   }
 }
 
-/* ---------- 风灵祝福（光灵天赋工坊） ---------- */
-function renderTalentModal() {
-  const grid = document.getElementById('talentGrid');
+/* ---------- 风之书三合一工坊（祝福 / 遗物配置 / 探索图鉴） ---------- */
+let activeBookTab = 'talents';
+function switchBookTab(tab) {
+  activeBookTab = tab;
+  for (const el of document.querySelectorAll('#bookTabs .mtab')) {
+    el.classList.toggle('active', el.dataset.tab === tab);
+  }
+  document.getElementById('bookPaneTalents').style.display = tab === 'talents' ? 'block' : 'none';
+  document.getElementById('bookPaneRelics').style.display = tab === 'relics' ? 'block' : 'none';
+  document.getElementById('bookPaneCodex').style.display = tab === 'codex' ? 'block' : 'none';
+  renderBookModal();
+}
+
+function renderBookModal() {
+  if (!G.rpg || !G.quest) return;
+  const R = G.rpg;
+  const exp = calcExploration(G);
   const motesEl = document.getElementById('talentMotes');
+  if (motesEl) motesEl.textContent = `✦ ${G.quest.moteCount} 光灵`;
+  const tabRelics = document.getElementById('tabRelics');
+  if (tabRelics) tabRelics.textContent = `❖ 遗物配置 (${R.equippedRelics.length}/${MAX_EQUIP_RELICS})`;
+  const tabCodex = document.getElementById('tabCodex');
+  if (tabCodex) tabCodex.textContent = `🗺 探索图鉴 (${exp.pct}%)`;
+
+  if (activeBookTab === 'talents') renderTalentPane();
+  else if (activeBookTab === 'relics') renderRelicPane();
+  else renderCodexPane(exp);
+}
+
+function renderTalentPane() {
+  const grid = document.getElementById('talentGrid');
   if (!grid || !G.rpg || !G.quest) return;
-  motesEl.textContent = `✦ ${G.quest.moteCount} 光灵`;
   grid.innerHTML = TALENTS.map((t) => {
     const lv = G.rpg.talents[t.id] || 0;
     const isMax = lv >= t.max;
@@ -354,11 +435,147 @@ function renderTalentModal() {
     btn.onclick = () => {
       if (upgradeTalent(G, btn.dataset.tid)) {
         saveGame(G);
-        renderTalentModal();
+        renderBookModal();
       }
     };
   }
 }
+
+function renderRelicPane() {
+  const R = G.rpg;
+  const slotsEl = document.getElementById('relicSlots');
+  const gridEl = document.getElementById('relicGrid');
+  if (!slotsEl || !gridEl) return;
+  slotsEl.innerHTML = Array.from({ length: MAX_EQUIP_RELICS }, (_, i) => {
+    const id = R.equippedRelics[i];
+    const def = id ? RELICS.find((r) => r.id === id) : null;
+    if (!def) {
+      return `<div class="relic-slot"><span style="font-size:12px;color:#7f98ac;text-align:center">空遗物槽 #${i + 1}</span></div>`;
+    }
+    return `
+      <div class="relic-slot filled" data-unequip="${def.id}" title="点击卸下">
+        <div style="font-size:13px;font-weight:800;color:${def.color}">${def.icon} ${def.name}</div>
+        <div style="font-size:10.5px;color:#cde4f2">点击卸下 · ${def.rarity}</div>
+      </div>`;
+  }).join('');
+  for (const el of slotsEl.querySelectorAll('[data-unequip]')) {
+    el.onclick = () => { toggleEquipRelic(G, el.dataset.unequip); saveGame(G); renderBookModal(); };
+  }
+
+  gridEl.innerHTML = RELICS.map((r) => {
+    const owned = R.ownedRelics.includes(r.id);
+    const eq = R.equippedRelics.includes(r.id);
+    return `
+      <div class="relic-card ${eq ? 'equipped' : ''} ${owned ? '' : 'locked'}" data-rid="${r.id}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span style="font-size:13px;font-weight:800;color:${owned ? r.color : '#8fa4b8'}">${r.icon} ${r.name}</span>
+          <span style="font-size:10.5px;color:${eq ? '#ffd166' : (owned ? '#5ef2a8' : '#7f98ac')}">${eq ? '✓ 已装备' : (owned ? '点击装备' : '未解锁')}</span>
+        </div>
+        <div style="font-size:11px;color:#a8c5d8;line-height:1.5">${owned ? r.desc : '开启稀有宝箱、击败首领、完成探索挑战或在篝火营地抽取遗物匣解锁'}</div>
+      </div>`;
+  }).join('');
+  for (const el of gridEl.querySelectorAll('.relic-card:not(.locked)')) {
+    el.onclick = () => { if (toggleEquipRelic(G, el.dataset.rid)) { saveGame(G); renderBookModal(); } };
+  }
+}
+
+function renderCodexPane(exp) {
+  const R = G.rpg;
+  const sumEl = document.getElementById('codexSummary');
+  const bioEl = document.getElementById('codexBiomes');
+  const monEl = document.getElementById('codexMonsters');
+  if (!sumEl || !bioEl || !monEl) return;
+
+  const msHtml = EXPLORATION_MILESTONES.map((m) => {
+    const claimed = R.codex.claimedMilestones.includes(m.pct);
+    const ready = !claimed && exp.pct >= m.pct;
+    return `
+      <div class="ms-card ${claimed ? 'claimed' : (ready ? 'ready' : '')}">
+        <div style="font-weight:800;color:${claimed ? '#5ef2a8' : '#ffd166'}">${m.pct}% · ${m.title}</div>
+        <div style="color:#a8c5d8;margin:4px 0;font-size:10.5px">${m.desc}</div>
+        ${claimed ? '<span style="color:#5ef2a8;font-weight:700">✓ 已领取</span>'
+          : (ready ? `<button class="tbtn" data-ms="${m.pct}">领取</button>` : `<span style="color:#7f98ac">未达成</span>`)}
+      </div>`;
+  }).join('');
+
+  sumEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span style="font-size:15px;font-weight:800;color:#ffe9b0">世界总探索度：${exp.pct}%</span>
+      <span style="font-size:11.5px;color:#9fc2d8">群系 ${exp.biomes}/7 · 圣殿 ${exp.shrines}/${exp.shrinesTotal} · 宝箱 ${exp.chests}/${exp.chestsTotal} · 挑战 ${exp.challenges}/${exp.challengesTotal} · 遗物 ${exp.relics}/${RELICS.length}</span>
+    </div>
+    <div class="bar"><div class="bar-fill" style="width:${exp.pct}%;background:linear-gradient(90deg,#38bdf8,#5ef2a8,#ffd166)"></div></div>
+    <div class="milestone-row">${msHtml}</div>`;
+  for (const btn of sumEl.querySelectorAll('[data-ms]')) {
+    btn.onclick = () => { if (claimMilestone(G, Number(btn.dataset.ms))) { saveGame(G); renderBookModal(); } };
+  }
+
+  bioEl.innerHTML = Object.values(BIOMES).map((b) => {
+    const found = R.codex.biomes.includes(b.id);
+    return `<span class="bchip ${found ? 'found' : ''}">${found ? '✓ ' : '? '}${b.name}</span>`;
+  }).join('');
+
+  monEl.innerHTML = CODEX_MONSTERS.map((m) => {
+    const kills = R.codex.kills[m.id] || 0;
+    return `
+      <div class="codex-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+          <span style="font-weight:800;color:${kills > 0 ? '#ffe9b0' : '#7f98ac'}">${m.icon} ${m.name} <small style="color:#9fc2d8">[${m.tag}]</small></span>
+          <span style="color:#5ef2a8;font-weight:700">击败 ${kills}</span>
+        </div>
+        <div style="color:#a8c5d8;line-height:1.45">${m.tip}</div>
+      </div>`;
+  }).join('');
+}
+
+/* ---------- 篝火营地：流浪商人商铺 & 悬赏 ---------- */
+let currentCamp = null;
+function renderCampShop() {
+  if (!G.rpg || !G.quest) return;
+  const R = G.rpg, q = G.quest;
+  const titleEl = document.getElementById('campShopTitle');
+  if (titleEl) titleEl.textContent = `🔥 ${currentCamp?.name || '篝火营地'} · 流浪商人`;
+  const motesEl = document.getElementById('campMotes');
+  if (motesEl) motesEl.textContent = `✦ ${q.moteCount} 光灵`;
+  const potOwn = document.getElementById('shopPotionOwn');
+  if (potOwn) potOwn.textContent = `（持有 ${R.potions}/9）`;
+  const btnPot = document.getElementById('btnBuyPotion');
+  if (btnPot) btnPot.disabled = q.moteCount < 4 || R.potions >= 9;
+  const unownedLeft = RELICS.filter((r) => !R.ownedRelics.includes(r.id)).length;
+  const btnRel = document.getElementById('btnBuyRelic');
+  if (btnRel) {
+    btnRel.textContent = unownedLeft > 0 ? '开启 ✦14' : '已集齐';
+    btnRel.disabled = q.moteCount < 14 || unownedLeft <= 0;
+  }
+
+  const bBox = document.getElementById('campBountyBox');
+  const b = getCurrentBounty(G);
+  if (bBox && b) {
+    const pct = Math.round((b.progress / b.target) * 100);
+    bBox.innerHTML = `
+      <div style="font-size:14px;font-weight:800;color:#fff3c4">${b.title}</div>
+      <div style="color:#a8c5d8">进度：<b>${b.progress} / ${b.target}</b></div>
+      <div class="bar thin" style="margin:6px 0"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#ffd166,#5ef2a8)"></div></div>
+      <div style="color:#8affc1">奖励：✦${b.motes} 光灵 · +${b.xp} XP · 生命药水 ×1</div>
+      <div style="margin-top:10px">
+        <button class="tbtn" id="btnClaimBounty" ${b.ready ? '' : 'disabled'}>${b.ready ? '🎁 领取悬赏奖励' : '讨伐进行中…'}</button>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#8fb4ca">已完成悬赏次数：${G.worldEvents?.bountyCompleted || 0}</div>`;
+    const claimBtn = document.getElementById('btnClaimBounty');
+    if (claimBtn) {
+      claimBtn.onclick = () => { if (claimBounty(G)) { saveGame(G); renderCampShop(); } };
+    }
+  }
+}
+
+G.openCampShop = (camp) => {
+  currentCamp = camp;
+  toggleMapExpand(G, false);
+  G.input.keys.clear();
+  G.input.attackHeld = false;
+  renderCampShop();
+  setUiState('modal');
+  showScreen('campScreen');
+};
 
 function setUiState(st) {
   G.state = st;
@@ -374,7 +591,7 @@ function toggleModal(screenId) {
     setUiState('play');
   } else if (G.state === 'play' || G.state === 'pause' || G.state === 'modal') {
     toggleMapExpand(G, false);
-    if (screenId === 'talentScreen') renderTalentModal();
+    if (screenId === 'talentScreen') renderBookModal();
     G.input.keys.clear();
     G.input.attackHeld = false;
     setUiState('modal');
@@ -413,6 +630,9 @@ function setupInput() {
     if (e.code === 'KeyV') useSkill(G, 'heal');
     if (e.code === 'KeyT') useSkill(G, 'slam');
     if (e.code === 'KeyR') useSkill(G, 'ult');
+    if (e.code === 'KeyB') toggleMount(G);
+    if (e.code === 'KeyG') usePotion(G);
+    if (e.code === 'KeyN') toggleBgm(G);
     if (e.code === 'KeyL') toggleLantern(G);
     if (e.code === 'KeyM') toggleMapExpand(G);
     if (e.code === 'Tab' || e.code === 'KeyC') {
@@ -543,6 +763,10 @@ async function boot() {
   initCombat(G);
   initQuests(G);
   initRpg(G);
+  initWorldEvents(G);
+  initBgm(() => audioCtx);
+  const bgmBtn = document.getElementById('btnToggleBgm');
+  if (bgmBtn) bgmBtn.textContent = isBgmMuted() ? '🔇' : '🎵';
   setupInput();
 
   addEventListener('resize', () => {
@@ -570,13 +794,50 @@ async function boot() {
       syncClassCards(pill.dataset.c);
     };
   }
-  for (const slot of document.querySelectorAll('#skillBar .skill')) {
+  for (const slot of document.querySelectorAll('#skillBar .skill[data-skill]')) {
     slot.onclick = () => {
       if (G.state !== 'play') return;
       ensureAudio();
       useSkill(G, slot.dataset.skill);
     };
   }
+  const slotPot = document.getElementById('slot_potion');
+  if (slotPot) slotPot.onclick = () => { if (G.state === 'play') { ensureAudio(); usePotion(G); } };
+  const slotMnt = document.getElementById('slot_mount');
+  if (slotMnt) slotMnt.onclick = () => { if (G.state === 'play') { ensureAudio(); toggleMount(G); } };
+
+  for (const tab of document.querySelectorAll('#bookTabs .mtab')) {
+    tab.onclick = () => switchBookTab(tab.dataset.tab);
+  }
+  document.getElementById('btnToggleBgm').onclick = () => { ensureAudio(); toggleBgm(G); };
+  document.getElementById('btnCloseCamp').onclick = () => toggleModal('campScreen');
+  document.getElementById('btnBuyPotion').onclick = () => {
+    if (G.quest.moteCount >= 4 && G.rpg.potions < 9) {
+      G.quest.moteCount -= 4;
+      G.rpg.potions++;
+      G.sfx && G.sfx('collect');
+      saveGame(G);
+      renderCampShop();
+    }
+  };
+  document.getElementById('btnBuyRelic').onclick = () => {
+    if (G.quest.moteCount >= 14) {
+      const got = grantRandomRelic(G, '秘境遗物匣');
+      if (got) {
+        G.quest.moteCount -= 14;
+        saveGame(G);
+        renderCampShop();
+      }
+    }
+  };
+  document.getElementById('btnCampRest').onclick = () => {
+    G.player.hp = G.player.maxHp;
+    G.player.stamina = G.player.maxStamina;
+    addUlt(G, 20);
+    G.sfx && G.sfx('heal');
+    G.hud.toast('🔥 在篝火旁充分休憩，状态已恢复！', 2200);
+    renderCampShop();
+  };
 
   document.getElementById('btnStart').onclick = () => { ensureAudio(); startGame(false, selectedClass); };
   const btnContinue = document.getElementById('btnContinue');
@@ -620,6 +881,7 @@ async function boot() {
       }
       updateQuests(G, dt);
       updateRpg(G, dt);                 // 宝箱提示需覆盖圣殿提示，且必须在清除按键之前
+      updateWorldEvents(G, dt);         // 篝火商人、滑翔风环、战斗试炼碑交互
       G.input.jumpPressed = false;
       G.input.attackPressed = false;
       G.input.usePressed = false;
@@ -628,6 +890,7 @@ async function boot() {
     }
     if (G.state === 'play' || G.state === 'title' || G.state === 'pause' || G.state === 'modal') {
       updateWorld(G, (G.state === 'pause' || G.state === 'modal') ? 0 : dt);
+      updateBgm(G, rawDt);
     }
     updateVfx(G, (G.state === 'pause' || G.state === 'modal') ? 0 : rawDt);
     updateCamera(G, rawDt);
